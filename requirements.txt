@@ -1,0 +1,10 @@
+# Thu vien co ban cho du an SALB-3PM
+python-sat>=1.8.dev0
+ortools>=9.7
+pandas>=2.0
+matplotlib>=3.7
+seaborn>=0.12
+numpy>=1.24
+
+# Luu y:
+# - Gurobi (gurobipy) va IBM CPLEX (cplex, docplex) can cai dat kem license hop le cua tung thanh vien tren may ca nhan.
