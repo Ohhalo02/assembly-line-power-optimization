@@ -162,9 +162,22 @@ The total cycle energy is $E_{\text{total}} = (5 \times 4) + (2 \times 4) + (3 \
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.68\linewidth]{figures/cactus.pdf}
-\caption{Cactus plot illustrating cumulative benchmark execution runtime across pilot instances for exact baselines.}
-\label{fig:cactus_intro}
+\begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/schedule.pdf}
+    \par\vspace{3pt}
+    {\small (a) Workstation task assignment and intra-cycle schedule.}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/power_profile.pdf}
+    \par\vspace{3pt}
+    {\small (b) Cumulative instantaneous power draw $W(\tau)$ across cycle phases.}
+\end{minipage}
+\vspace{6pt}
+\caption{Decoded schedule and power profile for the educational worked example ($n=4, m=3, c=5$), proving that cross-station concurrency achieves the theoretical optimal power peak $P^* = 10$.}
+\label{fig:worked_example}
 \end{figure}
 
 Assigning tasks to workstations as $s = (1, 2, 2, 3)$ satisfies station workloads: Station 1 has load $t_1 = 5 \le 5$; Station 2 has load $t_2 + t_3 = 2 + 3 = 5 \le 5$; Station 3 has load $t_4 = 3 \le 5$. 
@@ -229,6 +242,13 @@ The choice of AMO encoding fundamentally impacts formula size and unit propagati
     \item \textbf{Pairwise (Binomial) Encoding:} For a set of literals $Z = \{z_1, \dots, z_k\}$, pairwise encoding introduces zero auxiliary variables and adds $\binom{k}{2}$ negative binary clauses: $(\neg z_a \vee \neg z_b)$ for all $1 \le a < b \le k$. It guarantees Generalized Arc Consistency (GAC) via direct unit propagation.
     \item \textbf{Sequential Counter Encoding:} Introduced by Sinz \cite{sinz2005towards}, this encoding defines an accumulator chain with $k-1$ auxiliary variables $s_1, \dots, s_{k-1}$ representing the partial sums $\sum_{j=1}^a z_j \ge 1$. It generates $O(k)$ clauses and $O(k)$ auxiliary variables, maintaining arc consistency while preventing quadratic clause explosion on long start horizons.
 \end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.65\linewidth]{figures/amo_comparison.pdf}
+\caption{Formula size scaling comparison between Pairwise and Sequential Counter AMO encodings across benchmark instances, contrasting clause growth against auxiliary variable overhead.}
+\label{fig:amo_comparison}
+\end{figure}
 
 \subsection{Iterative Pseudo-Boolean SAT Search}
 To solve the optimization problem using pure SAT solvers, we implement an iterative Pseudo-Boolean (PB) bound-search algorithm. For a given power threshold $K$, the instantaneous power constraint at each time step $\tau \in \{0, \dots, c-1\}$ is formulated as a linear pseudo-Boolean inequality:
@@ -545,9 +565,22 @@ IBM CPLEX MIP & 6 & 2 & 4 & 2 & 2.13 \\ \bottomrule
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.75\linewidth]{figures/cactus.pdf}
-\caption{Cactus plot displaying cumulative runtime versus the number of solved benchmark instances across exact baselines. Both Constraint Programming engines (CP-SAT and CPLEX CP) successfully solve three instances within the time budget, whereas time-indexed MIP engines plateau at two instances.}
-\label{fig:cactus_full}
+\begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/status_counts.pdf}
+    \par\vspace{3pt}
+    {\small (a) Solver termination outcome distribution across pilot instances.}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/cactus.pdf}
+    \par\vspace{3pt}
+    {\small (b) Cactus plot: Cumulative runtime vs. number of solved instances.}
+\end{minipage}
+\vspace{6pt}
+\caption{Comparative performance evaluation across exact baseline solvers on pilot benchmark instances. Both Constraint Programming engines (CP-SAT and CPLEX CP) successfully solve three instances within the time budget, whereas time-indexed MIP engines plateau at two instances.}
+\label{fig:baseline_comparison}
 \end{figure}
 
 \subsubsection{The Scalability Divergence on \texttt{mitchell\_c15\_m8}}
@@ -562,8 +595,16 @@ This performance collapse in time-indexed MIP stems directly from binary variabl
 
 In contrast, interval-based Constraint Programming engines (CP-SAT and CPLEX CP) do not discretize time. Instead of thousands of binary variables, CP models maintain exactly $n = 21$ start variables and interval intervals. Global propagators such as \texttt{AddCumulative} and \texttt{pulse} dynamically maintain energetic reasoning over resource profiles, pruning infeasible start intervals without expanding the search space.
 
-\subsubsection{Cactus Curve Interpretation}
-Figure \ref{fig:cactus_full} depicts the cactus curve of cumulative runtime against the number of solved instances. Solvers whose curves extend further to the right demonstrate superior problem-solving capacity, while curves positioned lower indicate faster execution. As visualized, CP-SAT and CPLEX CP achieve a horizontal reach of 3 instances with low cumulative time, while Gurobi MIP and CPLEX MIP terminate prematurely at 2 instances. This establishes that for assembly line power peak minimization, interval-based Constraint Programming represents a fundamentally more scalable exact formulation than time-indexed mathematical programming.
+\subsubsection{Cactus Curve Interpretation and Upward Inflection}
+Figure \ref{fig:baseline_comparison}(b) depicts the cactus curve of cumulative runtime against the number of solved instances. Solvers whose curves extend further to the right demonstrate superior problem-solving capacity, while curves positioned lower indicate faster execution.
+
+A prominent visual characteristic of the cactus plot is the sharp upward slope observed between $x=2.0$ and $x=3.0$ for IBM CPLEX CP Optimizer. This phenomenon is directly explained by the instance difficulty progression:
+\begin{enumerate}
+    \item For the first two instances (\texttt{mertens\_c7\_m5} and \texttt{jackson\_c9\_m6}), the task counts are very small ($n=7$ and $n=11$). All solvers require only $1.89$s to $2.19$s, producing flat, clustered curves near $y = 2.0$s.
+    \item The third solved instance, \texttt{mitchell\_c15\_m8}, represents a substantial leap in combinatorial complexity ($n=21$ tasks, $m=8$ workstations, $c=15$ cycle time). While Google CP-SAT's SAT-based lazy clause generation proves optimality in $2.25$s, CPLEX CP Optimizer's search tree explores significantly more choice points to verify the lower bound of 222, terminating in $4.68$s.
+    \item Because a cactus plot sorts each solver's successfully solved instances in ascending order of runtime along the $x$-axis, the transition from instance 2 ($1.95$s) to instance 3 ($4.68$s) produces a steep upward slope for CPLEX CP.
+    \item Most importantly, both Gurobi MIP and CPLEX MIP terminate prematurely at $x=2.0$, completely failing to reach the third instance due to timeouts ($>30$s). Thus, the upward extension of the CPLEX CP curve signifies successful proof of optimality under increased combinatorial difficulty, where mathematical programming baselines failed completely.
+\end{enumerate}
 
 \section{Discussion and Limitations}
 
