@@ -1,0 +1,12 @@
+{
+  "note": "TV1 implemented. The four baseline callables below are reserved integration examples; implement/update them before the main benchmark. Missing modules are recorded as ERROR/missing_dependency.",
+  "configs": [
+    {"name": "maxsat_unary_seq", "adapter": "tv1", "callable": "salbpm.sat:solve_maxsat_unary", "params": {"amo_encoding": "seqcounter"}},
+    {"name": "maxsat_unary_pw", "adapter": "tv1", "callable": "salbpm.sat:solve_maxsat_unary", "params": {"amo_encoding": "pairwise"}},
+    {"name": "sat_iter_pb_seq", "adapter": "tv1", "callable": "salbpm.sat:solve_iterative_sat_pb", "params": {"amo_encoding": "seqcounter"}},
+    {"name": "gurobi_mip", "adapter": "generic", "callable": "salbpm.baselines.gurobi:solve"},
+    {"name": "cplex_mip", "adapter": "generic", "callable": "salbpm.baselines.cplex_mip:solve"},
+    {"name": "cp_sat", "adapter": "generic", "callable": "salbpm.baselines.cp_sat:solve"},
+    {"name": "cplex_cp", "adapter": "generic", "callable": "salbpm.baselines.cplex_cp:solve"}
+  ]
+}

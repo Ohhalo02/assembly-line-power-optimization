@@ -2,19 +2,21 @@
 
 Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm và chọn thời điểm bắt đầu để giảm công suất lớn nhất khi các trạm hoạt động đồng thời.
 
-**Trạng thái đã xác minh:** có bốn baseline TV2 gồm Gurobi MIP, CPLEX MIP, CP-SAT và CPLEX CP Optimizer. Bộ test hiện có đạt 55/55 khi đủ package và kết nối license; gồm hai ví dụ chuẩn objective 9 và 10. Tra cứu điều kiện và giới hạn trong tài liệu demo.
+**Trạng thái tích hợp:**
+- Nhánh TV1 có mô hình SAT, MaxSAT Unary (hai AMO) và SAT lặp PB.
+- Nhánh TV2 có bốn baseline gồm Gurobi MIP, CPLEX MIP, CP-SAT và CPLEX CP Optimizer.
+- Nhánh TV3 có validator độc lập, bộ vét cạn cho instance nhỏ, 10 instance kiểm chứng và runner thực nghiệm tự động.
 
-## Đọc code, demo và ôn vấn đáp
+## Đọc code, demo và tài liệu kỹ thuật
 
 | Cần làm gì | Tài liệu |
 |---|---|
-| Nắm phạm vi đã có/còn thiếu, bảng kiểm kê và cách tiếp nhận | [HANDOFF.md](docs/HANDOFF.md) |
+| Hướng dẫn validator, kiểm chứng và thực nghiệm TV3 | [tv3-verification-and-experiments.md](docs/tv3-verification-and-experiments.md) |
+| Tra giao diện bàn giao bốn baseline TV2 | [baselines_tv2.md](docs/baselines_tv2.md) |
 | Đọc theo luồng và hiểu công thức của từng backend | [CODE_GUIDE.md](docs/CODE_GUIDE.md) |
-| Ôn 25 câu hỏi có đáp án ngắn, giải thích sâu và bằng chứng | [VIVA_QA.md](docs/VIVA_QA.md) |
-| Chuẩn bị môi trường, chạy demo/test và đọc kết quả đã kiểm chứng | [DEMO_AND_TEST.md](docs/DEMO_AND_TEST.md) |
-| Tra giao diện bàn giao bốn baseline | [baselines_tv2.md](docs/baselines_tv2.md) |
-
-Bắt đầu bằng ví dụ `EXAMPLE_2` và `CPSATSolver.solve()`. Vai trò TV2 là hướng đã đề xuất; danh tính/tác giả code và mức độ tự thực hiện của mỗi thành viên cần nhóm xác nhận riêng.
+| Ôn 25 câu hỏi vấn đáp có đáp án ngắn và giải thích sâu | [VIVA_QA.md](docs/VIVA_QA.md) |
+| Chuẩn bị môi trường, chạy demo/test và đọc kết quả | [DEMO_AND_TEST.md](docs/DEMO_AND_TEST.md) |
+| Nắm phạm vi đã có/còn thiếu và cách tiếp nhận | [HANDOFF.md](docs/HANDOFF.md) |
 
 ## Bài toán
 
