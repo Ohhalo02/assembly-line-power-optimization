@@ -1,0 +1,5 @@
+{
+  "style": "matplotlib",
+  "matplotlib_version": "3.11.2",
+  "basis": "proved runs; repeats included; whole-process wall time"
+}

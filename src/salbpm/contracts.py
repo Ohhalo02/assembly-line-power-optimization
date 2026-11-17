@@ -77,9 +77,14 @@ class Problem:
     def from_dict(cls, data: Mapping) -> "Problem":
         n = integer(data["n"], "n", 1)
         ds = task_map(data["durations"], n, "durations")
-        ws = task_map(data["weights"], n, "weights")
+        weights_data = data["weights"] if "weights" in data else data.get("powers")
+        if weights_data is None:
+            raise KeyError("instance must contain 'weights' or 'powers'")
+        ws = task_map(weights_data, n, "weights")
+        precs = data.get("precedences") if "precedences" in data else data.get("precedence", ())
+        name = data.get("name") or data.get("id", "unnamed")
         return cls(n, data["m"], data["c"], tuple(ds[i] for i in range(1, n + 1)),
-                   tuple(ws[i] for i in range(1, n + 1)), data.get("precedences", ()), data.get("name", "unnamed"))
+                   tuple(ws[i] for i in range(1, n + 1)), precs, name)
 
     def to_dict(self) -> dict:
         return dict(name=self.name, n=self.n, m=self.m, c=self.c,

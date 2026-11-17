@@ -163,12 +163,17 @@ def to_tv3_result(base_result, instance, report_incumbent=None):
             'peak_power': base_result['solution'].get('peak_power'),
         }
 
+    lb = base_result.get('best_bound')
+    lower_bound = int(round(lb)) if lb is not None and math.isfinite(lb) else None
+    obj = base_result.get('objective')
+    upper_bound = int(round(obj)) if obj is not None and math.isfinite(obj) else None
+
     out = {
         'status': status,
         'stop_reason': stop_reason,
         'objective': base_result.get('objective'),
-        'lower_bound': base_result.get('best_bound'),
-        'upper_bound': base_result.get('objective'),
+        'lower_bound': lower_bound,
+        'upper_bound': upper_bound,
         'solution': sol_dict,
         'num_vars': base_result.get('num_vars'),
         'num_clauses': base_result.get('num_constraints'),

@@ -1,0 +1,8 @@
+{
+  "configs": [
+    {"name": "gurobi_mip", "adapter": "generic", "callable": "salbpm.baselines.gurobi:solve"},
+    {"name": "cplex_mip", "adapter": "generic", "callable": "salbpm.baselines.cplex_mip:solve"},
+    {"name": "cp_sat", "adapter": "generic", "callable": "salbpm.baselines.cp_sat:solve"},
+    {"name": "cplex_cp", "adapter": "generic", "callable": "salbpm.baselines.cplex_cp:solve"}
+  ]
+}
