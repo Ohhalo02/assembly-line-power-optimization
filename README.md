@@ -2,7 +2,9 @@
 
 Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm và chọn thời điểm bắt đầu để giảm công suất lớn nhất khi các trạm hoạt động đồng thời.
 
-**Trạng thái:** repository hiện có cấu trúc thư mục và tài liệu giới thiệu. Mô hình, bộ kiểm chứng và thực nghiệm sẽ được nhóm triển khai; chưa có mã nguồn hoặc kết quả thực nghiệm.
+**Trạng thái:** branch TV1 có lõi SAT, MaxSAT Unary (hai AMO) và SAT lặp PB. Phần TV3 đã bổ sung validator độc lập, bộ vét cạn cho instance nhỏ, 10 instance kiểm chứng và script runner/thực nghiệm. Bốn baseline và bộ benchmark chính chưa được tích hợp; kết quả kiểm chứng không phải kết quả benchmark chính.
+
+Hướng dẫn chạy phần TV3: [Validator, kiểm chứng và thực nghiệm](docs/tv3-verification-and-experiments.md).
 
 ## Bài toán
 
