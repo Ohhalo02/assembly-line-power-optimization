@@ -2,7 +2,19 @@
 
 Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm và chọn thời điểm bắt đầu để giảm công suất lớn nhất khi các trạm hoạt động đồng thời.
 
-**Trạng thái:** repository hiện có cấu trúc thư mục và tài liệu giới thiệu. Mô hình, bộ kiểm chứng và thực nghiệm sẽ được nhóm triển khai; chưa có mã nguồn hoặc kết quả thực nghiệm.
+**Trạng thái đã xác minh:** có bốn baseline TV2 gồm Gurobi MIP, CPLEX MIP, CP-SAT và CPLEX CP Optimizer. Bộ test hiện có đạt 55/55 khi đủ package và kết nối license; gồm hai ví dụ chuẩn objective 9 và 10. Tra cứu điều kiện và giới hạn trong tài liệu demo.
+
+## Đọc code, demo và ôn vấn đáp
+
+| Cần làm gì | Tài liệu |
+|---|---|
+| Nắm phạm vi đã có/còn thiếu, bảng kiểm kê và cách tiếp nhận | [HANDOFF.md](docs/HANDOFF.md) |
+| Đọc theo luồng và hiểu công thức của từng backend | [CODE_GUIDE.md](docs/CODE_GUIDE.md) |
+| Ôn 25 câu hỏi có đáp án ngắn, giải thích sâu và bằng chứng | [VIVA_QA.md](docs/VIVA_QA.md) |
+| Chuẩn bị môi trường, chạy demo/test và đọc kết quả đã kiểm chứng | [DEMO_AND_TEST.md](docs/DEMO_AND_TEST.md) |
+| Tra giao diện bàn giao bốn baseline | [baselines_tv2.md](docs/baselines_tv2.md) |
+
+Bắt đầu bằng ví dụ `EXAMPLE_2` và `CPSATSolver.solve()`. Vai trò TV2 là hướng đã đề xuất; danh tính/tác giả code và mức độ tự thực hiện của mỗi thành viên cần nhóm xác nhận riêng.
 
 ## Bài toán
 
@@ -28,7 +40,7 @@ Khoảng hoạt động của tác vụ là `[b, b+t)`: thời điểm bắt đ�
 | Kiểm chứng | Validator độc lập và vét cạn trên các instance rất nhỏ |
 | Thực nghiệm | Dữ liệu tái lập, raw log, metadata, bảng và biểu đồ cnsplots |
 
-Tổng cộng bảy cấu hình, bao gồm hai biến thể AMO của MaxSAT Unary. MaxSAT Binary, incremental SAT, clause blocking và order encoding nằm ngoài phạm vi hiện thực ban đầu.
+Kế hoạch toàn nhóm gồm bảy cấu hình, bao gồm hai biến thể AMO của MaxSAT Unary; bảng trên là phạm vi dự kiến. Hiện chỉ ba baseline MIP/CP-SAT đã có code tại đây. MaxSAT Binary, incremental SAT, clause blocking và order encoding nằm ngoài phạm vi hiện thực ban đầu.
 
 ## Cấu trúc thư mục
 
@@ -69,7 +81,13 @@ assembly-line-power-optimization/
 | `slides/` | Slide thuyết trình và tài liệu trình bày |
 | `scripts/` | Các tiện ích chuẩn bị dữ liệu, thực nghiệm và tạo hình khi cần |
 
-Các tệp `.gitkeep` chỉ giữ những thư mục rỗng trong Git.
+Các tệp `.gitkeep` chỉ giữ những thư mục rỗng trong Git. Có thư mục không đồng nghĩa module tương ứng đã hiện thực; xem cây code thực tế trong [CODE_GUIDE.md](docs/CODE_GUIDE.md).
+
+## Dữ liệu đối chiếu trên máy
+
+Bộ [SALBP-1 bổ sung công suất seed 2026](../topic9/local_data/salbp1_power_seed2026/README.md) lưu riêng ngoài repository: 268 JSON, công suất nguyên giả lập trong [5,50], giữ nguồn/hash và script tái tạo. Các cấu hình cùng đồ thị dùng chung vector công suất. Một cấu hình có số trạm tối ưu chỉ được ghi bằng khoảng bị bỏ qua.
+
+Đây là pool đối chiếu cục bộ theo yêu cầu, chưa chia 24 main/6 pilot và chưa chạy benchmark. Thư mục `topic9/local_data` bị Git bỏ qua; người clone repo không tự có dữ liệu này. Không tự sao chép, thêm vào Git hay sinh lại công suất cho mỗi lần chạy. Dataset không chứa ngưỡng đỉnh ngẫu nhiên `K/H`; đó là đại lượng do solver tối ưu.
 
 ## Phân công nhóm
 
@@ -93,7 +111,9 @@ Mỗi thành viên viết phần báo cáo thuộc công việc mình phụ trá
 
 ## Môi trường dự kiến
 
-Python, PySAT với hỗ trợ PB/RC2, OR-Tools, gurobipy, cplex, docplex và cnsplots. Hướng dẫn cài đặt và chạy sẽ được bổ sung khi các module được triển khai và kiểm tra.
+Ba baseline hiện dùng OR-Tools, gurobipy, cplex và docplex. Đã kiểm tra trên Python 3.14.4 với các phiên bản được ghi trong [DEMO_AND_TEST.md](docs/DEMO_AND_TEST.md); chưa xác minh cài sạch hoặc mọi phiên bản mà requirements cho phép. Hướng dẫn có lệnh chỉ chạy 10 test CP-SAT và lệnh chạy toàn suite khi đủ dependency/license. Full suite hiện có ba test xử lý lỗi chưa độc lập với dependency thương mại; không coi các skip là kiểm chứng native thành công.
+
+PySAT/PB/RC2 và cnsplots thuộc các phần dự kiến tiếp theo. Danh sách thư viện hoặc mẫu thư mục hiện có không phải bằng chứng tính năng đó đã được viết.
 
 Gurobi và CPLEX cần license phù hợp. CPLEX CP cần executable của IBM CP Optimizer; cài package `docplex` chưa đủ để chạy solver. Không đưa file license, khóa truy cập hoặc thông tin xác thực vào repository.
 
