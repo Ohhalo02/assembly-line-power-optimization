@@ -1,0 +1,9 @@
+{
+  "status": "INFEASIBLE",
+  "stop_reason": "enumeration_complete",
+  "objective": null,
+  "solution": null,
+  "complete": true,
+  "nodes": 7,
+  "total_time_sec": 0.00013230001786723733
+}

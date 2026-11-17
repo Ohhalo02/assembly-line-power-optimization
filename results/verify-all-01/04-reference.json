@@ -1,0 +1,18 @@
+{
+  "status": "OPTIMAL",
+  "stop_reason": "enumeration_complete",
+  "objective": 5,
+  "solution": {
+    "station": {
+      "1": 1,
+      "2": 1
+    },
+    "start_time": {
+      "1": 0,
+      "2": 2
+    }
+  },
+  "complete": true,
+  "nodes": 5,
+  "total_time_sec": 4.0099985199049115e-05
+}

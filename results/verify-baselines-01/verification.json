@@ -1,0 +1,295 @@
+{
+  "passed": true,
+  "findings": [
+    {
+      "instance": "01_plan_opt10",
+      "passed": true,
+      "issues": [],
+      "reference_status": "OPTIMAL",
+      "reference_objective": 10,
+      "checks": [
+        {
+          "config": "gurobi_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cp_sat",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_cp",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "instance": "02_zheng_opt9",
+      "passed": true,
+      "issues": [],
+      "reference_status": "OPTIMAL",
+      "reference_objective": 9,
+      "checks": [
+        {
+          "config": "gurobi_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cp_sat",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_cp",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "instance": "03_single_task",
+      "passed": true,
+      "issues": [],
+      "reference_status": "OPTIMAL",
+      "reference_objective": 7,
+      "checks": [
+        {
+          "config": "gurobi_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cp_sat",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_cp",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "instance": "04_touching_intervals",
+      "passed": true,
+      "issues": [],
+      "reference_status": "OPTIMAL",
+      "reference_objective": 5,
+      "checks": [
+        {
+          "config": "gurobi_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cp_sat",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_cp",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "instance": "05_cross_station_precedence",
+      "passed": true,
+      "issues": [],
+      "reference_status": "OPTIMAL",
+      "reference_objective": 9,
+      "checks": [
+        {
+          "config": "gurobi_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cp_sat",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_cp",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "instance": "06_shift_peak",
+      "passed": true,
+      "issues": [],
+      "reference_status": "OPTIMAL",
+      "reference_objective": 8,
+      "checks": [
+        {
+          "config": "gurobi_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cp_sat",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_cp",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "instance": "07_reverse_task_ids",
+      "passed": true,
+      "issues": [],
+      "reference_status": "OPTIMAL",
+      "reference_objective": 9,
+      "checks": [
+        {
+          "config": "gurobi_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cp_sat",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_cp",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "instance": "08_infeasible_capacity",
+      "passed": true,
+      "issues": [],
+      "reference_status": "INFEASIBLE",
+      "reference_objective": null,
+      "checks": [
+        {
+          "config": "gurobi_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cp_sat",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_cp",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "instance": "09_infeasible_duration",
+      "passed": true,
+      "issues": [],
+      "reference_status": "INFEASIBLE",
+      "reference_objective": null,
+      "checks": [
+        {
+          "config": "gurobi_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cp_sat",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_cp",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "instance": "10_infeasible_cycle",
+      "passed": true,
+      "issues": [],
+      "reference_status": "INFEASIBLE",
+      "reference_objective": null,
+      "checks": [
+        {
+          "config": "gurobi_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_mip",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cp_sat",
+          "passed": true,
+          "errors": []
+        },
+        {
+          "config": "cplex_cp",
+          "passed": true,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

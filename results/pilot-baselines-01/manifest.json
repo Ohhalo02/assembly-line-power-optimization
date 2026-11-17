@@ -1,0 +1,106 @@
+{
+  "created_utc": "2026-11-17T15:01:06.724167+00:00",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "python_executable": "C:\\Users\\Phuc Minh Hoang\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "git_commit": "1e55ae3ebd91ff880d8786be5bf37f04aa5729b7",
+  "git_branch": "tv2-baselines",
+  "git_status": "M src/salbpm/baselines/common.py\n M src/salbpm/contracts.py\n?? configs/all-solvers.json\n?? configs/baselines.json\n?? instances/main/buxey_c27_m13.json\n?? instances/main/buxey_c36_m10.json\n?? instances/main/buxey_c47_m7.json\n?? instances/main/gunther_c41_m14.json\n?? instances/main/gunther_c54_m9.json\n?? instances/main/jackson_c10_m5.json\n?? instances/main/jackson_c14_m4.json\n?? instances/main/jackson_c7_m8.json\n?? instances/main/lutz2_c11_m49.json\n?? instances/main/lutz2_c14_m37.json\n?? instances/main/lutz2_c17_m29.json\n?? instances/main/lutz2_c21_m24.json\n?? instances/main/mertens_c15_m2.json\n?? instances/main/mertens_c6_m6.json\n?? instances/main/mertens_c8_m5.json\n?? instances/main/mitchell_c14_m8.json\n?? instances/main/mitchell_c21_m5.json\n?? instances/main/sawyer_c25_m14.json\n?? instances/main/sawyer_c33_m11.json\n?? instances/main/sawyer_c47_m7.json\n?? instances/main/warnecke_c111_m14.json\n?? instances/main/warnecke_c54_m31.json\n?? instances/main/warnecke_c65_m25.json\n?? instances/main/warnecke_c82_m20.json\n?? instances/pilot/buxey_c30_m12.json\n?? instances/pilot/jackson_c9_m6.json\n?? instances/pilot/mertens_c7_m5.json\n?? instances/pilot/mitchell_c15_m8.json\n?? instances/pilot/sawyer_c27_m13.json\n?? instances/pilot/warnecke_c56_m29.json\n?? results/pilot-baselines-01/\n?? results/verify-all-01/\n?? results/verify-baselines-01/",
+  "source_sha256": {
+    "src\\salbpm\\.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src\\salbpm\\__init__.py": "cf455be3820cb317d890ce8a7642e4290b255cadaec0e6eb9f004ff673b7a49c",
+    "src\\salbpm\\adapters.py": "0c42f3726777934c1cf7da3cdef7c31271ca92c60e24b358c111e1812ccdd82a",
+    "src\\salbpm\\baselines\\__init__.py": "e4d54fff422c3664432784f7ec155b9873ff7f954ee7e0c20aa8c054c9303311",
+    "src\\salbpm\\baselines\\common.py": "ca83272c85c93722bb174e642568d946e014162f6d0c5f07fab0724114c6529d",
+    "src\\salbpm\\baselines\\cp_sat.py": "420eaaa5958d5291e7355b57960e099eead8a4f13272ad768bcfdd0c3cd3698a",
+    "src\\salbpm\\baselines\\cplex_cp.py": "c65b04872601d993f21dbeec1bd0fcaacc71351258988bfd226ab0a580c53cec",
+    "src\\salbpm\\baselines\\cplex_mip.py": "c1abc95efec6a56d48e80eb4751214de370c669d4be7b92756f927a1515b21a2",
+    "src\\salbpm\\baselines\\gurobi.py": "7d8f86fdfdf2e721a57d0d83441d88e39cc6c337a692132f1258fe0069b10c2e",
+    "src\\salbpm\\baselines\\gurobi_mip.py": "6642e71d36178ad6708668921d91a7efe3f87f3a02af7f2deb20e2fe1b103dde",
+    "src\\salbpm\\contracts.py": "4d46784e6711bccbdcd12ab13b2c4eb73b3930a7b49ae5d7204b80a30656038d",
+    "src\\salbpm\\exhaustive.py": "943be87eefb9de5b885048299b06604d1a6e203056c92b7e3de63691ffaf8865",
+    "src\\salbpm\\experiments.py": "6b10637fd38c2fda057f9aa12318c264e58b326f44fed10606134c5ea349ed50",
+    "src\\salbpm\\sat.py": "c9038e3811cc86a086df1242d855c3e61d2876cb69b8b32a584df0e6256bf58f",
+    "src\\salbpm\\summary.py": "dc04737de21aecb38a447d9a43c4ff25547721afef3d779ed8a1182a0b8d3208",
+    "src\\salbpm\\validation.py": "f14c7b20d5d441b9561cc8f76fc6e97cbcddf4584d2c8be6b53f3280a44ac730",
+    "src\\salbpm\\verification.py": "e0befbae255108dcce72bc22aa751c4bccb501249c3eecab2078e6927967bb3c",
+    "src\\salbpm\\worker.py": "72d655c511d9449b7228c30b3703fb5b758f9e7231ac00af8e640b7f89d82258",
+    "scripts\\.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scripts\\_bootstrap.py": "6748dd2d1972a677454435aa9daf9e832255dd16ad806f32acca95c49cc15830",
+    "scripts\\run_experiments.py": "634a9e5645f782409e489f5558630b10bc6f313fb9edc2abe0a41a8a0f7c1b79",
+    "scripts\\summarize_results.py": "6ea9b041a9033bb95af7bb650998eaad15d9558b5ad8ce62ad9cd1fe57957bff",
+    "scripts\\validate_schedule.py": "c0f7504e1159a2fe398712c492aa02a632005e4c07e6837441de3c46d39db8b2",
+    "scripts\\verify_suite.py": "6174b6d31d6ee5f5694375987d8cc0084cc4e8ed4c12363caf450ac169236e15",
+    "configs\\all-solvers.json": "5b15103f3140fcb7363fc165da8ef7a48aca513644ced0adfea38106ba06a69b",
+    "configs\\all-solvers.template.json": "67f67c7a22b883d4a473fc73a83e50500fc0c1a5da3d7c45b1d5bfcf19029dc9",
+    "configs\\baselines.json": "b29b9c4c48946923bc3ad3ae47b549930b53237206d9f161a7e612e2e7211d32",
+    "configs\\tv1.json": "d2991cc037bd657bcd4c4018279343cc2da1e01c3b629c4550f4a3402961bb99"
+  },
+  "configs": [
+    {
+      "name": "gurobi_mip",
+      "adapter": "generic",
+      "callable": "salbpm.baselines.gurobi:solve"
+    },
+    {
+      "name": "cplex_mip",
+      "adapter": "generic",
+      "callable": "salbpm.baselines.cplex_mip:solve"
+    },
+    {
+      "name": "cp_sat",
+      "adapter": "generic",
+      "callable": "salbpm.baselines.cp_sat:solve"
+    },
+    {
+      "name": "cplex_cp",
+      "adapter": "generic",
+      "callable": "salbpm.baselines.cplex_cp:solve"
+    }
+  ],
+  "repeats": 1,
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30.0,
+  "instances": [
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\pilot\\buxey_c30_m12.json",
+      "snapshot": "inputs/001.json",
+      "name": "buxey_c30_m12",
+      "sha256": "125a8de031cf2301ad1dd624af91b70d561ac299a7e5716d2d4d2c8b93bfdf66"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\pilot\\jackson_c9_m6.json",
+      "snapshot": "inputs/002.json",
+      "name": "jackson_c9_m6",
+      "sha256": "7d145f61231bcd6a0accb9abad854e70c4bc1ef42435cb02414da02dfb819cb5"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\pilot\\mertens_c7_m5.json",
+      "snapshot": "inputs/003.json",
+      "name": "mertens_c7_m5",
+      "sha256": "86ed28dec05201790cec5871be4d98e0675452c9428d44f112c708d6a439a0d9"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\pilot\\mitchell_c15_m8.json",
+      "snapshot": "inputs/004.json",
+      "name": "mitchell_c15_m8",
+      "sha256": "77722499d8357b571509815d02b5e2bd7d490d16fdfa6c958e1d2cddce591f31"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\pilot\\sawyer_c27_m13.json",
+      "snapshot": "inputs/005.json",
+      "name": "sawyer_c27_m13",
+      "sha256": "957daef5b514e7a29c02ce040262afc9f77cef1c6e8287c8f207ec976f3ea731"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\pilot\\warnecke_c56_m29.json",
+      "snapshot": "inputs/006.json",
+      "name": "warnecke_c56_m29",
+      "sha256": "053070246c84ea2ea6b910128522dd569bd8c29570a1f8146a4ed3d67cc69693"
+    }
+  ],
+  "seed_note": "TV1 adapter records seed; TV1 API exposes no solver seed/thread arguments.",
+  "order": "instance, configuration, repeat; sequential; same seed for every repeat"
+}

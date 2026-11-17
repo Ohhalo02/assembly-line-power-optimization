@@ -1,0 +1,13 @@
+{
+  "instance_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-baselines-01\\07-cplex_mip\\instance.json",
+  "config": {
+    "name": "cplex_mip",
+    "adapter": "generic",
+    "callable": "salbpm.baselines.cplex_mip:solve"
+  },
+  "timeout_sec": 30.0,
+  "seed": 2026,
+  "threads": 1,
+  "output_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-baselines-01\\07-cplex_mip\\solver-result.json",
+  "checkpoint_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-baselines-01\\07-cplex_mip\\incumbent.json"
+}

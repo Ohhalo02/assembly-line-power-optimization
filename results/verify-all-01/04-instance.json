@@ -1,0 +1,25 @@
+{
+  "name": "04_touching_intervals",
+  "n": 2,
+  "m": 1,
+  "c": 4,
+  "durations": [
+    2,
+    2
+  ],
+  "weights": [
+    3,
+    5
+  ],
+  "precedences": [
+    [
+      1,
+      2
+    ]
+  ],
+  "source": "TV3 handwritten: adjacent half-open intervals, peak max(3,5)",
+  "expected": {
+    "status": "OPTIMAL",
+    "objective": 5
+  }
+}

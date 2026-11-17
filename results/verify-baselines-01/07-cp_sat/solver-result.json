@@ -1,0 +1,33 @@
+{
+  "status": "OPTIMAL",
+  "stop_reason": "optimal",
+  "objective": 9,
+  "lower_bound": 9,
+  "upper_bound": 9,
+  "solution": {
+    "station": [
+      2,
+      2,
+      1
+    ],
+    "start_time": [
+      0,
+      2,
+      0
+    ],
+    "peak_power": 9
+  },
+  "num_vars": 15,
+  "num_clauses": 32,
+  "build_time_sec": 0.001416600018274039,
+  "solve_time_sec": 0.00825840001925826,
+  "total_time_sec": 0.0096750000375323,
+  "wall_time_sec": 0.009896100003970787,
+  "dependency_versions": {
+    "python-sat": "1.9.dev15",
+    "ortools": "9.15.6755",
+    "gurobipy": "13.0.3",
+    "cplex": "22.2.0.1",
+    "docplex": "2.32.264"
+  }
+}

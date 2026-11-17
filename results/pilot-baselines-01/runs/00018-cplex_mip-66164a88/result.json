@@ -1,0 +1,24 @@
+{
+  "claimed_status": "UNKNOWN",
+  "status": "UNKNOWN",
+  "stop_reason": "timeout",
+  "validation": null,
+  "audit_errors": [],
+  "solver_result": {
+    "status": "UNKNOWN",
+    "stop_reason": "timeout",
+    "objective": null
+  },
+  "wall_time_sec": 30.046045700000832,
+  "timed_out": true,
+  "exit_code": 1,
+  "config": {
+    "name": "cplex_mip",
+    "adapter": "generic",
+    "callable": "salbpm.baselines.cplex_mip:solve"
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30.0,
+  "instance": "sawyer_c27_m13"
+}

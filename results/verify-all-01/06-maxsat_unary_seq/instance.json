@@ -1,0 +1,15 @@
+{
+  "name": "06_shift_peak",
+  "n": 2,
+  "m": 2,
+  "c": 4,
+  "durations": [
+    2,
+    2
+  ],
+  "weights": [
+    8,
+    8
+  ],
+  "precedences": []
+}

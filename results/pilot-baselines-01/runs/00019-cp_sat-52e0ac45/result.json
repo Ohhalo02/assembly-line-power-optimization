@@ -1,0 +1,24 @@
+{
+  "claimed_status": "UNKNOWN",
+  "status": "UNKNOWN",
+  "stop_reason": "timeout",
+  "validation": null,
+  "audit_errors": [],
+  "solver_result": {
+    "status": "UNKNOWN",
+    "stop_reason": "timeout",
+    "objective": null
+  },
+  "wall_time_sec": 30.037186000001384,
+  "timed_out": true,
+  "exit_code": 1,
+  "config": {
+    "name": "cp_sat",
+    "adapter": "generic",
+    "callable": "salbpm.baselines.cp_sat:solve"
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30.0,
+  "instance": "sawyer_c27_m13"
+}

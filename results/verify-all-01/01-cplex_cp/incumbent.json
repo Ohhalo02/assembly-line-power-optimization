@@ -1,0 +1,28 @@
+{
+  "status": "OPTIMAL",
+  "stop_reason": "optimal",
+  "objective": 10,
+  "lower_bound": 10.0,
+  "upper_bound": 10,
+  "solution": {
+    "station": [
+      1,
+      2,
+      2,
+      3
+    ],
+    "start_time": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "peak_power": 10
+  },
+  "num_vars": 17,
+  "num_clauses": 24,
+  "build_time_sec": 0.0009696999914012849,
+  "solve_time_sec": 0.030514299985952675,
+  "total_time_sec": 0.03148399997735396,
+  "wall_time_sec": 0.03158069998607971
+}

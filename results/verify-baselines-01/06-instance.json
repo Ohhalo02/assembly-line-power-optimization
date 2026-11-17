@@ -1,0 +1,20 @@
+{
+  "name": "06_shift_peak",
+  "n": 2,
+  "m": 2,
+  "c": 4,
+  "durations": [
+    2,
+    2
+  ],
+  "weights": [
+    8,
+    8
+  ],
+  "precedences": [],
+  "source": "TV3 handwritten: schedule tasks sequentially to achieve max individual power",
+  "expected": {
+    "status": "OPTIMAL",
+    "objective": 8
+  }
+}

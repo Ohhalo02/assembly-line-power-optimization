@@ -1,0 +1,42 @@
+{
+  "status": "OPTIMAL",
+  "stop_reason": "optimal",
+  "objective": 166,
+  "lower_bound": 166,
+  "upper_bound": 166,
+  "solution": {
+    "station": [
+      1,
+      2,
+      2,
+      3,
+      2,
+      3,
+      5,
+      4,
+      6,
+      5,
+      6
+    ],
+    "start_time": [
+      3,
+      6,
+      0,
+      0,
+      8,
+      7,
+      0,
+      1,
+      0,
+      3,
+      5
+    ],
+    "peak_power": 166
+  },
+  "num_vars": 824,
+  "num_clauses": 2063,
+  "build_time_sec": 0.08207669999683276,
+  "solve_time_sec": 0.2047372999950312,
+  "total_time_sec": 0.28681399999186397,
+  "wall_time_sec": 0.2891358000051696
+}

@@ -1,0 +1,84 @@
+{
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "optimal",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      166,
+      166,
+      166,
+      166,
+      166,
+      133,
+      138,
+      114,
+      114
+    ],
+    "peak_power": 166,
+    "energy": 1329
+  },
+  "audit_errors": [],
+  "solver_result": {
+    "status": "OPTIMAL",
+    "stop_reason": "optimal",
+    "objective": 166,
+    "lower_bound": 166,
+    "upper_bound": 166,
+    "solution": {
+      "station": [
+        1,
+        2,
+        2,
+        4,
+        3,
+        2,
+        5,
+        3,
+        6,
+        5,
+        6
+      ],
+      "start_time": [
+        0,
+        5,
+        0,
+        0,
+        6,
+        7,
+        6,
+        0,
+        0,
+        0,
+        5
+      ],
+      "peak_power": 166
+    },
+    "num_vars": 102,
+    "num_clauses": 268,
+    "build_time_sec": 0.0037072999984957278,
+    "solve_time_sec": 0.03727110000909306,
+    "total_time_sec": 0.04097840000758879,
+    "wall_time_sec": 0.04124799999408424,
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 1.8917378999758512,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "cp_sat",
+    "adapter": "generic",
+    "callable": "salbpm.baselines.cp_sat:solve"
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30.0,
+  "instance": "jackson_c9_m6"
+}

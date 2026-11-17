@@ -1,0 +1,64 @@
+{
+  "claimed_status": "OPTIMAL",
+  "status": "ERROR",
+  "stop_reason": "validation_failed",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      9,
+      9,
+      6
+    ],
+    "peak_power": 9,
+    "energy": 24
+  },
+  "audit_errors": [
+    "lower_bound must be an integer >= 0"
+  ],
+  "solver_result": {
+    "status": "OPTIMAL",
+    "stop_reason": "optimal",
+    "objective": 9,
+    "lower_bound": 9.0,
+    "upper_bound": 9,
+    "solution": {
+      "station": [
+        2,
+        2,
+        1
+      ],
+      "start_time": [
+        0,
+        2,
+        0
+      ],
+      "peak_power": 9
+    },
+    "num_vars": 15,
+    "num_clauses": 32,
+    "build_time_sec": 0.0014859999937471002,
+    "solve_time_sec": 0.008287200005725026,
+    "total_time_sec": 0.009773199999472126,
+    "wall_time_sec": 0.00996540000778623,
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 1.7248947999905795,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "cp_sat",
+    "adapter": "generic",
+    "callable": "salbpm.baselines.cp_sat:solve"
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30.0,
+  "instance": "07_reverse_task_ids"
+}
