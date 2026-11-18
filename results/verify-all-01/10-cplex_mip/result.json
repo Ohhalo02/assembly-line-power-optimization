@@ -13,10 +13,10 @@
     "solution": null,
     "num_vars": 29,
     "num_clauses": 63,
-    "build_time_sec": 0.01676559998304583,
-    "solve_time_sec": 0.006317099992884323,
-    "total_time_sec": 0.023082699975930154,
-    "wall_time_sec": 0.02396179997595027,
+    "build_time_sec": 0.019315400015329942,
+    "solve_time_sec": 0.008574400009820238,
+    "total_time_sec": 0.02788980002515018,
+    "wall_time_sec": 0.02872400000342168,
     "dependency_versions": {
       "python-sat": "1.9.dev15",
       "ortools": "9.15.6755",
@@ -25,7 +25,7 @@
       "docplex": "2.32.264"
     }
   },
-  "wall_time_sec": 1.9468405000225175,
+  "wall_time_sec": 1.9184879000240471,
   "timed_out": false,
   "exit_code": 0,
   "config": {

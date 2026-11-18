@@ -1,7 +1,20 @@
 """Shared input, decoding and failure handling for SALB-3PM baselines."""
 
 import math
+import sys
 import time
+import types
+
+try:
+    import six  # noqa: F401
+except ModuleNotFoundError:
+    _six = types.ModuleType('six')
+    _six.moves = types.SimpleNamespace(range=range)
+    _six.iteritems = lambda d: iter(d.items())
+    _six.itervalues = lambda d: iter(d.values())
+    _six.iterkeys = lambda d: iter(d.keys())
+    sys.modules['six'] = _six
+    sys.modules['six.moves'] = _six.moves
 
 
 def failure_result(name, instance, started, exc=None):
@@ -57,7 +70,8 @@ def prepare_instance(instance):
             raise ValueError('task power must be a nonnegative integer')
         tasks_by_id[task_id] = dict(task)
     precedences = []
-    for edge in instance.get('precedences', []):
+    raw_precedences = instance.get('precedences') if 'precedences' in instance else instance.get('precedence', [])
+    for edge in raw_precedences or []:
         if not isinstance(edge, (tuple, list)) or len(edge) != 2:
             raise ValueError('each precedence must have two task IDs')
         i, j = edge

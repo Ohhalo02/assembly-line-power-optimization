@@ -1,25 +1,66 @@
 {
-  "claimed_status": "ERROR",
-  "status": "ERROR",
-  "stop_reason": "solver_exception",
-  "validation": null,
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "rc2_optimal",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      7,
+      7,
+      0,
+      0
+    ],
+    "peak_power": 7,
+    "energy": 14
+  },
   "audit_errors": [],
   "solver_result": {
-    "status": "ERROR",
-    "stop_reason": "solver_exception",
-    "objective": null,
-    "solution": null,
-    "error_type": "AssertionError",
-    "error": "Package 'pypblib' is unavailable. Check your installation.",
+    "status": "OPTIMAL",
+    "stop_reason": "rc2_optimal",
+    "objective": 7,
+    "lower_bound": 7,
+    "upper_bound": 7,
+    "solution": {
+      "station": {
+        "1": 1
+      },
+      "start_time": {
+        "1": 0
+      },
+      "power_profile": [
+        7,
+        7,
+        0,
+        0
+      ],
+      "peak_power": 7
+    },
+    "build_time_sec": 0.001188399997772649,
+    "solve_time_sec": 0.0021356000215746462,
+    "total_time_sec": 0.003346100013004616,
+    "config_name": "maxsat_unary_pw",
+    "num_vars": 127,
+    "num_clauses": 303,
+    "iterations": 1,
+    "metadata": {
+      "rc2_cost": 7,
+      "unary_sum": 7,
+      "hard_clauses": 296,
+      "soft_clauses": 7,
+      "pb_encoding": 5,
+      "rc2_oracle": "g3"
+    },
     "dependency_versions": {
       "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
       "ortools": "9.15.6755",
       "gurobipy": "13.0.3",
       "cplex": "22.2.0.1",
       "docplex": "2.32.264"
     }
   },
-  "wall_time_sec": 0.32569820000207983,
+  "wall_time_sec": 0.5150000000139698,
   "timed_out": false,
   "exit_code": 0,
   "config": {
@@ -32,6 +73,6 @@
   },
   "seed": 2026,
   "threads": 1,
-  "timeout_sec": 30.0,
+  "timeout_sec": 30,
   "instance": "03_single_task"
 }

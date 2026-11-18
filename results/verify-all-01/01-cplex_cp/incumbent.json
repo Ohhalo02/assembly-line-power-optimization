@@ -2,7 +2,7 @@
   "status": "OPTIMAL",
   "stop_reason": "optimal",
   "objective": 10,
-  "lower_bound": 10.0,
+  "lower_bound": 10,
   "upper_bound": 10,
   "solution": {
     "station": [
@@ -21,8 +21,8 @@
   },
   "num_vars": 17,
   "num_clauses": 24,
-  "build_time_sec": 0.0009696999914012849,
-  "solve_time_sec": 0.030514299985952675,
-  "total_time_sec": 0.03148399997735396,
-  "wall_time_sec": 0.03158069998607971
+  "build_time_sec": 0.0015088999934960157,
+  "solve_time_sec": 0.059856199979549274,
+  "total_time_sec": 0.06136509997304529,
+  "wall_time_sec": 0.06155589999980293
 }

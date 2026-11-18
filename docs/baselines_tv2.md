@@ -69,6 +69,6 @@ Hai cận thực sự dùng trong `common.power_bounds()` là LB=max(power) và 
 
 ## Nội dung đã kiểm chứng
 
-Suite có 40 phương thức native (bốn solver × 10 case) và 14 phương thức lỗi/validation. Toàn bộ 54 test đạt 54/54, 0 failure, 0 error, 0 skip.
+Suite có 40 phương thức native (bốn solver × 10 case) và 15 phương thức lỗi/validation/adapter (54 unit test gốc + 1 test adapter TV3). Toàn bộ 55 test đạt 55/55, 0 failure, 0 error, 0 skip khi chạy trên môi trường có đủ dependency/license.
 
 `tests.check_schedule()` kiểm lịch độc lập với decoder. `common.decode_solution()` chỉ kiểm cửa sổ start và tính lại đỉnh, chưa kiểm đầy đủ task/trạm/overlap/precedence như một validator production. Các test MIP còn đối chiếu số biến/ràng buộc trước presolve. Chưa có oracle vét cạn hoặc benchmark lớn trong repository mới.

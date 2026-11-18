@@ -1,25 +1,44 @@
 {
-  "claimed_status": "ERROR",
-  "status": "ERROR",
-  "stop_reason": "solver_exception",
+  "claimed_status": "INFEASIBLE",
+  "status": "INFEASIBLE",
+  "stop_reason": "unsat_initial",
   "validation": null,
   "audit_errors": [],
   "solver_result": {
-    "status": "ERROR",
-    "stop_reason": "solver_exception",
+    "status": "INFEASIBLE",
+    "stop_reason": "unsat_initial",
     "objective": null,
+    "lower_bound": 4,
+    "upper_bound": 5,
     "solution": null,
-    "error_type": "AssertionError",
-    "error": "Package 'pypblib' is unavailable. Check your installation.",
+    "build_time_sec": 0.0002962999860756099,
+    "solve_time_sec": 0.0015112999826669693,
+    "total_time_sec": 0.0018349000019952655,
+    "config_name": "sat_iter_pb_seq",
+    "num_vars": 21,
+    "num_clauses": 51,
+    "iterations": 1,
+    "metadata": {
+      "history": [
+        {
+          "iter": 1,
+          "bound": null,
+          "result": "UNSAT",
+          "build_sec": 0.000296,
+          "solve_sec": 0.001511
+        }
+      ]
+    },
     "dependency_versions": {
       "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
       "ortools": "9.15.6755",
       "gurobipy": "13.0.3",
       "cplex": "22.2.0.1",
       "docplex": "2.32.264"
     }
   },
-  "wall_time_sec": 0.3451682000013534,
+  "wall_time_sec": 0.48499999998603016,
   "timed_out": false,
   "exit_code": 0,
   "config": {
@@ -32,6 +51,6 @@
   },
   "seed": 2026,
   "threads": 1,
-  "timeout_sec": 30.0,
+  "timeout_sec": 30,
   "instance": "08_infeasible_capacity"
 }

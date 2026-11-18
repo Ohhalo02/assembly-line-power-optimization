@@ -7,10 +7,10 @@
   "solution": null,
   "num_vars": 0,
   "num_clauses": 0,
-  "build_time_sec": 4.809998790733516e-05,
+  "build_time_sec": 2.719997428357601e-05,
   "solve_time_sec": 0.0,
-  "total_time_sec": 4.809998790733516e-05,
-  "wall_time_sec": 5.4500007536262274e-05,
+  "total_time_sec": 2.719997428357601e-05,
+  "wall_time_sec": 2.9699993319809437e-05,
   "dependency_versions": {
     "python-sat": "1.9.dev15",
     "ortools": "9.15.6755",

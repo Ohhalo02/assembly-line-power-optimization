@@ -22,10 +22,23 @@ References:
 from __future__ import annotations
 
 import math
+import sys
 import threading
 import time
+import types
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
+
+try:
+    import six  # noqa: F401
+except ModuleNotFoundError:
+    _six = types.ModuleType("six")
+    _six.moves = types.SimpleNamespace(range=range)
+    _six.iteritems = lambda d: iter(d.items())
+    _six.itervalues = lambda d: iter(d.values())
+    _six.iterkeys = lambda d: iter(d.keys())
+    sys.modules["six"] = _six
+    sys.modules["six.moves"] = _six.moves
 
 from pysat.card import CardEnc, EncType
 from pysat.examples.rc2 import RC2

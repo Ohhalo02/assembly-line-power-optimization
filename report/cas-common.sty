@@ -2108,7 +2108,7 @@
   unknown   .code:n      = { 
                               \ifstrempty { #1 } 
                                  {
-                                   \tl_set:Nn \l_fig_pos_tl { \l_keys_key_tl }
+                                   \tl_set:Nn \l_tbl_pos_tl { \l_keys_key_tl }
                                  } 
                                  {
                                    \l_keys_key_tl=#1
@@ -2216,7 +2216,7 @@
 {
   \tl_set:Nx \l_fig_pos_tl { t }
   \tl_set:Nx \l_fig_cols_tl { 1 }
-  \tl_set:Nn \l_fig_align_tl { \raggedleft }
+  \tl_set:Nn \l_fig_align_tl { \centering }
   \skip_set:Nn \l_fig_abovecap_skip { 6pt }
   \skip_set:Nn \l_fig_belowcap_skip { 6pt }
   \skip_set:Nn \l_fig_abovefig_skip { 6pt }

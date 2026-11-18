@@ -1,5 +1,5 @@
 {
-  "instance_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-all-01\\08-cplex_cp\\instance.json",
+  "instance_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-baselines-01\\08-cplex_cp\\instance.json",
   "config": {
     "name": "cplex_cp",
     "adapter": "generic",
@@ -8,6 +8,6 @@
   "timeout_sec": 30.0,
   "seed": 2026,
   "threads": 1,
-  "output_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-all-01\\08-cplex_cp\\solver-result.json",
-  "checkpoint_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-all-01\\08-cplex_cp\\incumbent.json"
+  "output_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-baselines-01\\08-cplex_cp\\solver-result.json",
+  "checkpoint_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-baselines-01\\08-cplex_cp\\incumbent.json"
 }

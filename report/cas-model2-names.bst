@@ -946,7 +946,7 @@ FUNCTION {print.eprint}
  {eprint duplicate$ empty$
    { pop$ "" }
    { new.sentence
-     duplicate$ "\href{http://arxiv.org/abs/" swap$ * "}{\tt arXiv:" * swap$ * "}" *   }
+     duplicate$ "\href{https://arxiv.org/abs/" swap$ * "}{\tt arXiv:" * swap$ * "}" *   }
    if$
  }
 
@@ -997,8 +997,12 @@ FUNCTION {article}
       journal
       "journal" bibinfo.check
       "journal" output.check
-      add.blank
-      format.vol.num.pages output
+      volume empty$ pages empty$ and
+        'skip$
+        { add.blank
+          format.vol.num.pages output
+        }
+      if$
     }
     { format.article.crossref output.nonnull
     }
@@ -1621,7 +1625,7 @@ FUNCTION {begin.bib}
   write$ newline$
   "\providecommand{\Pubmedprefix}{pmid:}"
   write$ newline$
-  "\providecommand{\doi}[1]{\href{http://dx.doi.org/#1}{\path{#1}}}"
+  "\providecommand{\doi}[1]{\href{https://doi.org/#1}{\path{#1}}}"
   write$ newline$
   "\providecommand{\Pubmed}[1]{\href{pmid:#1}{\path{#1}}}"
   write$ newline$

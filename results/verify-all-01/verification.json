@@ -1,519 +1,335 @@
 {
-  "passed": false,
+  "passed": true,
   "findings": [
     {
       "instance": "01_plan_opt10",
-      "passed": false,
+      "passed": true,
       "issues": [],
       "reference_status": "OPTIMAL",
       "reference_objective": 10,
       "checks": [
         {
           "config": "maxsat_unary_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 10; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "maxsat_unary_pw",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 10; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "sat_iter_pb_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 10; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "gurobi_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 10; got ERROR / 10"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 10; got ERROR / 10"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cp_sat",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 10; got ERROR / 10"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_cp",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 10; got ERROR / 10"
-          ]
+          "passed": true,
+          "errors": []
         }
       ]
     },
     {
       "instance": "02_zheng_opt9",
-      "passed": false,
+      "passed": true,
       "issues": [],
       "reference_status": "OPTIMAL",
       "reference_objective": 9,
       "checks": [
         {
           "config": "maxsat_unary_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 9; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "maxsat_unary_pw",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 9; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "sat_iter_pb_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 9; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "gurobi_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cp_sat",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_cp",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         }
       ]
     },
     {
       "instance": "03_single_task",
-      "passed": false,
+      "passed": true,
       "issues": [],
       "reference_status": "OPTIMAL",
       "reference_objective": 7,
       "checks": [
         {
           "config": "maxsat_unary_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 7; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "maxsat_unary_pw",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 7; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "sat_iter_pb_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 7; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "gurobi_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 7; got ERROR / 7"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 7; got ERROR / 7"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cp_sat",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 7; got ERROR / 7"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_cp",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 7; got ERROR / 7"
-          ]
+          "passed": true,
+          "errors": []
         }
       ]
     },
     {
       "instance": "04_touching_intervals",
-      "passed": false,
+      "passed": true,
       "issues": [],
       "reference_status": "OPTIMAL",
       "reference_objective": 5,
       "checks": [
         {
           "config": "maxsat_unary_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 5; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "maxsat_unary_pw",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 5; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "sat_iter_pb_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 5; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "gurobi_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 5; got ERROR / 5"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 5; got ERROR / 5"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cp_sat",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 5; got ERROR / 5"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_cp",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 5; got ERROR / 5"
-          ]
+          "passed": true,
+          "errors": []
         }
       ]
     },
     {
       "instance": "05_cross_station_precedence",
-      "passed": false,
+      "passed": true,
       "issues": [],
       "reference_status": "OPTIMAL",
       "reference_objective": 9,
       "checks": [
         {
           "config": "maxsat_unary_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 9; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "maxsat_unary_pw",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 9; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "sat_iter_pb_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 9; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "gurobi_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cp_sat",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_cp",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         }
       ]
     },
     {
       "instance": "06_shift_peak",
-      "passed": false,
+      "passed": true,
       "issues": [],
       "reference_status": "OPTIMAL",
       "reference_objective": 8,
       "checks": [
         {
           "config": "maxsat_unary_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 8; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "maxsat_unary_pw",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 8; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "sat_iter_pb_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 8; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "gurobi_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 8; got ERROR / 8"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 8; got ERROR / 8"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cp_sat",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 8; got ERROR / 8"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_cp",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 8; got ERROR / 8"
-          ]
+          "passed": true,
+          "errors": []
         }
       ]
     },
     {
       "instance": "07_reverse_task_ids",
-      "passed": false,
+      "passed": true,
       "issues": [],
       "reference_status": "OPTIMAL",
       "reference_objective": 9,
       "checks": [
         {
           "config": "maxsat_unary_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 9; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "maxsat_unary_pw",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 9; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "sat_iter_pb_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected OPTIMAL / 9; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "gurobi_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_mip",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cp_sat",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "cplex_cp",
-          "passed": false,
-          "errors": [
-            "lower_bound must be an integer >= 0",
-            "solver error: validation_failed",
-            "expected OPTIMAL / 9; got ERROR / 9"
-          ]
+          "passed": true,
+          "errors": []
         }
       ]
     },
     {
       "instance": "08_infeasible_capacity",
-      "passed": false,
+      "passed": true,
       "issues": [],
       "reference_status": "INFEASIBLE",
       "reference_objective": null,
       "checks": [
         {
           "config": "maxsat_unary_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected INFEASIBLE / None; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "maxsat_unary_pw",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected INFEASIBLE / None; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "sat_iter_pb_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected INFEASIBLE / None; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "gurobi_mip",
@@ -539,34 +355,25 @@
     },
     {
       "instance": "09_infeasible_duration",
-      "passed": false,
+      "passed": true,
       "issues": [],
       "reference_status": "INFEASIBLE",
       "reference_objective": null,
       "checks": [
         {
           "config": "maxsat_unary_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected INFEASIBLE / None; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "maxsat_unary_pw",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected INFEASIBLE / None; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "sat_iter_pb_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected INFEASIBLE / None; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "gurobi_mip",
@@ -592,34 +399,25 @@
     },
     {
       "instance": "10_infeasible_cycle",
-      "passed": false,
+      "passed": true,
       "issues": [],
       "reference_status": "INFEASIBLE",
       "reference_objective": null,
       "checks": [
         {
           "config": "maxsat_unary_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected INFEASIBLE / None; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "maxsat_unary_pw",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected INFEASIBLE / None; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "sat_iter_pb_seq",
-          "passed": false,
-          "errors": [
-            "solver error: solver_exception",
-            "expected INFEASIBLE / None; got ERROR / None"
-          ]
+          "passed": true,
+          "errors": []
         },
         {
           "config": "gurobi_mip",

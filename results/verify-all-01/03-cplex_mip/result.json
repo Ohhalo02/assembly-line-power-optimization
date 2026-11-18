@@ -1,7 +1,7 @@
 {
   "claimed_status": "OPTIMAL",
-  "status": "ERROR",
-  "stop_reason": "validation_failed",
+  "status": "OPTIMAL",
+  "stop_reason": "optimal",
   "validation": {
     "valid": true,
     "errors": [],
@@ -14,14 +14,12 @@
     "peak_power": 7,
     "energy": 14
   },
-  "audit_errors": [
-    "lower_bound must be an integer >= 0"
-  ],
+  "audit_errors": [],
   "solver_result": {
     "status": "OPTIMAL",
     "stop_reason": "optimal",
     "objective": 7,
-    "lower_bound": 7.0,
+    "lower_bound": 7,
     "upper_bound": 7,
     "solution": {
       "station": [
@@ -34,10 +32,10 @@
     },
     "num_vars": 13,
     "num_clauses": 27,
-    "build_time_sec": 0.018318000016734004,
-    "solve_time_sec": 0.006454899994423613,
-    "total_time_sec": 0.024772900011157617,
-    "wall_time_sec": 0.025248699996154755,
+    "build_time_sec": 0.017796000000089407,
+    "solve_time_sec": 0.003920899995137006,
+    "total_time_sec": 0.021716899995226413,
+    "wall_time_sec": 0.022129999997559935,
     "dependency_versions": {
       "python-sat": "1.9.dev15",
       "ortools": "9.15.6755",
@@ -46,7 +44,7 @@
       "docplex": "2.32.264"
     }
   },
-  "wall_time_sec": 1.8543162000132725,
+  "wall_time_sec": 2.4660129999974743,
   "timed_out": false,
   "exit_code": 0,
   "config": {

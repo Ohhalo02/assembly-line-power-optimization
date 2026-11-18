@@ -1,25 +1,70 @@
 {
-  "claimed_status": "ERROR",
-  "status": "ERROR",
-  "stop_reason": "solver_exception",
-  "validation": null,
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "reached_lower_bound",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      9,
+      9,
+      9
+    ],
+    "peak_power": 9,
+    "energy": 27
+  },
   "audit_errors": [],
   "solver_result": {
-    "status": "ERROR",
-    "stop_reason": "solver_exception",
-    "objective": null,
-    "solution": null,
-    "error_type": "AssertionError",
-    "error": "Package 'pypblib' is unavailable. Check your installation.",
+    "status": "OPTIMAL",
+    "stop_reason": "reached_lower_bound",
+    "objective": 9,
+    "lower_bound": 9,
+    "upper_bound": 9,
+    "solution": {
+      "station": {
+        "1": 1,
+        "2": 2
+      },
+      "start_time": {
+        "1": 0,
+        "2": 0
+      },
+      "power_profile": [
+        9,
+        9,
+        9
+      ],
+      "peak_power": 9
+    },
+    "build_time_sec": 0.0002699000178836286,
+    "solve_time_sec": 0.002075900003546849,
+    "total_time_sec": 0.0024323000106960535,
+    "config_name": "sat_iter_pb_seq",
+    "num_vars": 12,
+    "num_clauses": 27,
+    "iterations": 1,
+    "metadata": {
+      "history": [
+        {
+          "iter": 1,
+          "bound": null,
+          "result": "SAT",
+          "peak": 9,
+          "build_sec": 0.00027,
+          "solve_sec": 0.002076
+        }
+      ]
+    },
     "dependency_versions": {
       "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
       "ortools": "9.15.6755",
       "gurobipy": "13.0.3",
       "cplex": "22.2.0.1",
       "docplex": "2.32.264"
     }
   },
-  "wall_time_sec": 0.3403939999989234,
+  "wall_time_sec": 0.5,
   "timed_out": false,
   "exit_code": 0,
   "config": {
@@ -32,6 +77,6 @@
   },
   "seed": 2026,
   "threads": 1,
-  "timeout_sec": 30.0,
+  "timeout_sec": 30,
   "instance": "05_cross_station_precedence"
 }

@@ -1,25 +1,72 @@
 {
-  "claimed_status": "ERROR",
-  "status": "ERROR",
-  "stop_reason": "solver_exception",
-  "validation": null,
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "reached_lower_bound",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      3,
+      3,
+      5,
+      5
+    ],
+    "peak_power": 5,
+    "energy": 16
+  },
   "audit_errors": [],
   "solver_result": {
-    "status": "ERROR",
-    "stop_reason": "solver_exception",
-    "objective": null,
-    "solution": null,
-    "error_type": "AssertionError",
-    "error": "Package 'pypblib' is unavailable. Check your installation.",
+    "status": "OPTIMAL",
+    "stop_reason": "reached_lower_bound",
+    "objective": 5,
+    "lower_bound": 5,
+    "upper_bound": 5,
+    "solution": {
+      "station": {
+        "1": 1,
+        "2": 1
+      },
+      "start_time": {
+        "1": 0,
+        "2": 2
+      },
+      "power_profile": [
+        3,
+        3,
+        5,
+        5
+      ],
+      "peak_power": 5
+    },
+    "build_time_sec": 0.000284800014924258,
+    "solve_time_sec": 0.002062600018689409,
+    "total_time_sec": 0.002403899998171255,
+    "config_name": "sat_iter_pb_seq",
+    "num_vars": 20,
+    "num_clauses": 46,
+    "iterations": 1,
+    "metadata": {
+      "history": [
+        {
+          "iter": 1,
+          "bound": null,
+          "result": "SAT",
+          "peak": 5,
+          "build_sec": 0.000285,
+          "solve_sec": 0.002063
+        }
+      ]
+    },
     "dependency_versions": {
       "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
       "ortools": "9.15.6755",
       "gurobipy": "13.0.3",
       "cplex": "22.2.0.1",
       "docplex": "2.32.264"
     }
   },
-  "wall_time_sec": 0.4216871000244282,
+  "wall_time_sec": 0.5160000000032596,
   "timed_out": false,
   "exit_code": 0,
   "config": {
@@ -32,6 +79,6 @@
   },
   "seed": 2026,
   "threads": 1,
-  "timeout_sec": 30.0,
+  "timeout_sec": 30,
   "instance": "04_touching_intervals"
 }

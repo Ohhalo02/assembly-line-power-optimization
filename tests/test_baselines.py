@@ -277,6 +277,8 @@ class TestFailureHandling(unittest.TestCase):
     def test_bounds_follow_supplied_plan(self):
         self.assertEqual(power_bounds(EXAMPLE_2), (4, 12))
         self.assertEqual(power_bounds(tiny_instance('more_stations', 3, 2, [1], [6])), (6, 6))
+        singular = {'n': 2, 'm': 1, 'c': 4, 'durations': [2, 2], 'powers': [3, 5], 'precedence': [[1, 2]]}
+        self.assertEqual(prepare_instance(singular)['precedences'], [(1, 2)])
 
     def test_module_solve_tv3_adapter(self):
         inst_tv3 = {
@@ -287,14 +289,17 @@ class TestFailureHandling(unittest.TestCase):
             'precedences': [[1, 2], [1, 3], [2, 4], [3, 4]],
         }
         for mod_name in ('cp_sat', 'cplex_cp', 'cplex_mip', 'gurobi_mip', 'gurobi'):
-            mod = importlib.import_module(f'salbpm.baselines.{mod_name}')
-            res = mod.solve(inst_tv3, timeout_sec=10)
-            self.assertEqual(res['status'], 'OPTIMAL')
-            self.assertEqual(res['objective'], 9)
-            self.assertIn('station', res['solution'])
-            self.assertIn('start_time', res['solution'])
-            self.assertEqual(len(res['solution']['station']), 4)
-            self.assertEqual(len(res['solution']['start_time']), 4)
+            with self.subTest(module=mod_name):
+                mod = importlib.import_module(f'salbpm.baselines.{mod_name}')
+                res = mod.solve(inst_tv3, timeout_sec=10)
+                if res.get('stop_reason') in ('missing_dependency', 'missing_license'):
+                    self.skipTest(f"{mod_name}: {res.get('stop_reason')}")
+                self.assertEqual(res['status'], 'OPTIMAL')
+                self.assertEqual(res['objective'], 9)
+                self.assertIn('station', res['solution'])
+                self.assertIn('start_time', res['solution'])
+                self.assertEqual(len(res['solution']['station']), 4)
+                self.assertEqual(len(res['solution']['start_time']), 4)
 
 
 if __name__ == '__main__':

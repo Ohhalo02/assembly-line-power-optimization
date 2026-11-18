@@ -1,12 +1,47 @@
 {
-  "status": "ERROR",
-  "stop_reason": "solver_exception",
-  "objective": null,
-  "solution": null,
-  "error_type": "AssertionError",
-  "error": "Package 'pypblib' is unavailable. Check your installation.",
+  "status": "OPTIMAL",
+  "stop_reason": "reached_lower_bound",
+  "objective": 9,
+  "lower_bound": 9,
+  "upper_bound": 9,
+  "solution": {
+    "station": {
+      "1": 1,
+      "2": 2
+    },
+    "start_time": {
+      "1": 0,
+      "2": 0
+    },
+    "power_profile": [
+      9,
+      9,
+      9
+    ],
+    "peak_power": 9
+  },
+  "build_time_sec": 0.0002699000178836286,
+  "solve_time_sec": 0.002075900003546849,
+  "total_time_sec": 0.0024323000106960535,
+  "config_name": "sat_iter_pb_seq",
+  "num_vars": 12,
+  "num_clauses": 27,
+  "iterations": 1,
+  "metadata": {
+    "history": [
+      {
+        "iter": 1,
+        "bound": null,
+        "result": "SAT",
+        "peak": 9,
+        "build_sec": 0.00027,
+        "solve_sec": 0.002076
+      }
+    ]
+  },
   "dependency_versions": {
     "python-sat": "1.9.dev15",
+    "pypblib": "0.0.4",
     "ortools": "9.15.6755",
     "gurobipy": "13.0.3",
     "cplex": "22.2.0.1",

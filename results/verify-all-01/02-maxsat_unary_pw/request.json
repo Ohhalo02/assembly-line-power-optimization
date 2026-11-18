@@ -1,5 +1,5 @@
 {
-  "instance_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-all-01\\02-maxsat_unary_pw\\instance.json",
+  "instance_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-tv1-01\\02-maxsat_unary_pw\\instance.json",
   "config": {
     "name": "maxsat_unary_pw",
     "adapter": "tv1",
@@ -8,9 +8,9 @@
       "amo_encoding": "pairwise"
     }
   },
-  "timeout_sec": 30.0,
+  "timeout_sec": 30,
   "seed": 2026,
   "threads": 1,
-  "output_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-all-01\\02-maxsat_unary_pw\\solver-result.json",
-  "checkpoint_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-all-01\\02-maxsat_unary_pw\\incumbent.json"
+  "output_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-tv1-01\\02-maxsat_unary_pw\\solver-result.json",
+  "checkpoint_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-tv1-01\\02-maxsat_unary_pw\\incumbent.json"
 }

@@ -2,7 +2,7 @@
   "status": "OPTIMAL",
   "stop_reason": "optimal",
   "objective": 9,
-  "lower_bound": 9.0,
+  "lower_bound": 9,
   "upper_bound": 9,
   "solution": {
     "station": [
@@ -19,10 +19,10 @@
   },
   "num_vars": 40,
   "num_clauses": 86,
-  "build_time_sec": 0.0024203000066336244,
-  "solve_time_sec": 0.004328799986978993,
-  "total_time_sec": 0.006749099993612617,
-  "wall_time_sec": 0.01649200002430007,
+  "build_time_sec": 0.0022572000161744654,
+  "solve_time_sec": 0.004205800010822713,
+  "total_time_sec": 0.006463000026997179,
+  "wall_time_sec": 0.01740730000892654,
   "dependency_versions": {
     "python-sat": "1.9.dev15",
     "ortools": "9.15.6755",

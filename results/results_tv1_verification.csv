@@ -1,11 +1,11 @@
 instance,n,m,c,P,LB,UB,oracle,seq_status,seq_obj,seq_vars,seq_clauses,seq_hard,seq_soft,pw_status,pw_obj,pw_vars,pw_clauses,it_status,it_obj,it_iters,it_stop,it_last_vars,it_last_clauses,it_history
-StdEx1_Py2024_OPT10,4,3,5,3,10,12,10,OPTIMAL,10,375,1031,1019,12,OPTIMAL,10,360,1017,OPTIMAL,10,2,reached_lower_bound,88,318,None:SAT(12) -> 11:SAT(10)
-StdEx2_Zheng2024_OPT9,4,3,5,4,8,11,9,OPTIMAL,9,341,1015,1004,11,OPTIMAL,9,325,1001,OPTIMAL,9,2,proved_optimal_unsat,120,396,None:SAT(9) -> 8:UNSAT_PROVED_OPTIMAL
-Small3_ShiftPeak,4,2,6,2,8,11,9,OPTIMAL,9,435,1249,1238,11,OPTIMAL,9,421,1243,OPTIMAL,9,2,proved_optimal_unsat,166,440,None:SAT(9) -> 8:UNSAT_PROVED_OPTIMAL
-Small4_Chain2Stations,4,2,5,3,9,12,12,OPTIMAL,12,466,1398,1386,12,OPTIMAL,12,455,1390,OPTIMAL,12,2,proved_optimal_unsat,134,376,None:SAT(12) -> 11:UNSAT_PROVED_OPTIMAL
-Small5_ForkJoin5Tasks,5,3,6,5,10,18,11,OPTIMAL,11,846,3075,3057,18,OPTIMAL,11,818,3058,OPTIMAL,11,6,proved_optimal_unsat,246,924,None:SAT(16) -> 15:SAT(14) -> 13:SAT(13) -> 12:SAT(12) -> 11:SAT(11) -> 10:UNSAT_PROVED_OPTIMAL
-Small6_NoPrecedence,4,3,6,0,9,21,11,OPTIMAL,11,893,2868,2847,21,OPTIMAL,11,869,2856,OPTIMAL,11,5,proved_optimal_unsat,188,442,None:SAT(18) -> 17:SAT(13) -> 12:SAT(12) -> 11:SAT(11) -> 10:UNSAT_PROVED_OPTIMAL
-Small7_SingleStation,3,1,6,2,9,9,9,OPTIMAL,9,363,859,850,9,OPTIMAL,9,351,856,OPTIMAL,9,1,reached_lower_bound,48,143,None:SAT(9)
-Small8_IdleTimeOpt,5,2,6,2,12,17,15,OPTIMAL,15,784,2450,2433,17,OPTIMAL,15,765,2444,OPTIMAL,15,4,proved_optimal_unsat,203,587,None:SAT(17) -> 16:SAT(16) -> 15:SAT(15) -> 14:UNSAT_PROVED_OPTIMAL
-Small9_Infeasible_Capacity,4,2,4,3,12,11,UNSAT,INFEASIBLE,,289,823,,,INFEASIBLE,,285,819,INFEASIBLE,,1,unsat_initial,38,151,None:UNSAT
-Small10_Infeasible_DurationExceedsCycle,3,2,4,1,11,10,UNSAT,INFEASIBLE,,26,9,,,INFEASIBLE,,9,7,INFEASIBLE,,1,unsat_initial,26,9,None:UNSAT
+01_plan_opt10,4,3,5,3,10,12,10,OPTIMAL,10,430,1136,1124,12,OPTIMAL,10,415,1122,OPTIMAL,10,2,reached_lower_bound,78,313,None:SAT(12) -> 11:SAT(10)
+02_zheng_opt9,4,3,5,4,8,11,9,OPTIMAL,9,371,1010,999,11,OPTIMAL,9,355,996,OPTIMAL,9,2,proved_optimal_unsat,135,436,None:SAT(9) -> 8:UNSAT_PROVED_OPTIMAL
+03_single_task,1,1,4,0,7,7,7,OPTIMAL,7,129,305,298,7,OPTIMAL,7,127,303,OPTIMAL,7,1,reached_lower_bound,10,17,None:SAT(7)
+04_touching_intervals,2,1,4,1,5,5,5,OPTIMAL,5,129,300,295,5,OPTIMAL,5,125,296,OPTIMAL,5,1,reached_lower_bound,20,46,None:SAT(5)
+05_cross_station_precedence,2,2,3,1,9,9,9,OPTIMAL,9,168,359,350,9,OPTIMAL,9,168,359,OPTIMAL,9,1,reached_lower_bound,12,27,None:SAT(9)
+06_shift_peak,2,2,4,0,8,16,8,OPTIMAL,8,430,999,983,16,OPTIMAL,8,426,995,OPTIMAL,8,1,reached_lower_bound,22,44,None:SAT(8)
+07_reverse_task_ids,3,2,3,2,8,9,9,OPTIMAL,9,185,423,414,9,OPTIMAL,9,183,421,OPTIMAL,9,2,proved_optimal_unsat,62,131,None:SAT(9) -> 8:UNSAT_PROVED_OPTIMAL
+08_infeasible_capacity,3,2,3,0,4,5,UNSAT,INFEASIBLE,,92,223,,,INFEASIBLE,,92,223,INFEASIBLE,,1,unsat_initial,21,51,None:UNSAT
+09_infeasible_duration,1,2,3,0,3,2,UNSAT,INFEASIBLE,,0,1,,,INFEASIBLE,,0,1,INFEASIBLE,,1,unsat_initial,0,1,None:UNSAT
+10_infeasible_cycle,2,2,3,2,3,5,UNSAT,INFEASIBLE,,79,201,,,INFEASIBLE,,75,197,INFEASIBLE,,1,unsat_initial,20,60,None:UNSAT
