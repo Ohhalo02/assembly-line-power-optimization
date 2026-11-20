@@ -141,24 +141,27 @@ def finite_bound(value):
     return value if math.isfinite(value) else None
 
 
+_TV3_STATUS = {
+    'TIMEOUT': 'UNKNOWN',
+    'LICENSE_LIMIT': 'ERROR',
+    'MISSING_DEPENDENCY': 'ERROR',
+}
+
+_STOP_REASONS = {
+    'OPTIMAL': 'optimal',
+    'TIMEOUT': 'timeout',
+    'INFEASIBLE': 'infeasible',
+    'LICENSE_LIMIT': 'missing_license',
+    'MISSING_DEPENDENCY': 'missing_dependency',
+}
+
+
 def to_tv3_result(base_result, instance, report_incumbent=None):
     if not isinstance(base_result, dict):
         return base_result
-    status = base_result.get('status', 'ERROR')
-    if status == 'TIMEOUT':
-        status = 'UNKNOWN'
-    elif status in ('LICENSE_LIMIT', 'MISSING_DEPENDENCY'):
-        status = 'ERROR'
-
-    stop_reason = 'optimal' if status == 'OPTIMAL' else (
-        'timeout' if base_result.get('status') == 'TIMEOUT' else (
-            'infeasible' if status == 'INFEASIBLE' else (
-                'missing_license' if base_result.get('status') == 'LICENSE_LIMIT' else (
-                    'missing_dependency' if base_result.get('status') == 'MISSING_DEPENDENCY' else 'unknown'
-                )
-            )
-        )
-    )
+    raw_status = base_result.get('status', 'ERROR')
+    status = _TV3_STATUS.get(raw_status, raw_status)
+    stop_reason = _STOP_REASONS.get(raw_status, 'unknown')
 
     sol_dict = None
     if base_result.get('solution') is not None:
@@ -197,8 +200,5 @@ def to_tv3_result(base_result, instance, report_incumbent=None):
         'wall_time_sec': base_result.get('wall_total'),
     }
     if report_incumbent is not None and sol_dict is not None:
-        try:
-            report_incumbent(out)
-        except Exception:
-            pass
+        report_incumbent(out)
     return out
