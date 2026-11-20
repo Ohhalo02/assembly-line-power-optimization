@@ -77,8 +77,18 @@ def _arm_timer(target, timeout_sec: Optional[float]) -> Optional[threading.Timer
     """Khởi động bộ hẹn giờ gọi target.interrupt() khi hết ngân sách thời gian."""
     if timeout_sec is None:
         return None
-    timer = threading.Timer(max(0.0, timeout_sec), target.interrupt)
+    fired = threading.Event()
+
+    def _trigger() -> None:
+        fired.set()
+        try:
+            target.interrupt()
+        except NotImplementedError:
+            pass
+
+    timer = threading.Timer(max(0.0, timeout_sec), _trigger)
     timer.daemon = True
+    timer.fired = fired
     timer.start()
     return timer
 
@@ -760,14 +770,33 @@ def solve_maxsat_unary(
             iterations=1,
         )
 
+    if timeout_sec is not None and (time.perf_counter() - t0) >= timeout_sec:
+        return Result(
+            status=STATUS_UNKNOWN,
+            stop_reason="timeout",
+            objective=None,
+            lower_bound=lb,
+            upper_bound=ub,
+            solution=None,
+            build_time_sec=t_build,
+            solve_time_sec=0.0,
+            total_time_sec=time.perf_counter() - t0,
+            config_name=config_name,
+            num_vars=wcnf.nv,
+            num_clauses=total_clauses,
+            iterations=1,
+        )
+
     t_solve_start = time.perf_counter()
     with RC2(wcnf, solver=solver_name) as rc2:
-        remaining = None if timeout_sec is None else timeout_sec - t_build
+        remaining = None if timeout_sec is None else timeout_sec - (time.perf_counter() - t0)
         timer = _arm_timer(rc2, remaining)
         model = rc2.compute(expect_interrupt=True)
         if timer is not None:
             timer.cancel()
-        interrupted = bool(getattr(rc2, "interrupted", False))
+        interrupted = bool(getattr(rc2, "interrupted", False)) or (
+            timer is not None and timer.fired.is_set()
+        )
         rc2_cost = rc2.cost if model is not None else None
     t_solve = time.perf_counter() - t_solve_start
     t_total = time.perf_counter() - t0

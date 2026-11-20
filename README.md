@@ -1,48 +1,46 @@
-# Tối ưu đỉnh công suất dây chuyền lắp ráp
+# Tối ưu đỉnh công suất dây chuyền lắp ráp (SALBP-3PM)
 
-Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm và chọn thời điểm bắt đầu để giảm công suất lớn nhất khi các trạm hoạt động đồng thời.
+Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm làm việc và chọn thời điểm bắt đầu trong chu kỳ để tối thiểu hóa công suất đỉnh tức thời khi các trạm hoạt động đồng thời.
 
-**Trạng thái tích hợp:**
-- Nhánh TV1 có mô hình SAT, MaxSAT Unary (hai AMO) và SAT lặp PB.
-- Nhánh TV2 có bốn baseline gồm Gurobi MIP, CPLEX MIP, CP-SAT và CPLEX CP Optimizer.
-- Nhánh TV3 có validator độc lập, bộ vét cạn cho instance nhỏ, 10 instance kiểm chứng và runner thực nghiệm tự động.
+**Trạng thái dự án (đã tích hợp đầy đủ 7 cấu hình solver):**
+- **TV1 (Đoàn Minh Hải):** Lõi SAT/MaxSAT (`src/salbpm/sat.py`) gồm Unary MaxSAT (RC2 + Glucose 3, hai biến thể AMO Pairwise và Sequential Counter) và SAT lặp Pseudo-Boolean (CaDiCaL 1.5.3 + Binary Merger PB).
+- **TV2 (Vũ Minh Hoàng):** Bốn bộ giải chuẩn đối sánh (`src/salbpm/baselines/`) gồm Gurobi MIP, IBM CPLEX MIP, Google OR-Tools CP-SAT và IBM CPLEX CP Optimizer, cùng báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
+- **TV3 (Nguyễn Minh Khiêm):** Bộ kiểm chứng lịch độc lập $O(n+c)$ (`validation.py`), bộ giải vét cạn cho bài toán nhỏ (`exhaustive.py`), runner tách tiến trình con (`experiments.py`), và bộ tổng hợp kết quả/biểu đồ (`summary.py`).
 
-## Đọc code, demo và tài liệu kỹ thuật
+## Tài liệu kỹ thuật và ôn tập vấn đáp
 
-| Cần làm gì | Tài liệu |
+| Nội dung | Tài liệu |
 |---|---|
-| Hướng dẫn validator, kiểm chứng và thực nghiệm TV3 | [tv3-verification-and-experiments.md](docs/tv3-verification-and-experiments.md) |
-| Tra giao diện bàn giao bốn baseline TV2 | [baselines_tv2.md](docs/baselines_tv2.md) |
-| Đọc theo luồng và hiểu công thức của từng backend | [CODE_GUIDE.md](docs/CODE_GUIDE.md) |
-| Ôn 25 câu hỏi vấn đáp có đáp án ngắn và giải thích sâu | [VIVA_QA.md](docs/VIVA_QA.md) |
-| Chuẩn bị môi trường, chạy demo/test và đọc kết quả | [DEMO_AND_TEST.md](docs/DEMO_AND_TEST.md) |
-| Nắm phạm vi đã có/còn thiếu và cách tiếp nhận | [HANDOFF.md](docs/HANDOFF.md) |
+| Báo cáo khoa học chuẩn Elsevier `cas-sc` | [report/main.tex](report/main.tex) / [report/main.pdf](report/main.pdf) |
+| Giao diện và chi tiết 4 bộ baseline TV2 | [docs/baselines_tv2.md](docs/baselines_tv2.md) |
+| Tài liệu ôn tập vấn đáp & live-coding TV2 | [docs/VIVA_HOANG_TV2.md](docs/VIVA_HOANG_TV2.md) |
+| Hướng dẫn validator, kiểm chứng và thực nghiệm TV3 | [docs/tv3-verification-and-experiments.md](docs/tv3-verification-and-experiments.md) |
+| Đọc code theo luồng và công thức các backend | [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md) |
+| 25 câu hỏi vấn đáp tổng hợp | [docs/VIVA_QA.md](docs/VIVA_QA.md) |
+| Hướng dẫn chuẩn bị môi trường và chạy test | [docs/DEMO_AND_TEST.md](docs/DEMO_AND_TEST.md) |
 
-## Bài toán
+## Mô tả bài toán
 
-Cho trước số tác vụ, số trạm, chu kỳ, thời lượng và công suất của từng tác vụ, cùng các quan hệ tiền thứ tự. Cần chọn một trạm và một thời điểm bắt đầu cho mỗi tác vụ sao cho:
+Cho trước $n$ tác vụ, $m$ trạm làm việc, chu kỳ $c$, thời lượng $t_i$, công suất tiêu thụ $w_i$ của từng tác vụ và đồ thị quan hệ tiền thứ tự $E$. Cần chọn trạm $s_i \in \{1, \dots, m\}$ và thời điểm bắt đầu $b_i \in \{0, \dots, c - t_i\}$ cho mỗi tác vụ sao cho:
 
-- Tác vụ chạy liên tục và hoàn thành trong chu kỳ.
-- Hai tác vụ trên cùng trạm không chồng lấn.
-- Tác vụ trước nằm ở trạm có số thứ tự nhỏ hơn, hoặc nếu cùng trạm thì phải kết thúc trước khi tác vụ sau bắt đầu.
-- Đỉnh công suất trên toàn bộ dây chuyền được tối thiểu hóa.
+- Tác vụ chạy liên tục trong nửa khoảng $[b_i, b_i + t_i)$ và hoàn thành trong chu kỳ $c$.
+- Hai tác vụ trên cùng một trạm không chồng lấn thời gian.
+- Với mọi cạnh tiền thứ tự $(i, j) \in E$: $s_i < s_j$, hoặc nếu cùng trạm ($s_i = s_j$) thì $b_i + t_i \le b_j$.
+- Đỉnh công suất tức thời trên toàn dây chuyền $P_{\text{peak}} = \max_{\tau \in \{0, \dots, c-1\}} W(\tau)$ đạt nhỏ nhất.
 
-Tiền thứ tự không áp đặt thứ tự thời gian toàn cục giữa các tác vụ ở hai trạm khác nhau. Các trạm có thể xử lý đồng thời những sản phẩm khác nhau.
+Lưu ý rằng quan hệ tiền thứ tự không áp đặt thứ tự thời gian toàn cục giữa hai tác vụ nằm trên hai trạm khác nhau, vì các trạm xử lý đồng thời các phôi sản phẩm khác nhau trong cùng một chu kỳ.
 
-Khoảng hoạt động của tác vụ là `[b, b+t)`: thời điểm bắt đầu được tính, thời điểm kết thúc không được tính. Tổng năng lượng của các tác vụ cố định; mục tiêu của dự án là giảm **đỉnh công suất**.
+## Các cấu hình đã cài đặt
 
-## Phạm vi triển khai
-
-| Nhóm phương pháp | Nội dung dự kiến |
-|---|---|
-| MaxSAT Unary | Mô hình Boolean, PB encoding, tối ưu bằng RC2; so sánh AMO Pairwise và Sequential Counter |
-| SAT lặp PB | Tìm lịch khả thi, siết cận công suất và kiểm tra khả thi bằng SAT |
-| MIP | Cùng mô hình time-indexed cho Gurobi và CPLEX MIP |
-| CP | Mô hình interval cho OR-Tools CP-SAT và IBM CPLEX CP Optimizer |
-| Kiểm chứng | Validator độc lập và vét cạn trên các instance rất nhỏ |
-| Thực nghiệm | Dữ liệu tái lập, raw log, metadata, bảng và biểu đồ cnsplots |
-
-Kế hoạch toàn nhóm gồm bảy cấu hình, bao gồm hai biến thể AMO của MaxSAT Unary; bảng trên là phạm vi dự kiến. Hiện chỉ ba baseline MIP/CP-SAT đã có code tại đây. MaxSAT Binary, incremental SAT, clause blocking và order encoding nằm ngoài phạm vi hiện thực ban đầu.
+| Cấu hình (`configs/all-solvers.json`) | Nhóm phương pháp | Mô tả |
+|---|---|---|
+| `maxsat_unary_seq` | MaxSAT Unary | Mã hóa Unary + Binary Merger PB + AMO Sequential Counter (RC2 / Glucose 3) |
+| `maxsat_unary_pw` | MaxSAT Unary | Mã hóa Unary + Binary Merger PB + AMO Pairwise (RC2 / Glucose 3) |
+| `sat_iter_pb_seq` | SAT lặp PB | Siết cận công suất $K \leftarrow P - 1$ qua `PBEnc.leq` (CaDiCaL 1.5.3) |
+| `gurobi_mip` | Time-indexed MIP | Mô hình tuyến tính hóa McCormick + Big-$M$ chạy trên Gurobi Optimizer |
+| `cplex_mip` | Time-indexed MIP | Cùng mô hình MIP với Gurobi, chạy trên IBM ILOG CPLEX MIP |
+| `cp_sat` | Interval CP | Biến khoảng + `AddNoOverlap` + `AddCumulative` (Google OR-Tools CP-SAT) |
+| `cplex_cp` | Interval CP | Biến khoảng + `alternative` + `no_overlap` + `pulse` (IBM CPLEX CP Optimizer) |
 
 ## Cấu trúc thư mục
 
@@ -50,80 +48,67 @@ Kế hoạch toàn nhóm gồm bảy cấu hình, bao gồm hai biến thể AMO
 assembly-line-power-optimization/
 ├── README.md
 ├── requirements.txt
-├── .gitignore
-├── docs/
-├── src/
-│   └── salbpm/
-├── tests/
-├── data/
-│   └── raw/
+├── configs/                  # Cấu hình chạy solver (all-solvers.json, baselines.json, tv1.json)
+├── docs/                     # Tài liệu kỹ thuật, hướng dẫn demo và ôn tập vấn đáp
+├── src/salbpm/               # Mã nguồn SAT/MaxSAT, 4 baselines, validator, oracle, runner
+├── tests/                    # Bộ unit test cho TV1, TV2 và TV3
 ├── instances/
-│   ├── verification/
-│   ├── pilot/
-│   └── main/
-├── results/
-├── report/
-│   └── figures/
-├── slides/
-└── scripts/
+│   ├── verification/         # 10 bộ kiểm chứng (7 khả thi, 3 vô nghiệm)
+│   ├── pilot/                # 6 bộ dữ liệu pilot (Mertens -> Warnecke)
+│   └── main/                 # 24 bộ dữ liệu thực nghiệm chính (Small / Medium / Large, tới Lutz2 n=89)
+├── results/                  # Raw logs, CSV/JSON tổng hợp và biểu đồ kết quả
+├── report/                   # Mã nguồn LaTeX (cas-sc), BibTeX, main.pdf và biểu đồ cnsplots
+└── scripts/                  # Script chạy kiểm chứng, thực nghiệm, tổng hợp và vẽ hình
 ```
 
-| Thư mục | Mục đích |
-|---|---|
-| `docs/` | Đặc tả bài toán, công thức, môi trường và ghi chú kỹ thuật |
-| `src/salbpm/` | Các mô hình, giao diện dữ liệu, decoder, validator và runner khi được triển khai |
-| `tests/` | Kiểm tra mô hình, lịch, objective và trạng thái solver |
-| `data/raw/` | Dữ liệu gốc và thông tin nguồn |
-| `instances/verification/` | Ví dụ chuẩn và dữ liệu rất nhỏ để kiểm chứng |
-| `instances/pilot/` | Dữ liệu chạy thử trước khi chốt cấu hình |
-| `instances/main/` | Bộ dữ liệu thực nghiệm chính |
-| `results/` | Raw log, CSV/JSON, metadata và số liệu tổng hợp theo lượt chạy |
-| `report/` | Source báo cáo và tài liệu phục vụ báo cáo |
-| `report/figures/` | Hình sử dụng trong báo cáo |
-| `slides/` | Slide thuyết trình và tài liệu trình bày |
-| `scripts/` | Các tiện ích chuẩn bị dữ liệu, thực nghiệm và tạo hình khi cần |
+## Dữ liệu thực nghiệm
 
-Các tệp `.gitkeep` chỉ giữ những thư mục rỗng trong Git. Có thư mục không đồng nghĩa module tương ứng đã hiện thực; xem cây code thực tế trong [CODE_GUIDE.md](docs/CODE_GUIDE.md).
+Bộ dữ liệu được xây dựng từ chuẩn **Scholl SALBP-1 (1993)** bổ sung công suất nguyên trong $[5, 50]$ theo seed cố định `2026:family` để đảm bảo khả năng tái lập:
+- `instances/verification/`: 10 bộ kiểm chứng nhỏ kiểm tra đầy đủ các trường hợp biên và vô nghiệm (`01_plan_opt10` đến `10_infeasible_cycle`).
+- `instances/pilot/`: 6 bộ dữ liệu đại diện (`mertens`, `jackson`, `mitchell`, `sawyer`, `buxey`, `warnecke`).
+- `instances/main/`: 24 bộ dữ liệu chuẩn chia 3 nhóm **Small** (`mertens`, `jackson`, `mitchell`), **Medium** (`buxey`, `sawyer`, `gunther`) và **Large** (`warnecke`, `lutz2` lên tới $n=89, m=49$).
 
-## Dữ liệu đối chiếu trên máy
+## Cài đặt môi trường và lệnh chạy nhanh
 
-Bộ [SALBP-1 bổ sung công suất seed 2026](../topic9/local_data/salbp1_power_seed2026/README.md) lưu riêng ngoài repository: 268 JSON, công suất nguyên giả lập trong [5,50], giữ nguồn/hash và script tái tạo. Các cấu hình cùng đồ thị dùng chung vector công suất. Một cấu hình có số trạm tối ưu chỉ được ghi bằng khoảng bị bỏ qua.
+Cài đặt thư viện cơ bản:
+```bash
+pip install -r requirements.txt
+```
 
-Đây là pool đối chiếu cục bộ theo yêu cầu, chưa chia 24 main/6 pilot và chưa chạy benchmark. Thư mục `topic9/local_data` bị Git bỏ qua; người clone repo không tự có dữ liệu này. Không tự sao chép, thêm vào Git hay sinh lại công suất cho mỗi lần chạy. Dataset không chứa ngưỡng đỉnh ngẫu nhiên `K/H`; đó là đại lượng do solver tối ưu.
+> **Lưu ý về môi trường trên Windows:**
+> - Gói `python-sat[pblib]` (`pypblib`) có sẵn wheel biên dịch sẵn cho **Python 3.10 – 3.12**; trên Python 3.14 cần MSVC C++ Build Tools để biên dịch từ mã nguồn.
+> - Gurobi (`gurobipy`) và IBM CPLEX (`cplex`, `docplex` cùng thực thi CP Optimizer) yêu cầu cài đặt kèm license học thuật hợp lệ trên máy cá nhân. Không đưa tệp license vào repository.
 
-## Phân công nhóm
+Chạy kiểm thử và thực nghiệm (từ thư mục gốc repository, với `PYTHONPATH=src`):
+
+```bash
+# 1. Chạy toàn bộ unit tests (TV1, TV2, TV3)
+pytest tests -q
+
+# 2. Chạy kiểm chứng chéo 10 bộ verification với bộ vét cạn
+python scripts/verify_suite.py --configs configs/all-solvers.json --output results/verify-run
+
+# 3. Chạy thực nghiệm trên bộ 6 bài pilot hoặc 24 bài main
+python scripts/run_experiments.py --instances instances/pilot --configs configs/all-solvers.json --output results/pilot-run --repeats 1 --timeout 30
+python scripts/run_experiments.py --instances instances/main --configs configs/all-solvers.json --output results/main-run --repeats 1 --timeout 30
+
+# 4. Tổng hợp bảng CSV và vẽ biểu đồ bằng cnsplots
+python scripts/summarize_results.py --input results/main-run --output results/main-summary --figures results/main-figures
+python scripts/generate_report_figures.py --output report/figures
+```
+
+## Phân công thành viên
 
 | Thành viên | Trách nhiệm chính |
 |---|---|
-| TV1 | Lõi SAT, decoder, MaxSAT Unary, SAT lặp PB và hai cấu hình AMO |
-| TV2 | Môi trường và license; Gurobi MIP, CPLEX MIP, CP-SAT; review mô hình CPLEX CP |
-| TV3 | Validator, dữ liệu, runner, thực nghiệm và biểu đồ; CPLEX CP với TV2 review; tổng hợp báo cáo và slide |
-
-Mỗi thành viên viết phần báo cáo thuộc công việc mình phụ trách. Cả nhóm cùng kiểm tra ngữ nghĩa bài toán, tính đúng của mô hình và kết quả.
-
-## Quy ước kiểm chứng và thực nghiệm
-
-- Tác vụ và trạm đánh số từ 1; thời gian bắt đầu từ 0.
-- Validator tự tính lại tính hợp lệ và profile công suất từ lịch được giải mã.
-- Validator xác nhận tính hợp lệ và objective; chứng nhận tối ưu phải đến từ solver, UNSAT ở cận tốt hơn hoặc lịch đạt một cận dưới hợp lệ.
-- Phân biệt OPTIMAL, FEASIBLE, INFEASIBLE, UNKNOWN và ERROR. Thiếu phụ thuộc, executable hoặc license được ghi riêng.
-- Timeout không được xem là UNSAT hoặc bằng chứng vô nghiệm.
-- Lưu dữ liệu đầu vào, seed, cấu hình, phiên bản solver, thời gian, bound và raw log để có thể tái lập.
-- So sánh các phương pháp trên cùng dữ liệu, máy và giới hạn thời gian.
-
-## Môi trường dự kiến
-
-Ba baseline hiện dùng OR-Tools, gurobipy, cplex và docplex. Đã kiểm tra trên Python 3.14.4 với các phiên bản được ghi trong [DEMO_AND_TEST.md](docs/DEMO_AND_TEST.md); chưa xác minh cài sạch hoặc mọi phiên bản mà requirements cho phép. Hướng dẫn có lệnh chỉ chạy 10 test CP-SAT và lệnh chạy toàn suite khi đủ dependency/license. Full suite hiện có ba test xử lý lỗi chưa độc lập với dependency thương mại; không coi các skip là kiểm chứng native thành công.
-
-PySAT/PB/RC2 và cnsplots thuộc các phần dự kiến tiếp theo. Danh sách thư viện hoặc mẫu thư mục hiện có không phải bằng chứng tính năng đó đã được viết.
-
-Gurobi và CPLEX cần license phù hợp. CPLEX CP cần executable của IBM CP Optimizer; cài package `docplex` chưa đủ để chạy solver. Không đưa file license, khóa truy cập hoặc thông tin xác thực vào repository.
+| **TV1 — Đoàn Minh Hải** | Lõi SAT/MaxSAT (`sat.py`), Unary MaxSAT (Pairwise & Sequential Counter AMO), SAT lặp PB, kiểm thử SAT |
+| **TV2 — Vũ Minh Hoàng** | Bốn bộ baseline (`gurobi_mip.py`, `cplex_mip.py`, `cp_sat.py`, `cplex_cp.py`, `common.py`), unit test baseline, chạy thực nghiệm, viết báo cáo LaTeX và trực quan hóa |
+| **TV3 — Nguyễn Minh Khiêm** | Validator độc lập (`validation.py`), bộ vét cạn (`exhaustive.py`), data contracts (`contracts.py`), subprocess runner (`experiments.py`) và bộ tổng hợp kết quả (`summary.py`) |
 
 ## Tài liệu tham khảo
 
+- Gianessi et al. (2019), [Simple Assembly Line Balancing Problem with Power Peak Minimization](https://doi.org/10.1007/978-3-030-30000-5_31).
 - Zheng et al. (2024), [Optimizing Power Peaks in Simple Assembly Line Balancing Through Maximum Satisfiability](https://doi.org/10.1109/ICTAI62512.2024.00060).
 - Py et al. (2024), [Application of SAT to the Simple Assembly Line Balancing Problem with Power Peak Minimization](https://hal.science/hal-04778733v1).
 - Kieu et al. (2025), [Compact SAT Encoding for Power Peak Minimization](https://arxiv.org/abs/2512.11435).
-- [SALBP benchmark data sets](https://assembly-line-balancing.de/salbp/benchmark-data-sets-1993/).
-
-Các mô hình và kỹ thuật kế thừa sẽ được trích dẫn trong báo cáo. Nội dung đóng góp của nhóm là hiện thực, kiểm chứng và thực nghiệm tái lập.
+- Scholl & Klein (1993), [SALBP Benchmark Data Sets](https://assembly-line-balancing.de/salbp/benchmark-data-sets-1993/).

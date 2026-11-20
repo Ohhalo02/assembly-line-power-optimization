@@ -111,6 +111,12 @@ def _kill_process_group(process):
         if os.name == "posix":
             os.killpg(process.pid, signal.SIGKILL)
         else:
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
             process.kill()
     except ProcessLookupError:
         pass
@@ -124,7 +130,8 @@ def run_one(problem: Problem, config: dict, run_dir: Path, *, timeout_sec=300.0,
     run_dir = Path(run_dir).resolve()
     run_dir.mkdir(parents=True, exist_ok=False)
     atomic_json(run_dir / "instance.json", problem.to_dict())
-    request = dict(instance_path=str(run_dir / "instance.json"), config=config, timeout_sec=timeout_sec,
+    solver_timeout = max(0.5, timeout_sec - 2.0) if timeout_sec > 5.0 else timeout_sec
+    request = dict(instance_path=str(run_dir / "instance.json"), config=config, timeout_sec=solver_timeout,
                    seed=seed, threads=threads, output_path=str(run_dir / "solver-result.json"),
                    checkpoint_path=str(run_dir / "incumbent.json"))
     atomic_json(run_dir / "request.json", request)

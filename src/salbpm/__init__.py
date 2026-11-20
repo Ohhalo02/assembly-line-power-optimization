@@ -19,7 +19,7 @@ __all__ = [
     "Solution",
     "SALB3PMVariableManager",
     "compute_bounds",
-    "build_core_cnf",
+    "build_core_feasibility_cnf",
     "solve_feasibility_sat",
     "build_maxsat_unary_wcnf",
     "solve_maxsat_unary",
