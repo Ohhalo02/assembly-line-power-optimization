@@ -7,16 +7,14 @@ Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with 
 - **TV2 (Vũ Minh Hoàng):** Bốn bộ giải chuẩn đối sánh (`src/salbpm/baselines/`) gồm Gurobi MIP, IBM CPLEX MIP, Google OR-Tools CP-SAT và IBM CPLEX CP Optimizer, cùng báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
 - **TV3 (Nguyễn Minh Khiêm):** Bộ kiểm chứng lịch độc lập $O(n+c)$ (`validation.py`), bộ giải vét cạn cho bài toán nhỏ (`exhaustive.py`), runner tách tiến trình con (`experiments.py`), và bộ tổng hợp kết quả/biểu đồ (`summary.py`).
 
-## Tài liệu kỹ thuật và ôn tập vấn đáp
+## Tài liệu kỹ thuật
 
 | Nội dung | Tài liệu |
 |---|---|
 | Báo cáo khoa học chuẩn Elsevier `cas-sc` | [report/main.tex](report/main.tex) / [report/main.pdf](report/main.pdf) |
 | Giao diện và chi tiết 4 bộ baseline TV2 | [docs/baselines_tv2.md](docs/baselines_tv2.md) |
-| Tài liệu ôn tập vấn đáp & live-coding TV2 | [docs/VIVA_HOANG_TV2.md](docs/VIVA_HOANG_TV2.md) |
 | Hướng dẫn validator, kiểm chứng và thực nghiệm TV3 | [docs/tv3-verification-and-experiments.md](docs/tv3-verification-and-experiments.md) |
 | Đọc code theo luồng và công thức các backend | [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md) |
-| 25 câu hỏi vấn đáp tổng hợp | [docs/VIVA_QA.md](docs/VIVA_QA.md) |
 | Hướng dẫn chuẩn bị môi trường và chạy test | [docs/DEMO_AND_TEST.md](docs/DEMO_AND_TEST.md) |
 
 ## Mô tả bài toán

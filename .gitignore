@@ -43,8 +43,16 @@ AGENTS.md
 *.agent
 *.prompt
 learning/
+local_data/
+private/
+scratch/
 output/
+internal/
 docs/internal/
+*VIVA*
+*viva*
+*VAN_DAP*
+*ON_TAP*
 results/main-all-01/runs/
 results/main-all-01/inputs/
 
