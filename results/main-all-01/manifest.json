@@ -1,0 +1,239 @@
+{
+  "created_utc": "2026-11-20T05:42:09.278226+00:00",
+  "python": "3.12.14 (main, Aug 25 2026, 14:01:42) [MSC v.1944 64 bit (AMD64)]",
+  "python_executable": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\topic9_reference_2026-10-09\\.venv\\Scripts\\python.exe",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "git_commit": "8153982f1040e4c9c1113d7a49ae88d023a000df",
+  "git_branch": "main",
+  "git_status": "?? results/main-all-01/",
+  "source_sha256": {
+    "src\\salbpm\\.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src\\salbpm\\__init__.py": "bcc8920069e911b5257eda8bf6a96622f1910e26189e5c15b93a0c4fab10b847",
+    "src\\salbpm\\adapters.py": "0c42f3726777934c1cf7da3cdef7c31271ca92c60e24b358c111e1812ccdd82a",
+    "src\\salbpm\\baselines\\__init__.py": "477d12c7ef87bb366377150df8be0fa50a18fbf6a8f8c8d9ecd6b6ef7344a089",
+    "src\\salbpm\\baselines\\common.py": "8a5070c120b7499ec2557d1955a495751664bf4617c9d87b39735359b34002b0",
+    "src\\salbpm\\baselines\\cp_sat.py": "ec00c7ec4af62c3737f96915b2677389b743b68cf3a08f6d91c6ce291d063443",
+    "src\\salbpm\\baselines\\cplex_cp.py": "60590fe9d65eada05dcf3319b7b815458b174547560e3d9bebb2d8f944414281",
+    "src\\salbpm\\baselines\\cplex_mip.py": "3716f433990c5ecfed6e86e85a70d0d198801114c532699f5c7df438ba588964",
+    "src\\salbpm\\baselines\\gurobi.py": "caf5478237695abed08e2e8656e662ecb13b877ad6ad53d90cfd8524d3e5f5bd",
+    "src\\salbpm\\baselines\\gurobi_mip.py": "aa90153419e8e63b46d4312766016a968d4bb09dc90fd270dc7769515e0c23a4",
+    "src\\salbpm\\contracts.py": "4d46784e6711bccbdcd12ab13b2c4eb73b3930a7b49ae5d7204b80a30656038d",
+    "src\\salbpm\\exhaustive.py": "943be87eefb9de5b885048299b06604d1a6e203056c92b7e3de63691ffaf8865",
+    "src\\salbpm\\experiments.py": "63d8b89c2b5d7918b032926512b7853f60a7ac6bd56aee764746e43f7b17a7d0",
+    "src\\salbpm\\sat.py": "c2c472dc0ba17f7ac3aea783776129a1cd29351e85c87f943db713796b1b2ed9",
+    "src\\salbpm\\summary.py": "dc04737de21aecb38a447d9a43c4ff25547721afef3d779ed8a1182a0b8d3208",
+    "src\\salbpm\\validation.py": "f14c7b20d5d441b9561cc8f76fc6e97cbcddf4584d2c8be6b53f3280a44ac730",
+    "src\\salbpm\\verification.py": "e0befbae255108dcce72bc22aa751c4bccb501249c3eecab2078e6927967bb3c",
+    "src\\salbpm\\worker.py": "72d655c511d9449b7228c30b3703fb5b758f9e7231ac00af8e640b7f89d82258",
+    "scripts\\.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scripts\\_bootstrap.py": "6748dd2d1972a677454435aa9daf9e832255dd16ad806f32acca95c49cc15830",
+    "scripts\\generate_report_figures.py": "813964a5c4c8de0854aa053f89ecac6d9f56b8b4a124f062c128bcc5d643f720",
+    "scripts\\run_experiments.py": "634a9e5645f782409e489f5558630b10bc6f313fb9edc2abe0a41a8a0f7c1b79",
+    "scripts\\summarize_results.py": "6ea9b041a9033bb95af7bb650998eaad15d9558b5ad8ce62ad9cd1fe57957bff",
+    "scripts\\validate_schedule.py": "c0f7504e1159a2fe398712c492aa02a632005e4c07e6837441de3c46d39db8b2",
+    "scripts\\verify_suite.py": "6174b6d31d6ee5f5694375987d8cc0084cc4e8ed4c12363caf450ac169236e15",
+    "configs\\all-solvers.json": "78a45a3c27a64e3da901062be6a4194d934fe62375ce204a11662264d46408f4",
+    "configs\\all-solvers.template.json": "67f67c7a22b883d4a473fc73a83e50500fc0c1a5da3d7c45b1d5bfcf19029dc9",
+    "configs\\baselines.json": "29d65576a713ab30c33caf50e34f59e612c14c7fae6be790417e9d6057f011a6",
+    "configs\\tv1.json": "d2991cc037bd657bcd4c4018279343cc2da1e01c3b629c4550f4a3402961bb99"
+  },
+  "configs": [
+    {
+      "name": "maxsat_unary_seq",
+      "adapter": "tv1",
+      "callable": "salbpm.sat:solve_maxsat_unary",
+      "params": {
+        "amo_encoding": "seqcounter"
+      }
+    },
+    {
+      "name": "maxsat_unary_pw",
+      "adapter": "tv1",
+      "callable": "salbpm.sat:solve_maxsat_unary",
+      "params": {
+        "amo_encoding": "pairwise"
+      }
+    },
+    {
+      "name": "sat_iter_pb_seq",
+      "adapter": "tv1",
+      "callable": "salbpm.sat:solve_iterative_sat_pb",
+      "params": {
+        "amo_encoding": "seqcounter"
+      }
+    },
+    {
+      "name": "gurobi_mip",
+      "adapter": "generic",
+      "callable": "salbpm.baselines.gurobi:solve"
+    },
+    {
+      "name": "cplex_mip",
+      "adapter": "generic",
+      "callable": "salbpm.baselines.cplex_mip:solve"
+    },
+    {
+      "name": "cp_sat",
+      "adapter": "generic",
+      "callable": "salbpm.baselines.cp_sat:solve"
+    },
+    {
+      "name": "cplex_cp",
+      "adapter": "generic",
+      "callable": "salbpm.baselines.cplex_cp:solve"
+    }
+  ],
+  "repeats": 1,
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30.0,
+  "instances": [
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\buxey_c27_m13.json",
+      "snapshot": "inputs/001.json",
+      "name": "buxey_c27_m13",
+      "sha256": "c7d6658c34864e14454f67881be087361f58ecbb920add421412ddd63237da20"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\buxey_c36_m10.json",
+      "snapshot": "inputs/002.json",
+      "name": "buxey_c36_m10",
+      "sha256": "99d474f35bc1f9b981dc1432e999ad4235bf819be9a918930ac3837feee53124"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\buxey_c47_m7.json",
+      "snapshot": "inputs/003.json",
+      "name": "buxey_c47_m7",
+      "sha256": "9dbd219ae87ed5fa82623c7d2ce50d16376a12723401c9608c9508784916f3eb"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\gunther_c41_m14.json",
+      "snapshot": "inputs/004.json",
+      "name": "gunther_c41_m14",
+      "sha256": "b00aaa2da6432cc5aa9a9328e37d00aff947c55eaaa48b33edd5e4f3d76c2d29"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\gunther_c54_m9.json",
+      "snapshot": "inputs/005.json",
+      "name": "gunther_c54_m9",
+      "sha256": "866cb0ec57a05963271da03e1fa94d0f25449575a69ea97a8d6d938d08c7f231"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\jackson_c10_m5.json",
+      "snapshot": "inputs/006.json",
+      "name": "jackson_c10_m5",
+      "sha256": "aa518e6e3ee0a0d9ac15f834d0faa4c35cd24313e85470c78d850bb70ffb92ff"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\jackson_c14_m4.json",
+      "snapshot": "inputs/007.json",
+      "name": "jackson_c14_m4",
+      "sha256": "1feeff97b396a99c04bcabcec14b3eab7d204ab2fcec6ced5cc256c523f2e464"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\jackson_c7_m8.json",
+      "snapshot": "inputs/008.json",
+      "name": "jackson_c7_m8",
+      "sha256": "9ffddc88ad7d5944d09788fa9e701eeaee7257acd42bfc3882e47cf039c28837"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\lutz2_c11_m49.json",
+      "snapshot": "inputs/009.json",
+      "name": "lutz2_c11_m49",
+      "sha256": "fae14daa56e420d59e81c1d2afea1953eb1389417827e2404b85ef33b777ff6e"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\lutz2_c14_m37.json",
+      "snapshot": "inputs/010.json",
+      "name": "lutz2_c14_m37",
+      "sha256": "6a6fa3b1fac342e6878da746a11d10f03d94056c8426599871a8a6d9a03c0435"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\lutz2_c17_m29.json",
+      "snapshot": "inputs/011.json",
+      "name": "lutz2_c17_m29",
+      "sha256": "63a0901ebcc32cc72de99c77c7d77c461552f2d7d2623aa48e238267bf306f9a"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\lutz2_c21_m24.json",
+      "snapshot": "inputs/012.json",
+      "name": "lutz2_c21_m24",
+      "sha256": "e97faefc4721303d0ed68842995891361ae5118c2308d9bf516d1ac012e534de"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\mertens_c15_m2.json",
+      "snapshot": "inputs/013.json",
+      "name": "mertens_c15_m2",
+      "sha256": "17860a85142fd498cef8d1d9b6e45929dbc23d076310f22303007fa28ac4a099"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\mertens_c6_m6.json",
+      "snapshot": "inputs/014.json",
+      "name": "mertens_c6_m6",
+      "sha256": "fd354b3d6d25f9ae09e3e27719d0751839b58aa881f7de5e09ec4899ec3fde97"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\mertens_c8_m5.json",
+      "snapshot": "inputs/015.json",
+      "name": "mertens_c8_m5",
+      "sha256": "c895067fcf54667d655755034bc48bd52db46200fff134cc339ad48150269195"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\mitchell_c14_m8.json",
+      "snapshot": "inputs/016.json",
+      "name": "mitchell_c14_m8",
+      "sha256": "7bcc68937f5f947eb858c481e12ef01ea438cb4b92f0cadab425acb8913c6d27"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\mitchell_c21_m5.json",
+      "snapshot": "inputs/017.json",
+      "name": "mitchell_c21_m5",
+      "sha256": "ec1cf0c7a69b6789708d80bd14f0e06a4aba2c8dd1592c6a54516c80e875c9b5"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\sawyer_c25_m14.json",
+      "snapshot": "inputs/018.json",
+      "name": "sawyer_c25_m14",
+      "sha256": "cb4e29fe72a98552ca45146482686056c42923dd786fb9225ec078c6fc8d7c27"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\sawyer_c33_m11.json",
+      "snapshot": "inputs/019.json",
+      "name": "sawyer_c33_m11",
+      "sha256": "39615a57a51c80af902b273ca8744c8e7f2c4d711838db7ade4a0b65bda6fd4f"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\sawyer_c47_m7.json",
+      "snapshot": "inputs/020.json",
+      "name": "sawyer_c47_m7",
+      "sha256": "4f3c404da754c9fddb33c53e99f24d644cac6c3efb85e512470ac65673eb237f"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\warnecke_c111_m14.json",
+      "snapshot": "inputs/021.json",
+      "name": "warnecke_c111_m14",
+      "sha256": "f917ceda71544badda02bf208e23b6055d76a6d3672b826990b41fe254c7849e"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\warnecke_c54_m31.json",
+      "snapshot": "inputs/022.json",
+      "name": "warnecke_c54_m31",
+      "sha256": "88218fdc1e8f59373f5ba5f0797bb7cfb58be20ce00170ced48d85d3e1523afe"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\warnecke_c65_m25.json",
+      "snapshot": "inputs/023.json",
+      "name": "warnecke_c65_m25",
+      "sha256": "3ea525003dbb1688ba595c026e64459f3c80585758bd2f3942fd57bae4d08cf4"
+    },
+    {
+      "path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\instances\\main\\warnecke_c82_m20.json",
+      "snapshot": "inputs/024.json",
+      "name": "warnecke_c82_m20",
+      "sha256": "e83370d5e7c841dd98de556c55e0b66bd5a36d23c989bb93c71603941ff2d0ca"
+    }
+  ],
+  "seed_note": "TV1 adapter records seed; TV1 API exposes no solver seed/thread arguments.",
+  "order": "instance, configuration, repeat; sequential; same seed for every repeat"
+}
