@@ -1,4 +1,4 @@
-"""Interval-based CPLEX CP Optimizer baseline for SALB-3PM."""
+"""Interval-based CPLEX CP Optimizer baseline for SALBP-3PM."""
 
 import time
 from .common import failure_result, prepare_instance, power_bounds, check_time_limit, early_result, decode_solution, finite_bound, to_tv3_result

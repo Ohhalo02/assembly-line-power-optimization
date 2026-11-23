@@ -1,4 +1,4 @@
-"""Shared input, decoding and failure handling for SALB-3PM baselines."""
+"""Shared input, decoding and failure handling for SALBP-3PM baselines."""
 
 import math
 import sys
@@ -149,6 +149,7 @@ _TV3_STATUS = {
 
 _STOP_REASONS = {
     'OPTIMAL': 'optimal',
+    'FEASIBLE': 'feasible',
     'TIMEOUT': 'timeout',
     'INFEASIBLE': 'infeasible',
     'LICENSE_LIMIT': 'missing_license',

@@ -1,4 +1,4 @@
-"""Exact baseline solvers for SALB-3PM."""
+"""Exact baseline solvers for SALBP-3PM."""
 
 from .gurobi_mip import GurobiMIPSolver
 from .cplex_mip import CplexMIPSolver

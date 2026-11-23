@@ -1,4 +1,4 @@
-# Baseline TV2 cho SALB-3PM
+# Baseline TV2 cho SALBP-3PM
 
 Phần này hiện thực bốn baseline: `GurobiMIPSolver` (`MIP-Gurobi`), `CplexMIPSolver` (`MIP-CPLEX`), `CPSATSolver` (`CP-SAT`) và `CplexCPSolver` (`CP-CPLEX`). Solver nhận dict Python đã parse; không tự đọc file hay chạy benchmark.
 
