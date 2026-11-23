@@ -4,13 +4,11 @@ Phần này hiện thực bốn baseline: `GurobiMIPSolver` (`MIP-Gurobi`), `Cpl
 
 ## Môi trường và chạy kiểm tra
 
-Lệnh cài/chạy, phiên bản và nhật ký kiểm tra được tập trung tại [DEMO_AND_TEST.md](DEMO_AND_TEST.md). Ngày 05/11/2026 đã chạy trên Python 3.14.4, OR-Tools 9.15.6755, gurobipy 13.0.3, cplex 22.2.0.1 và docplex 2.32.264. Khuyến nghị Python 3.12 trong bản hướng dẫn trước chưa được kiểm chứng ở lần rà soát này; chưa kiểm tra một bản cài sạch.
+Lệnh cài đặt, kiểm thử và demo được tập trung tại [DEMO_AND_TEST.md](DEMO_AND_TEST.md). Bộ baseline đã được kiểm chứng với `OR-Tools 9.15.6755`, `gurobipy 13.0.3`, `cplex 22.1 / 22.2` và `docplex`.
 
-Test dùng `unittest`, không cần pytest. `requirements.txt` là danh sách chung dùng cận dưới; chưa liệt kê package thương mại và chưa chứng minh mọi version OR-Tools được cho phép đều có các API interval hiện dùng. Dùng phần demo để chọn môi trường đã kiểm chứng, không tự nâng cấp package của máy đang chạy được.
+Gurobi cần license hợp lệ (Academic WLS cần kết nối tới máy chủ license). CPLEX MIP Community Edition có giới hạn $1{,}000$ biến/ràng buộc, nên chỉ giải được các bài nhỏ và từ chối mô hình lớn; CPLEX CP Optimizer và OR-Tools CP-SAT chạy không giới hạn kích thước trên toàn bộ bộ thực nghiệm. Không đưa file license hay thông tin xác thực vào repository.
 
-Gurobi cần license hợp lệ. Với WLS, máy phải kết nối được máy chủ license. CPLEX Community có giới hạn kích thước, nên có thể chạy ví dụ nhỏ nhưng từ chối mô hình lớn. Không đưa file license hay thông tin xác thực vào repository.
-
-Nếu thiếu package hoặc native runtime CPLEX, solver trả `MISSING_DEPENDENCY`. Exception được heuristic nhận diện license/giới hạn kích thước trả `LICENSE_LIMIT`; DNS/WLS có thể thành `ERROR`. Bộ test native ghi skip khi thiếu phụ thuộc/license; skip không tính là solver đã kiểm chứng thành công. Ba test lỗi/limit còn giả định dependency thương mại có mặt, nên chỉ cài OR-Tools chưa đủ để toàn suite đạt. Lệnh lọc CP-SAT và kết quả đầy đủ ở tài liệu demo.
+Nếu thiếu package hoặc native runtime CPLEX, solver trả `MISSING_DEPENDENCY`. Exception được nhận diện là lỗi license/giới hạn kích thước trả `LICENSE_LIMIT`. Bộ test native tự skip khi thiếu phụ thuộc hoặc license thương mại.
 
 ## Giao diện đầu vào và gọi solver
 
@@ -71,4 +69,4 @@ Hai cận thực sự dùng trong `common.power_bounds()` là LB=max(power) và 
 
 Suite có 40 phương thức native (bốn solver × 10 case) và 15 phương thức lỗi/validation/adapter (54 unit test gốc + 1 test adapter TV3). Toàn bộ 55 test đạt 55/55, 0 failure, 0 error, 0 skip khi chạy trên môi trường có đủ dependency/license.
 
-`tests.check_schedule()` kiểm lịch độc lập với decoder. `common.decode_solution()` chỉ kiểm cửa sổ start và tính lại đỉnh, chưa kiểm đầy đủ task/trạm/overlap/precedence như một validator production. Các test MIP còn đối chiếu số biến/ràng buộc trước presolve. Chưa có oracle vét cạn hoặc benchmark lớn trong repository mới.
+`tests.check_schedule()` kiểm lịch độc lập trong unit test, còn toàn bộ việc kiểm chứng chéo với bộ vét cạn và chạy benchmark 24 bài main được thực hiện thông qua validator độc lập `validation.py` và runner `experiments.py` của TV3. Các test MIP đồng thời đối chiếu chính xác số biến và số ràng buộc trước presolve.

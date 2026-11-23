@@ -3,7 +3,7 @@
 Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm làm việc và chọn thời điểm bắt đầu trong chu kỳ để tối thiểu hóa công suất đỉnh tức thời khi các trạm hoạt động đồng thời.
 
 **Trạng thái dự án (đã tích hợp đầy đủ 7 cấu hình solver):**
-- **TV1 (Đoàn Minh Hải):** Lõi SAT/MaxSAT (`src/salbpm/sat.py`) gồm Unary MaxSAT (RC2 + Glucose 3, hai biến thể AMO Pairwise và Sequential Counter) và SAT lặp Pseudo-Boolean (CaDiCaL 1.5.3 + Binary Merger PB).
+- **TV1 (Đoàn Minh Hải):** Lõi SAT/MaxSAT (`src/salbpm/sat.py`) gồm bốn phép mã hóa AMO của PySAT (Pairwise, Bitwise, Ladder, Sequential Counter), Unary MaxSAT (RC2 + Glucose 3) và SAT lặp Pseudo-Boolean (CaDiCaL 1.5.3 + Binary Merger PB).
 - **TV2 (Vũ Minh Hoàng):** Bốn bộ giải chuẩn đối sánh (`src/salbpm/baselines/`) gồm Gurobi MIP, IBM CPLEX MIP, Google OR-Tools CP-SAT và IBM CPLEX CP Optimizer, cùng báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
 - **TV3 (Nguyễn Minh Khiêm):** Bộ kiểm chứng lịch độc lập $O(n+c)$ (`validation.py`), bộ giải vét cạn cho bài toán nhỏ (`exhaustive.py`), runner tách tiến trình con (`experiments.py`), và bộ tổng hợp kết quả/biểu đồ (`summary.py`).
 
@@ -47,7 +47,7 @@ assembly-line-power-optimization/
 ├── README.md
 ├── requirements.txt
 ├── configs/                  # Cấu hình chạy solver (all-solvers.json, baselines.json, tv1.json)
-├── docs/                     # Tài liệu kỹ thuật, hướng dẫn demo và ôn tập vấn đáp
+├── docs/                     # Tài liệu kỹ thuật và hướng dẫn chạy thử
 ├── src/salbpm/               # Mã nguồn SAT/MaxSAT, 4 baselines, validator, oracle, runner
 ├── tests/                    # Bộ unit test cho TV1, TV2 và TV3
 ├── instances/
@@ -99,7 +99,7 @@ python scripts/generate_report_figures.py --output report/figures
 
 | Thành viên | Trách nhiệm chính |
 |---|---|
-| **TV1 — Đoàn Minh Hải** | Lõi SAT/MaxSAT (`sat.py`), Unary MaxSAT (Pairwise & Sequential Counter AMO), SAT lặp PB, kiểm thử SAT |
+| **TV1 — Đoàn Minh Hải** | Lõi SAT/MaxSAT (`sat.py`), 4 mã hóa AMO PySAT, Unary MaxSAT, SAT lặp PB và kiểm thử SAT |
 | **TV2 — Vũ Minh Hoàng** | Bốn bộ baseline (`gurobi_mip.py`, `cplex_mip.py`, `cp_sat.py`, `cplex_cp.py`, `common.py`), unit test baseline, chạy thực nghiệm, viết báo cáo LaTeX và trực quan hóa |
 | **TV3 — Nguyễn Minh Khiêm** | Validator độc lập (`validation.py`), bộ vét cạn (`exhaustive.py`), data contracts (`contracts.py`), subprocess runner (`experiments.py`) và bộ tổng hợp kết quả (`summary.py`) |
 

@@ -23,16 +23,6 @@ PILOT_ORDER = [
     ("warnecke_c56_m29", "warnecke\n(58,29,56)"),
 ]
 
-PILOT_WALL_TIMES = {
-    "OR-Tools CP-SAT": [1.8917, 2.0577, 2.2462],
-    "CPLEX CP": [1.9533, 1.9535, 4.6759],
-    "Iterative PB SAT": [0.6685, 0.7998, 6.0914],
-    "MaxSAT (Pairwise)": [1.4480, 1.6912],
-    "MaxSAT (Sequential)": [1.4521, 1.7184],
-    "Gurobi MIP": [1.9950, 2.0074],
-    "CPLEX MIP": [2.0750, 2.1944],
-}
-
 
 def _save(output_dir: Path, stem: str) -> None:
     plt.tight_layout()
@@ -226,62 +216,6 @@ def plot_peak_shaving_case_study(output_dir: Path) -> None:
     _save(output_dir, "peak_shaving_convergence")
 
 
-def plot_pilot_outcomes_and_cactus(output_dir: Path) -> None:
-    order = [
-        "CPLEX MIP",
-        "Gurobi MIP",
-        "MaxSAT (Pairwise)",
-        "MaxSAT (Sequential)",
-        "Iterative PB SAT",
-        "CPLEX CP",
-        "OR-Tools CP-SAT",
-    ]
-    opt_counts = [len(PILOT_WALL_TIMES[k]) for k in order]
-    to_counts = [6 - c for c in opt_counts]
-
-    cns.figure(250, 175)
-    ax = plt.gca()
-    y = np.arange(len(order))
-    ax.barh(y, opt_counts, height=0.6, color="#1f77b4", edgecolor="black", linewidth=0.6, label="OPTIMAL")
-    ax.barh(y, to_counts, left=opt_counts, height=0.6, color="#ffbb78", edgecolor="black",
-            linewidth=0.6, label="TIMEOUT (>30s)")
-    ax.set_yticks(y)
-    ax.set_yticklabels(order)
-    ax.set_xlim(0, 6)
-    ax.set_xticks(range(0, 7))
-    ax.set_xlabel("Number of pilot instances")
-    ax.set_title("Pilot benchmark outcomes (6 instances)", fontweight="bold")
-    ax.grid(axis="x", linestyle=":", alpha=0.5)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 0.98), ncol=2, frameon=True)
-    _save(output_dir, "status_counts")
-
-    cns.figure(250, 175)
-    ax = plt.gca()
-    styles = {
-        "OR-Tools CP-SAT": ("#1b9e77", "o", "-"),
-        "CPLEX CP": ("#2b5c8f", "s", "-"),
-        "Iterative PB SAT": ("#d95f02", "^", "-"),
-        "MaxSAT (Pairwise)": ("#7570b3", "D", "--"),
-        "MaxSAT (Sequential)": ("#e7298a", "v", ":"),
-        "Gurobi MIP": ("#66a61e", "P", "--"),
-        "CPLEX MIP": ("#a6761d", "X", "-."),
-    }
-    for name, times in PILOT_WALL_TIMES.items():
-        color, marker, ls = styles[name]
-        xs = list(range(1, len(times) + 1))
-        ax.plot(xs, sorted(times), color=color, marker=marker, linestyle=ls,
-                linewidth=1.8, markersize=5, label=name)
-    ax.set_xlim(0.8, 3.2)
-    ax.set_ylim(0, 6.8)
-    ax.set_xticks([1, 2, 3])
-    ax.set_xlabel("Solved instances (proved OPTIMAL)")
-    ax.set_ylabel("Subprocess wall time (s)")
-    ax.set_title("Pilot benchmark cactus plot (30s deadline)", fontweight="bold")
-    ax.grid(linestyle=":", alpha=0.5)
-    ax.legend(loc="upper left", frameon=True, fontsize=7)
-    _save(output_dir, "cactus")
-
-
 def plot_main_24_outcomes_and_cactus(output_dir: Path) -> None:
     csv_path = _bootstrap.ROOT / "results" / "main-all-01" / "results.csv"
     if not csv_path.exists():
@@ -373,7 +307,6 @@ def main() -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     plot_worked_example(output_dir)
     plot_amo_comparison(output_dir)
-    plot_pilot_outcomes_and_cactus(output_dir)
     plot_main_24_outcomes_and_cactus(output_dir)
     plot_peak_shaving_case_study(output_dir)
     print(f"Generated report figures (.pdf and .png) in {output_dir}")
