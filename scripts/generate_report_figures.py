@@ -1,4 +1,4 @@
-"""Generate all five SALBP-3PM report figures using cnsplots."""
+"""Generate SALBP-3PM report figures using cnsplots."""
 import argparse
 from pathlib import Path
 import matplotlib
@@ -7,9 +7,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import cnsplots as cns
+from pysat.solvers import Solver
 import _bootstrap
 from salbpm.contracts import load_problem
-from salbpm.sat import Instance, build_core_feasibility_cnf
+from salbpm.sat import Instance, build_core_feasibility_cnf, decode_solution, solve_iterative_sat_pb
 from salbpm.validation import validate_schedule
 
 
@@ -91,34 +92,138 @@ def plot_worked_example(output_dir: Path) -> None:
 
 
 def plot_amo_comparison(output_dir: Path) -> None:
-    labels, pw_exo, seq_exo, seq_aux = [], [], [], []
+    encodings = [
+        ("pairwise", "Pairwise", "#d95f02", "s", "-"),
+        ("bitwise", "Bitwise (Binary)", "#2b5c8f", "^", "-"),
+        ("ladder", "Ladder", "#7570b3", "D", "--"),
+        ("seqcounter", "SeqCounter", "#1b9e77", "o", "-"),
+    ]
+    labels = []
+    exo_counts = {key: [] for key, *_ in encodings}
+    aux_counts = {key: [] for key, *_ in encodings}
+
     for stem, label in PILOT_ORDER:
         p = load_problem(_bootstrap.ROOT / "instances" / "pilot" / f"{stem}.json")
         inst = Instance(n=p.n, m=p.m, c=p.c, durations=list(p.durations),
                         weights=list(p.weights), precedences=list(p.precedences), name=p.name)
-        _, vm_pw = build_core_feasibility_cnf(inst, amo_encoding="pairwise")
-        _, vm_seq = build_core_feasibility_cnf(inst, amo_encoding="seqcounter")
         labels.append(label)
-        pw_exo.append(vm_pw.component_clauses["assign"])
-        seq_exo.append(vm_seq.component_clauses["assign"])
-        seq_aux.append(vm_seq.num_aux_card_vars)
+        for key, *_ in encodings:
+            _, vm = build_core_feasibility_cnf(inst, amo_encoding=key)
+            exo_counts[key].append(vm.component_clauses["assign"])
+            aux_counts[key].append(vm.num_aux_card_vars)
 
-    cns.figure(340, 185)
-    ax = plt.gca()
     x = np.arange(len(labels))
-    width = 0.26
-    ax.bar(x - width, pw_exo, width, label="Pairwise EXO clauses (0 aux vars)", color="#d95f02")
-    ax.bar(x, seq_exo, width, label="SeqCounter EXO clauses", color="#1b9e77")
-    ax.bar(x + width, seq_aux, width, label="SeqCounter aux AMO vars", color="#7570b3")
+    short_labels = [lbl.split("\n")[0] for lbl in labels]
+
+    cns.figure(265, 180)
+    ax = plt.gca()
+    for key, name, color, marker, ls in encodings:
+        ax.plot(x, exo_counts[key], color=color, marker=marker, linestyle=ls,
+                linewidth=1.8, markersize=5, label=name)
     ax.set_yscale("log")
     ax.set_xticks(x)
-    ax.set_xticklabels(labels)
-    ax.set_xlabel("Pilot benchmark instance $(n, m, c)$")
-    ax.set_ylabel("Count (log scale)")
-    ax.set_title("Pairwise vs. Sequential Counter AMO scaling on pilot instances", fontweight="bold")
+    ax.set_xticklabels(short_labels, rotation=15, ha="right")
+    ax.set_xlabel("Pilot instance (increasing $(n, m, c)$)")
+    ax.set_ylabel("EXO clauses (log scale)")
+    ax.set_title("EXO assignment clauses by AMO encoding", fontweight="bold")
     ax.grid(axis="y", linestyle=":", alpha=0.5)
-    ax.legend(loc="upper left", frameon=True)
-    _save(output_dir, "amo_comparison")
+    ax.legend(loc="upper left", frameon=True, fontsize=7.0)
+    _save(output_dir, "amo_clauses")
+
+    cns.figure(265, 180)
+    ax = plt.gca()
+    for key, name, color, marker, ls in encodings:
+        if key == "pairwise":
+            continue
+        ax.plot(x, aux_counts[key], color=color, marker=marker, linestyle=ls,
+                linewidth=1.8, markersize=5, label=name)
+    ax.set_yscale("log")
+    ax.set_xticks(x)
+    ax.set_xticklabels(short_labels, rotation=15, ha="right")
+    ax.set_xlabel("Pilot instance (increasing $(n, m, c)$)")
+    ax.set_ylabel("Auxiliary AMO variables (log scale)")
+    ax.set_title("Auxiliary AMO variables (Pairwise = 0)", fontweight="bold")
+    ax.grid(axis="y", linestyle=":", alpha=0.5)
+    ax.legend(loc="upper left", frameon=True, fontsize=7.0)
+    _save(output_dir, "amo_aux_vars")
+
+
+def plot_peak_shaving_case_study(output_dir: Path) -> None:
+    prob_path = _bootstrap.ROOT / "instances" / "main" / "mitchell_c14_m8.json"
+    p = load_problem(prob_path)
+    inst = Instance(n=p.n, m=p.m, c=p.c, durations=list(p.durations),
+                    weights=list(p.weights), precedences=list(p.precedences), name=p.name)
+
+    cnf, vm = build_core_feasibility_cnf(inst, amo_encoding="seqcounter")
+    with Solver(name="cadical153", bootstrap_with=cnf.clauses) as solver:
+        if not solver.solve():
+            raise RuntimeError("mitchell_c14_m8 feasibility core unexpectedly UNSAT")
+        init_sol = decode_solution(inst, solver.get_model(), vm)
+
+    opt_res = solve_iterative_sat_pb(inst, timeout_sec=20.0)
+    if opt_res.status != "OPTIMAL" or opt_res.solution is None:
+        raise RuntimeError(f"Expected OPTIMAL on mitchell_c14_m8, got {opt_res.status}")
+
+    init_prof = init_sol.power_profile
+    opt_prof = opt_res.solution.power_profile
+    init_peak = init_sol.peak_power
+    opt_peak = opt_res.objective
+    lb = opt_res.lower_bound
+    reduction_pct = (init_peak - opt_peak) / init_peak * 100.0
+
+    x_step = list(range(p.c + 1))
+    y_init = list(init_prof) + [init_prof[-1]]
+    y_opt = list(opt_prof) + [opt_prof[-1]]
+
+    cns.figure(265, 185)
+    ax = plt.gca()
+    ax.fill_between(
+        x_step,
+        np.minimum(y_init, opt_peak),
+        y_init,
+        step="post",
+        color="#d95f02",
+        alpha=0.22,
+        label="Shaved peak demand",
+    )
+    ax.step(x_step, y_init, where="post", color="#d95f02", linestyle="--",
+            linewidth=1.6, label=f"Initial feasible (Peak = {init_peak})")
+    ax.step(x_step, y_opt, where="post", color="#1b9e77", linestyle="-",
+            linewidth=2.0, label=f"Optimal schedule (Peak = {opt_peak})")
+    ax.axhline(lb, color="#4d4d4d", linestyle=":", linewidth=1.3, label=f"Analytical LB = {lb}")
+    ax.set_xlim(0, p.c)
+    ax.set_ylim(150, 310)
+    ax.set_xticks(range(0, p.c + 1, 2))
+    ax.set_xlabel(r"Intra-cycle time $\tau$")
+    ax.set_ylabel(r"Power demand $W(\tau)$")
+    ax.set_title(f"Peak shaving on mitchell_c14_m8 (-{reduction_pct:.1f}%)", fontweight="bold")
+    ax.grid(linestyle=":", alpha=0.5)
+    ax.legend(loc="lower left", frameon=True, fontsize=6.6)
+    _save(output_dir, "peak_shaving_profile")
+
+    history = opt_res.metadata.get("history", [])
+    sat_iters = [h["iter"] for h in history if h["result"] == "SAT"]
+    sat_peaks = [h["peak"] for h in history if h["result"] == "SAT"]
+    unsat_entry = next((h for h in history if "UNSAT" in h["result"]), None)
+
+    cns.figure(265, 185)
+    ax = plt.gca()
+    ax.plot(sat_iters, sat_peaks, color="#2b5c8f", marker="o", linewidth=1.8,
+            markersize=4.8, label="Best feasible peak (SAT)")
+    if unsat_entry is not None:
+        ax.scatter([unsat_entry["iter"]], [unsat_entry["bound"]], color="#d95f02",
+                   marker="X", s=58, zorder=5,
+                   label=f"UNSAT at K = {unsat_entry['bound']} (proves $P^* = {opt_peak}$)")
+    ax.axhline(lb, color="#4d4d4d", linestyle=":", linewidth=1.3, label=f"Analytical LB = {lb}")
+    ax.set_xlim(0.5, len(history) + 0.6)
+    ax.set_ylim(225, 286)
+    ax.set_xticks(range(1, len(history) + 1, 2))
+    ax.set_xlabel("Iterative PB SAT iteration")
+    ax.set_ylabel("Power peak bound")
+    ax.set_title("Iterative PB SAT convergence (mitchell_c14_m8)", fontweight="bold")
+    ax.grid(linestyle=":", alpha=0.5)
+    ax.legend(loc="upper right", frameon=True, fontsize=6.6)
+    _save(output_dir, "peak_shaving_convergence")
 
 
 def plot_pilot_outcomes_and_cactus(output_dir: Path) -> None:
@@ -270,6 +375,7 @@ def main() -> int:
     plot_amo_comparison(output_dir)
     plot_pilot_outcomes_and_cactus(output_dir)
     plot_main_24_outcomes_and_cactus(output_dir)
+    plot_peak_shaving_case_study(output_dir)
     print(f"Generated report figures (.pdf and .png) in {output_dir}")
     return 0
 

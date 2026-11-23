@@ -63,6 +63,9 @@ AMO_ENCODINGS: Dict[str, int] = {
     "seqcounter": EncType.seqcounter,
     "sequential": EncType.seqcounter,
     "pairwise": EncType.pairwise,
+    "bitwise": EncType.bitwise,
+    "binary": EncType.bitwise,
+    "ladder": EncType.ladder,
 }
 
 # PB encoding mặc định: Binary Merger (Manthey et al., KI 2014) — đúng chế độ mà
