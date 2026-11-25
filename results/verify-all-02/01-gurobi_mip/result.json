@@ -1,0 +1,67 @@
+{
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "optimal",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      8,
+      8,
+      10,
+      10,
+      10
+    ],
+    "peak_power": 10,
+    "energy": 46
+  },
+  "audit_errors": [],
+  "solver_result": {
+    "status": "OPTIMAL",
+    "stop_reason": "optimal",
+    "objective": 10,
+    "lower_bound": 10,
+    "upper_bound": 10,
+    "solution": {
+      "station": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "start_time": [
+        0,
+        0,
+        2,
+        2
+      ],
+      "peak_power": 10
+    },
+    "num_vars": 104,
+    "num_clauses": 243,
+    "build_time_sec": 0.0031363000016426668,
+    "solve_time_sec": 0.003270500004873611,
+    "total_time_sec": 0.006406800006516278,
+    "wall_time_sec": 0.019724900004803203,
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 1.2810000000026776,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "gurobi_mip",
+    "adapter": "generic",
+    "callable": "salbpm.baselines.gurobi:solve"
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "01_plan_opt10"
+}

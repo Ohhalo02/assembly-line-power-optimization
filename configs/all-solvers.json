@@ -3,6 +3,7 @@
     {"name": "maxsat_unary_seq", "adapter": "tv1", "callable": "salbpm.sat:solve_maxsat_unary", "params": {"amo_encoding": "seqcounter"}},
     {"name": "maxsat_unary_pw", "adapter": "tv1", "callable": "salbpm.sat:solve_maxsat_unary", "params": {"amo_encoding": "pairwise"}},
     {"name": "sat_iter_pb_seq", "adapter": "tv1", "callable": "salbpm.sat:solve_iterative_sat_pb", "params": {"amo_encoding": "seqcounter"}},
+    {"name": "sat_order_inc", "adapter": "generic", "callable": "salbpm.sat_compact:solve"},
     {"name": "gurobi_mip", "adapter": "generic", "callable": "salbpm.baselines.gurobi:solve"},
     {"name": "cplex_mip", "adapter": "generic", "callable": "salbpm.baselines.cplex_mip:solve"},
     {"name": "cp_sat", "adapter": "generic", "callable": "salbpm.baselines.cp_sat:solve"},

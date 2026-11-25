@@ -2,9 +2,9 @@
 
 Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm làm việc và chọn thời điểm bắt đầu trong chu kỳ để tối thiểu hóa công suất đỉnh tức thời khi các trạm hoạt động đồng thời.
 
-**Trạng thái dự án (đã tích hợp đầy đủ 7 cấu hình solver):**
+**Trạng thái dự án (đã tích hợp đầy đủ 8 cấu hình solver):**
 - **TV1 (Đoàn Minh Hải):** Lõi SAT/MaxSAT (`src/salbpm/sat.py`) gồm bốn phép mã hóa AMO của PySAT (Pairwise, Bitwise, Ladder, Sequential Counter), Unary MaxSAT (RC2 + Glucose 3) và SAT lặp Pseudo-Boolean (CaDiCaL 1.5.3 + Binary Merger PB).
-- **TV2 (Vũ Minh Hoàng):** Bốn bộ giải chuẩn đối sánh (`src/salbpm/baselines/`) gồm Gurobi MIP, IBM CPLEX MIP, Google OR-Tools CP-SAT và IBM CPLEX CP Optimizer, cùng báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
+- **TV2 (Vũ Minh Hoàng):** Bốn bộ giải chuẩn đối sánh (`src/salbpm/baselines/`) gồm Gurobi MIP, IBM CPLEX MIP, Google OR-Tools CP-SAT và IBM CPLEX CP Optimizer, cải tiến SAT thu gọn (`src/salbpm/sat_compact.py` — `Compact Order-SAT`), cùng báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
 - **TV3 (Nguyễn Minh Khiêm):** Bộ kiểm chứng lịch độc lập $O(n+c)$ (`validation.py`), bộ giải vét cạn cho bài toán nhỏ (`exhaustive.py`), runner tách tiến trình con (`experiments.py`), và bộ tổng hợp kết quả/biểu đồ (`summary.py`).
 
 ## Tài liệu kỹ thuật
@@ -35,6 +35,7 @@ Lưu ý rằng quan hệ tiền thứ tự không áp đặt thứ tự thời g
 | `maxsat_unary_seq` | MaxSAT Unary | Mã hóa Unary + Binary Merger PB + AMO Sequential Counter (RC2 / Glucose 3) |
 | `maxsat_unary_pw` | MaxSAT Unary | Mã hóa Unary + Binary Merger PB + AMO Pairwise (RC2 / Glucose 3) |
 | `sat_iter_pb_seq` | SAT lặp PB | Siết cận công suất $K \leftarrow P - 1$ qua `PBEnc.leq` (CaDiCaL 1.5.3) |
+| `sat_order_inc` | Compact Order-SAT | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Incremental binary search (`CaDiCaL 1.9.5`) |
 | `gurobi_mip` | Time-indexed MIP | Mô hình tuyến tính hóa McCormick + Big-$M$ chạy trên Gurobi Optimizer |
 | `cplex_mip` | Time-indexed MIP | Cùng mô hình MIP với Gurobi, chạy trên IBM ILOG CPLEX MIP |
 | `cp_sat` | Interval CP | Biến khoảng + `AddNoOverlap` + `AddCumulative` (Google OR-Tools CP-SAT) |
@@ -100,7 +101,7 @@ python scripts/generate_report_figures.py --output report/figures
 | Thành viên | Trách nhiệm chính |
 |---|---|
 | **TV1 — Đoàn Minh Hải** | Lõi SAT/MaxSAT (`sat.py`), 4 mã hóa AMO PySAT, Unary MaxSAT, SAT lặp PB và kiểm thử SAT |
-| **TV2 — Vũ Minh Hoàng** | Bốn bộ baseline (`gurobi_mip.py`, `cplex_mip.py`, `cp_sat.py`, `cplex_cp.py`, `common.py`), unit test baseline, chạy thực nghiệm, viết báo cáo LaTeX và trực quan hóa |
+| **TV2 — Vũ Minh Hoàng** | Bốn bộ baseline (`gurobi_mip.py`, `cplex_mip.py`, `cp_sat.py`, `cplex_cp.py`, `common.py`), cải tiến SAT thu gọn (`sat_compact.py`), unit test, chạy thực nghiệm, viết báo cáo LaTeX và trực quan hóa |
 | **TV3 — Nguyễn Minh Khiêm** | Validator độc lập (`validation.py`), bộ vét cạn (`exhaustive.py`), data contracts (`contracts.py`), subprocess runner (`experiments.py`) và bộ tổng hợp kết quả (`summary.py`) |
 
 ## Tài liệu tham khảo

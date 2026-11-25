@@ -1,0 +1,13 @@
+{
+  "name": "03_single_task",
+  "n": 1,
+  "m": 1,
+  "c": 4,
+  "durations": [
+    2
+  ],
+  "weights": [
+    7
+  ],
+  "precedences": []
+}

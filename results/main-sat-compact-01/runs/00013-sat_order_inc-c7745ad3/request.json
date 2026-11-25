@@ -1,0 +1,13 @@
+{
+  "instance_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\main-sat-compact-01\\runs\\00013-sat_order_inc-c7745ad3\\instance.json",
+  "config": {
+    "name": "sat_order_inc",
+    "adapter": "generic",
+    "callable": "salbpm.sat_compact:solve"
+  },
+  "timeout_sec": 28.0,
+  "seed": 2026,
+  "threads": 1,
+  "output_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\main-sat-compact-01\\runs\\00013-sat_order_inc-c7745ad3\\solver-result.json",
+  "checkpoint_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\main-sat-compact-01\\runs\\00013-sat_order_inc-c7745ad3\\incumbent.json"
+}

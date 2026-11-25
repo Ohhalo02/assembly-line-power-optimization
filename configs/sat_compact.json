@@ -1,0 +1,5 @@
+{
+  "configs": [
+    {"name": "sat_order_inc", "adapter": "generic", "callable": "salbpm.sat_compact:solve"}
+  ]
+}

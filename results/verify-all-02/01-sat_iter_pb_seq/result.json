@@ -1,0 +1,98 @@
+{
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "reached_lower_bound",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      8,
+      8,
+      10,
+      10,
+      10
+    ],
+    "peak_power": 10,
+    "energy": 46
+  },
+  "audit_errors": [],
+  "solver_result": {
+    "status": "OPTIMAL",
+    "stop_reason": "reached_lower_bound",
+    "objective": 10,
+    "lower_bound": 10,
+    "upper_bound": 12,
+    "solution": {
+      "station": {
+        "1": 1,
+        "2": 2,
+        "3": 2,
+        "4": 3
+      },
+      "start_time": {
+        "1": 0,
+        "2": 0,
+        "3": 2,
+        "4": 2
+      },
+      "power_profile": [
+        8,
+        8,
+        10,
+        10,
+        10
+      ],
+      "peak_power": 10
+    },
+    "build_time_sec": 0.0010127999994438142,
+    "solve_time_sec": 0.002253400001791306,
+    "total_time_sec": 0.0033578000002307817,
+    "config_name": "sat_iter_pb_seq",
+    "num_vars": 78,
+    "num_clauses": 313,
+    "iterations": 2,
+    "metadata": {
+      "history": [
+        {
+          "iter": 1,
+          "bound": null,
+          "result": "SAT",
+          "peak": 12,
+          "build_sec": 0.000471,
+          "solve_sec": 0.00155
+        },
+        {
+          "iter": 2,
+          "bound": 11,
+          "result": "SAT",
+          "peak": 10,
+          "build_sec": 0.000542,
+          "solve_sec": 0.000704
+        }
+      ]
+    },
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 0.2819999999992433,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "sat_iter_pb_seq",
+    "adapter": "tv1",
+    "callable": "salbpm.sat:solve_iterative_sat_pb",
+    "params": {
+      "amo_encoding": "seqcounter"
+    }
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "01_plan_opt10"
+}

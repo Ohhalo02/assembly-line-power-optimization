@@ -1,0 +1,41 @@
+{
+  "claimed_status": "INFEASIBLE",
+  "status": "INFEASIBLE",
+  "stop_reason": "infeasible",
+  "validation": null,
+  "audit_errors": [],
+  "solver_result": {
+    "status": "INFEASIBLE",
+    "stop_reason": "infeasible",
+    "objective": null,
+    "lower_bound": null,
+    "upper_bound": null,
+    "solution": null,
+    "num_vars": 40,
+    "num_clauses": 80,
+    "build_time_sec": 0.0014824000027147122,
+    "solve_time_sec": 0.0019479000038700178,
+    "total_time_sec": 0.00343030000658473,
+    "wall_time_sec": 0.021921899999142624,
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 1.2180000000007567,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "gurobi_mip",
+    "adapter": "generic",
+    "callable": "salbpm.baselines.gurobi:solve"
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "08_infeasible_capacity"
+}

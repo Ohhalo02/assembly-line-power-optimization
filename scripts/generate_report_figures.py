@@ -217,11 +217,12 @@ def plot_peak_shaving_case_study(output_dir: Path) -> None:
 
 
 def plot_main_24_outcomes_and_cactus(output_dir: Path) -> None:
-    csv_path = _bootstrap.ROOT / "results" / "main-all-01" / "results.csv"
+    csv_path = _bootstrap.ROOT / "results" / "main-all-02" / "results.csv"
     if not csv_path.exists():
         return
     df = pd.read_csv(csv_path)
     label_map = {
+        "sat_order_inc": "Compact Order-SAT",
         "cp_sat": "OR-Tools CP-SAT",
         "cplex_cp": "CPLEX CP",
         "sat_iter_pb_seq": "Iterative PB SAT",
@@ -238,6 +239,7 @@ def plot_main_24_outcomes_and_cactus(output_dir: Path) -> None:
         "sat_iter_pb_seq",
         "cplex_cp",
         "cp_sat",
+        "sat_order_inc",
     ]
     labels = [label_map[k] for k in order_keys]
     opt_c, feas_c, to_c, lic_c = [], [], [], []
@@ -248,20 +250,20 @@ def plot_main_24_outcomes_and_cactus(output_dir: Path) -> None:
         to_c.append(int((sub["status"] == "UNKNOWN").sum()))
         lic_c.append(int(((sub["status"] == "ERROR") & (sub["stop_reason"] == "missing_license")).sum()))
 
-    cns.figure(265, 185)
+    cns.figure(270, 195)
     ax = plt.gca()
     y = np.arange(len(labels))
     left_feas = np.array(opt_c)
     left_to = left_feas + np.array(feas_c)
     left_lic = left_to + np.array(to_c)
-    ax.barh(y, opt_c, height=0.6, color="#1b9e77", edgecolor="black", linewidth=0.6, label="OPTIMAL")
-    ax.barh(y, feas_c, left=left_feas, height=0.6, color="#6baed6", edgecolor="black", linewidth=0.6, label="FEASIBLE")
-    ax.barh(y, to_c, left=left_to, height=0.6, color="#fdae6b", edgecolor="black", linewidth=0.6, label="TIMEOUT")
-    ax.barh(y, lic_c, left=left_lic, height=0.6, color="#bdbdbd", edgecolor="black", linewidth=0.6, label="LIC. LIMIT")
+    ax.barh(y, opt_c, height=0.62, color="#1b9e77", edgecolor="black", linewidth=0.6, label="OPTIMAL")
+    ax.barh(y, feas_c, left=left_feas, height=0.62, color="#6baed6", edgecolor="black", linewidth=0.6, label="FEASIBLE")
+    ax.barh(y, to_c, left=left_to, height=0.62, color="#fdae6b", edgecolor="black", linewidth=0.6, label="TIMEOUT")
+    ax.barh(y, lic_c, left=left_lic, height=0.62, color="#bdbdbd", edgecolor="black", linewidth=0.6, label="LIC. LIMIT")
     ax.set_yticks(y)
     ax.set_yticklabels(labels)
     ax.set_xlim(0, 24)
-    ax.set_ylim(-0.6, len(labels) + 0.9)
+    ax.set_ylim(-0.6, len(labels) + 1.05)
     ax.set_xticks(range(0, 25, 4))
     ax.set_xlabel("Number of main instances (24 total)")
     ax.set_title("Main 24-instance outcomes (30s deadline)", fontweight="bold")
@@ -269,9 +271,10 @@ def plot_main_24_outcomes_and_cactus(output_dir: Path) -> None:
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=True, fontsize=6.0, handlelength=1.1, columnspacing=0.8)
     _save(output_dir, "main_status_counts")
 
-    cns.figure(265, 185)
+    cns.figure(270, 195)
     ax = plt.gca()
     styles = {
+        "sat_order_inc": ("#c51b7d", "*", "-"),
         "cp_sat": ("#1b9e77", "o", "-"),
         "cplex_cp": ("#2b5c8f", "s", "-"),
         "sat_iter_pb_seq": ("#d95f02", "^", "-"),
@@ -280,17 +283,19 @@ def plot_main_24_outcomes_and_cactus(output_dir: Path) -> None:
         "gurobi_mip": ("#66a61e", "P", "--"),
         "cplex_mip": ("#a6761d", "X", "-."),
     }
+    max_solved = 14
     for k in reversed(order_keys):
         times = sorted(df[(df["config"] == k) & (df["status"] == "OPTIMAL")]["wall_time_sec"].tolist())
         if not times:
             continue
+        max_solved = max(max_solved, len(times))
         color, marker, ls = styles[k]
         xs = list(range(1, len(times) + 1))
         ax.plot(xs, times, color=color, marker=marker, linestyle=ls,
-                linewidth=1.7, markersize=4.5, label=label_map[k])
-    ax.set_xlim(0.5, 14.6)
+                linewidth=1.7, markersize=4.8 if marker != "*" else 6.2, label=label_map[k])
+    ax.set_xlim(0.5, max_solved + 0.6)
     ax.set_ylim(0, 30.0)
-    ax.set_xticks(range(1, 15))
+    ax.set_xticks(range(1, max_solved + 1))
     ax.set_xlabel("Solved instances (proved OPTIMAL)")
     ax.set_ylabel("Subprocess wall time (s)")
     ax.set_title("Main 24-instance cactus plot (30s deadline)", fontweight="bold")

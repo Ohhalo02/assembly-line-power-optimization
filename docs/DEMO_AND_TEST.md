@@ -1,6 +1,6 @@
 # Hướng dẫn chạy kiểm thử và demo (SALBP-3PM)
 
-Tài liệu này hướng dẫn cài đặt môi trường, chạy bộ unit test, kiểm chứng chéo 7 cấu hình solver và tái tạo kết quả thực nghiệm/biểu đồ từ mã nguồn trong repository.
+Tài liệu này hướng dẫn cài đặt môi trường, chạy bộ unit test, kiểm chứng chéo 8 cấu hình solver và tái tạo kết quả thực nghiệm/biểu đồ từ mã nguồn trong repository.
 
 ## 1. Yêu cầu môi trường
 
@@ -14,7 +14,7 @@ pip install -r requirements.txt
 - **Bộ giải thương mại (tùy chọn cho 3 baseline thương mại):**
   - `gurobipy` (Gurobi Optimizer kèm license học thuật/WLS hợp lệ).
   - `cplex` và `docplex` (cần bộ cài IBM ILOG CPLEX Optimization Studio có tệp thực thi `cpoptimizer` để chạy CPLEX CP).
-  - Không đưa tệp license hoặc thông tin xác thực vào repository. Nếu máy không có license thương mại, `OR-Tools CP-SAT` và các bộ giải `PySAT` (`Iterative PB SAT`, `Unary MaxSAT`) vẫn chạy độc lập hoàn toàn.
+  - Không đưa tệp license hoặc thông tin xác thực vào repository. Nếu máy không có license thương mại, `OR-Tools CP-SAT` và các bộ giải `PySAT` (`Iterative PB SAT`, `Unary MaxSAT`, `Compact Order-SAT`) vẫn chạy độc lập hoàn toàn.
 
 ## 2. Thiết lập biến môi trường chạy từ gốc repository
 
@@ -32,7 +32,7 @@ export PYTHONPATH="$(pwd)/src"
 
 ## 3. Chạy bộ kiểm thử tự động
 
-Chạy toàn bộ unit test của cả 3 thành viên (75 tests gồm SAT/MaxSAT, 4 baseline MIP/CP, validator độc lập, bộ vét cạn và subprocess runner):
+Chạy toàn bộ unit test của cả 3 thành viên (81 tests gồm SAT/MaxSAT, Compact Order-SAT, 4 baseline MIP/CP, validator độc lập, bộ vét cạn và subprocess runner):
 
 ```bash
 pytest tests -q
@@ -47,7 +47,7 @@ python -m unittest discover -s tests -p test_baselines.py -k CPSATSolver -v
 
 ## 4. Kiểm chứng chéo 10 bài verification
 
-Lệnh sau chạy toàn bộ 7 cấu hình solver trong `configs/all-solvers.json` trên 10 bài `instances/verification/` (7 khả thi + 3 vô nghiệm) và đối chiếu 100% với bộ vét cạn độc lập (`exhaustive.py`) và bộ kiểm lịch (`validation.py`):
+Lệnh sau chạy toàn bộ 8 cấu hình solver trong `configs/all-solvers.json` trên 10 bài `instances/verification/` (7 khả thi + 3 vô nghiệm) và đối chiếu 100% với bộ vét cạn độc lập (`exhaustive.py`) và bộ kiểm lịch (`validation.py`):
 
 ```bash
 python scripts/verify_suite.py --configs configs/all-solvers.json --output results/verify-run

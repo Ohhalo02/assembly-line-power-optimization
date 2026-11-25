@@ -1,0 +1,22 @@
+{
+  "name": "08_infeasible_capacity",
+  "n": 3,
+  "m": 2,
+  "c": 3,
+  "durations": [
+    2,
+    2,
+    2
+  ],
+  "weights": [
+    1,
+    2,
+    3
+  ],
+  "precedences": [],
+  "source": "TV3 handwritten: each station fits at most one task; three tasks, two stations",
+  "expected": {
+    "status": "INFEASIBLE",
+    "objective": null
+  }
+}
