@@ -47,7 +47,7 @@ Với tập tác vụ $I=\{1,\dots,n\}$, trạm $S=\{1,\dots,m\}$, mốc thời 
 | $B_{iu}$ | `b[i,u]` | Nhị phân: tác vụ $i$ bắt đầu tại thời điểm $u$ |
 | $A_{it}$ | `a[i,t]` | Liên tục trong $[0,1]$: tác vụ $i$ đang hoạt động tại mốc $t$ |
 | $Y_{ist}$ | `y[i,s,t]` | Nhị phân: biểu diễn tích $X_{is} \cdot A_{it}$ |
-| $P$ | `peak` | Số nguyên trong $[LB_0, UB]$: công suất đỉnh cần tối thiểu hóa |
+| $P$ | `peak` | Số nguyên trong $[LB_0, UB]$ với $LB_0 = \max_i w_i$: công suất đỉnh cần tối thiểu hóa |
 
 Các nhóm ràng buộc theo đúng thứ tự trong code:
 

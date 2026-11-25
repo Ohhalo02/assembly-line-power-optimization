@@ -8,7 +8,7 @@ Lệnh cài đặt, kiểm thử và demo được tập trung tại [DEMO_AND_T
 
 Gurobi cần license hợp lệ (Academic WLS cần kết nối tới máy chủ license). CPLEX MIP Community Edition có giới hạn $1{,}000$ biến/ràng buộc, nên chỉ giải được các bài nhỏ và từ chối mô hình lớn; CPLEX CP Optimizer và OR-Tools CP-SAT chạy không giới hạn kích thước trên toàn bộ bộ thực nghiệm. Không đưa file license hay thông tin xác thực vào repository.
 
-Nếu thiếu package hoặc native runtime CPLEX, solver trả `MISSING_DEPENDENCY`. Exception được nhận diện là lỗi license/giới hạn kích thước trả `LICENSE_LIMIT`. Bộ test native tự skip khi thiếu phụ thuộc hoặc license thương mại.
+Nếu thiếu package hoặc tệp thực thi của CPLEX, solver trả `MISSING_DEPENDENCY`. Các ngoại lệ do thiếu license hoặc vượt giới hạn kích thước mô hình được phân loại thành `LICENSE_LIMIT`. Bộ unit test sẽ tự động `skip` nếu máy chạy thiếu thư viện hoặc license thương mại.
 
 ## Giao diện đầu vào và gọi solver
 
@@ -39,7 +39,7 @@ Solution gồm `peak_power` và `assignments`; mỗi assignment có `task`, `sta
 
 ## Mô hình đã hiện thực
 
-**Gurobi/CPLEX MIP:** hai API hiện dựng cùng mô hình time-indexed. Dùng biến nhị phân X cho trạm, B cho bắt đầu, Y cho tác vụ đang chạy trên trạm; A liên tục trong [0,1] và bằng tổng B phủ từng mốc. Exactly-One của B làm A có giá trị 0/1 ở nghiệm nguyên. Ba bất đẳng thức channeling Y biểu diễn tích X×A; tổng Y trên trạm/thời điểm không vượt 1. P là biến nguyên được tối thiểu hóa. Công thức đầy đủ và chứng minh A/Y/big-M nằm tại [CODE_GUIDE.md](CODE_GUIDE.md).
+**Gurobi/CPLEX MIP:** hai API hiện dựng cùng mô hình time-indexed. Dùng biến nhị phân X cho trạm, B cho bắt đầu, Y cho tác vụ đang chạy trên trạm; A liên tục trong [0,1] và bằng tổng B phủ từng mốc. Nhờ ràng buộc chọn đúng một thời điểm bắt đầu trên $B_{i,u}$, biến $A_{i,\tau}$ tự nhận giá trị $0$ hoặc $1$ tại mọi nghiệm nguyên. Tích $Y_{i,s,\tau} = X_{i,s} \cdot A_{i,\tau}$ được tuyến tính hóa bằng ba bất đẳng thức McCormick, kết hợp $\sum_i Y_{i,s,\tau} \le 1$ để tránh chồng lấn trên từng trạm. P là biến nguyên được tối thiểu hóa. Công thức đầy đủ và chứng minh A/Y/big-M nằm tại [CODE_GUIDE.md](CODE_GUIDE.md).
 
 Tiền thứ tự giữa trạm dùng số thứ tự trạm; tiền thứ tự thời gian chỉ bật khi cùng trạm bằng big-M c. Giá trị c đủ để nới điều kiện khi khác trạm vì mỗi tác vụ kết thúc không muộn hơn c và bắt đầu không sớm hơn 0.
 
@@ -47,7 +47,7 @@ Tiền thứ tự giữa trạm dùng số thứ tự trạm; tiền thứ tự 
 
 **CPLEX CP Optimizer:** mỗi tác vụ có một mandatory fixed-size interval `task_itv` và các optional interval `station_itv` cho từng trạm. Ràng buộc `alternative` đảm bảo mỗi tác vụ được gán cho đúng một trạm với cùng start/end. Ràng buộc `no_overlap` và giới hạn tổng thời lượng trên từng trạm bảo đảm không trùng lặp và không vượt chu kỳ. Tiền thứ tự giữa các trạm dùng biểu thức `presence_of`, và `end_before_start` trên các optional interval cùng trạm bảo đảm thứ tự thực thi trong trạm. Hàm cumulative `pulse` trên `task_itv` giới hạn công suất tức thời không vượt biến nguyên `peak` được tối thiểu hóa.
 
-Hai cận thực sự dùng trong `common.power_bounds()` là LB=max(power) và UB=tổng min(m,n) power lớn nhất. Cận năng lượng được chứng minh trong CODE_GUIDE chưa được dùng ở baseline hiện tại. MIP và CP chạy một thread/worker, tắt solver log và đặt optimality gap bằng 0; chưa đặt search seed hay có runner ghi metadata.
+Hai cận được dùng trong `common.power_bounds()` là $LB_0 = \max_i w_i$ và $UB = \sum_{k=1}^{\min(m,n)} w_{(k)}$ (chưa ghép thêm cận năng lượng $\lceil \sum_i w_i t_i / c \rceil$). MIP và CP chạy một thread/worker, tắt solver log và đặt optimality gap bằng 0; việc áp deadline toàn tiến trình, đặt runner seed và ghi metadata thuộc runner `experiments.py`.
 
 ## Trạng thái và thời gian
 

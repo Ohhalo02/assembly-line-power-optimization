@@ -15,17 +15,18 @@ from salbpm.validation import validate_schedule
 
 
 PILOT_ORDER = [
-    ("mertens_c7_m5", "mertens\n(7,5,7)"),
-    ("jackson_c9_m6", "jackson\n(11,6,9)"),
-    ("mitchell_c15_m8", "mitchell\n(21,8,15)"),
-    ("sawyer_c27_m13", "sawyer\n(30,13,27)"),
-    ("buxey_c30_m12", "buxey\n(29,12,30)"),
-    ("warnecke_c56_m29", "warnecke\n(58,29,56)"),
+    ("mertens_c7_m5", "mertens"),
+    ("jackson_c9_m6", "jackson"),
+    ("mitchell_c15_m8", "mitchell"),
+    ("sawyer_c27_m13", "sawyer"),
+    ("buxey_c30_m12", "buxey"),
+    ("warnecke_c56_m29", "warnecke"),
 ]
 
 
 def _save(output_dir: Path, stem: str) -> None:
     plt.tight_layout()
+    plt.rcParams["pdf.fonttype"] = 3
     for ext in ("pdf", "png"):
         cns.savefig(str(output_dir / f"{stem}.{ext}"), dpi=220)
     plt.close()
@@ -103,7 +104,6 @@ def plot_amo_comparison(output_dir: Path) -> None:
             aux_counts[key].append(vm.num_aux_card_vars)
 
     x = np.arange(len(labels))
-    short_labels = [lbl.split("\n")[0] for lbl in labels]
 
     cns.figure(265, 180)
     ax = plt.gca()
@@ -112,8 +112,8 @@ def plot_amo_comparison(output_dir: Path) -> None:
                 linewidth=1.8, markersize=5, label=name)
     ax.set_yscale("log")
     ax.set_xticks(x)
-    ax.set_xticklabels(short_labels, rotation=15, ha="right")
-    ax.set_xlabel("Pilot instance (increasing $(n, m, c)$)")
+    ax.set_xticklabels(labels, rotation=15, ha="right")
+    ax.set_xlabel("Pilot instance (increasing primary variables)")
     ax.set_ylabel("EXO clauses (log scale)")
     ax.set_title("EXO assignment clauses by AMO encoding", fontweight="bold")
     ax.grid(axis="y", linestyle=":", alpha=0.5)
@@ -129,8 +129,8 @@ def plot_amo_comparison(output_dir: Path) -> None:
                 linewidth=1.8, markersize=5, label=name)
     ax.set_yscale("log")
     ax.set_xticks(x)
-    ax.set_xticklabels(short_labels, rotation=15, ha="right")
-    ax.set_xlabel("Pilot instance (increasing $(n, m, c)$)")
+    ax.set_xticklabels(labels, rotation=15, ha="right")
+    ax.set_xlabel("Pilot instance (increasing primary variables)")
     ax.set_ylabel("Auxiliary AMO variables (log scale)")
     ax.set_title("Auxiliary AMO variables (Pairwise = 0)", fontweight="bold")
     ax.grid(axis="y", linestyle=":", alpha=0.5)
@@ -246,7 +246,7 @@ def plot_main_24_outcomes_and_cactus(output_dir: Path) -> None:
         opt_c.append(int((sub["status"] == "OPTIMAL").sum()))
         feas_c.append(int((sub["status"] == "FEASIBLE").sum()))
         to_c.append(int((sub["status"] == "UNKNOWN").sum()))
-        lic_c.append(int((sub["status"] == "ERROR").sum()))
+        lic_c.append(int(((sub["status"] == "ERROR") & (sub["stop_reason"] == "missing_license")).sum()))
 
     cns.figure(265, 185)
     ax = plt.gca()

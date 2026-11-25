@@ -274,7 +274,7 @@ class TestFailureHandling(unittest.TestCase):
         with self.assertRaises(ValueError):
             prepare_instance(instance)
 
-    def test_bounds_follow_supplied_plan(self):
+    def test_power_bounds_and_precedence_alias(self):
         self.assertEqual(power_bounds(EXAMPLE_2), (4, 12))
         self.assertEqual(power_bounds(tiny_instance('more_stations', 3, 2, [1], [6])), (6, 6))
         singular = {'n': 2, 'm': 1, 'c': 4, 'durations': [2, 2], 'powers': [3, 5], 'precedence': [[1, 2]]}

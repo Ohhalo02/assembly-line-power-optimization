@@ -13,7 +13,7 @@ pip install -r requirements.txt
 
 - **Bộ giải thương mại (tùy chọn cho 3 baseline thương mại):**
   - `gurobipy` (Gurobi Optimizer kèm license học thuật/WLS hợp lệ).
-  - `cplex` và `docplex` (IBM ILOG CPLEX Optimization Studio + thực thi `cpoptimizer` cho CPLEX CP).
+  - `cplex` và `docplex` (cần bộ cài IBM ILOG CPLEX Optimization Studio có tệp thực thi `cpoptimizer` để chạy CPLEX CP).
   - Không đưa tệp license hoặc thông tin xác thực vào repository. Nếu máy không có license thương mại, `OR-Tools CP-SAT` và các bộ giải `PySAT` (`Iterative PB SAT`, `Unary MaxSAT`) vẫn chạy độc lập hoàn toàn.
 
 ## 2. Thiết lập biến môi trường chạy từ gốc repository
@@ -59,18 +59,15 @@ python scripts/verify_suite.py --configs configs/all-solvers.json --output resul
 
 ```python
 from pathlib import Path
-from salbpm.baselines import CPSATSolver
+from salbpm.baselines.cp_sat import solve
 from salbpm.contracts import load_problem
 from salbpm.validation import validate_schedule
 
 problem = load_problem(Path("instances/verification/01_plan_opt10.json"))
-res = CPSATSolver().solve({
-    "name": problem.name, "n": problem.n, "m": problem.m, "c": problem.c,
-    "durations": list(problem.durations), "weights": list(problem.weights),
-    "precedences": [list(e) for e in problem.precedences],
-}, time_limit=30)
+res = solve(problem.to_dict(), timeout_sec=30)
+report = validate_schedule(problem, res["solution"], objective=res["objective"])
 
-print(res["status"], res["objective"], res["solution"])
+print(res["status"], res["objective"], report.valid, report.power_profile)
 ```
 
 ## 6. Tái chạy thực nghiệm và xuất biểu đồ báo cáo
@@ -80,7 +77,7 @@ print(res["status"], res["objective"], res["solution"])
 python scripts/run_experiments.py --instances instances/main --configs configs/all-solvers.json --output results/main-run --repeats 1 --timeout 30
 
 # Tổng hợp CSV và phát hiện xung đột giữa các solver
-python scripts/summarize_results.py --input results/main-run --output results/main-summary
+python scripts/summarize_results.py results/main-run/results.csv --output results/main-summary
 
 # Tái tạo toàn bộ hình vẽ báo cáo bằng cnsplots
 python scripts/generate_report_figures.py --output report/figures

@@ -61,7 +61,7 @@ assembly-line-power-optimization/
 
 ## Dữ liệu thực nghiệm
 
-Bộ dữ liệu được xây dựng từ chuẩn **Scholl SALBP-1 (1993)** bổ sung công suất nguyên trong $[5, 50]$ theo seed cố định `2026:family` để đảm bảo khả năng tái lập:
+Bộ dữ liệu được xây dựng từ chuẩn **Scholl SALBP-1 (1993)** bổ sung công suất nguyên trong $[5, 50]$ theo seed cố định `2026` để đảm bảo khả năng tái lập:
 - `instances/verification/`: 10 bộ kiểm chứng nhỏ kiểm tra đầy đủ các trường hợp biên và vô nghiệm (`01_plan_opt10` đến `10_infeasible_cycle`).
 - `instances/pilot/`: 6 bộ dữ liệu đại diện (`mertens`, `jackson`, `mitchell`, `sawyer`, `buxey`, `warnecke`).
 - `instances/main/`: 24 bộ dữ liệu chuẩn chia 3 nhóm **Small** (`mertens`, `jackson`, `mitchell`), **Medium** (`buxey`, `sawyer`, `gunther`) và **Large** (`warnecke`, `lutz2` lên tới $n=89, m=49$).
@@ -75,7 +75,7 @@ pip install -r requirements.txt
 
 > **Lưu ý về môi trường trên Windows:**
 > - Gói `python-sat[pblib]` (`pypblib`) có sẵn wheel biên dịch sẵn cho **Python 3.10 – 3.12**; trên Python 3.14 cần MSVC C++ Build Tools để biên dịch từ mã nguồn.
-> - Gurobi (`gurobipy`) và IBM CPLEX (`cplex`, `docplex` cùng thực thi CP Optimizer) yêu cầu cài đặt kèm license học thuật hợp lệ trên máy cá nhân. Không đưa tệp license vào repository.
+> - Gurobi (`gurobipy`) và IBM CPLEX (`cplex`, `docplex` kèm tệp thực thi `cpoptimizer` trong bộ CPLEX Studio) yêu cầu cài đặt kèm license học thuật hợp lệ trên máy cá nhân. Không đưa tệp license vào repository.
 
 Chạy kiểm thử và thực nghiệm (từ thư mục gốc repository, với `PYTHONPATH=src`):
 
@@ -91,7 +91,7 @@ python scripts/run_experiments.py --instances instances/pilot --configs configs/
 python scripts/run_experiments.py --instances instances/main --configs configs/all-solvers.json --output results/main-run --repeats 1 --timeout 30
 
 # 4. Tổng hợp bảng CSV và vẽ biểu đồ bằng cnsplots
-python scripts/summarize_results.py --input results/main-run --output results/main-summary --figures results/main-figures
+python scripts/summarize_results.py results/main-run/results.csv --output results/main-summary --plots
 python scripts/generate_report_figures.py --output report/figures
 ```
 
