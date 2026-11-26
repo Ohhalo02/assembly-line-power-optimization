@@ -1,10 +1,7 @@
-"""
-Package: salbpm
-Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)
-"""
+"""Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)."""
 
-# Preserve TV1's public API, but load its optional PySAT dependency only when
-# requested. TV3 modules can therefore run with the Python standard library.
+# Preserve TV1's public API while keeping optional PySAT dependencies lazy so
+# stdlib-only verification modules can import salbpm cleanly.
 from importlib import import_module
 
 
@@ -15,20 +12,25 @@ def __getattr__(name):
 
 
 __all__ = [
-    "Instance",
-    "Solution",
-    "SALB3PMVariableManager",
-    "compute_bounds",
-    "build_core_feasibility_cnf",
-    "solve_feasibility_sat",
-    "build_maxsat_unary_wcnf",
-    "solve_maxsat_unary",
-    "solve_iterative_sat_pb",
-    "solve_exhaustive_oracle",
-    "validate_solution",
-    "STATUS_OPTIMAL",
+    "AMO_ENCODINGS",
+    "DEFAULT_PB_ENCODING",
+    "STATUS_ERROR",
     "STATUS_FEASIBLE",
     "STATUS_INFEASIBLE",
+    "STATUS_OPTIMAL",
     "STATUS_UNKNOWN",
-    "DEFAULT_PB_ENCODING",
+    "Instance",
+    "Result",
+    "SALB3PMVariableManager",
+    "Solution",
+    "build_core_feasibility_cnf",
+    "build_maxsat_unary_wcnf",
+    "compute_bounds",
+    "compute_power_profile",
+    "decode_solution",
+    "solve_exhaustive_oracle",
+    "solve_feasibility_sat",
+    "solve_iterative_sat_pb",
+    "solve_maxsat_unary",
+    "validate_solution",
 ]

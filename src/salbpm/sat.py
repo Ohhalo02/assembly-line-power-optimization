@@ -1,22 +1,25 @@
 """
-Module: sat.py
-Owner: TV1 (SAT/MaxSAT Modeling & Algorithms)
-Topic 9: Simple Assembly Line Balancing Problem with Power Peak Minimization (SALB3PM)
+SAT and MaxSAT models for the Simple Assembly Line Balancing Problem with
+Power Peak Minimization (SALB3PM).
 
-Implements:
-1. Shared data structures (Instance, Solution, Result) & independent Validator check.
-2. Variable management via PySAT IDPool & bound calculation (LB, UB).
-3. Core Feasibility SAT model (hard clauses) with configurable AMO encoding:
-   - Sequential Counter (EncType.seqcounter, default)
-   - Pairwise (EncType.pairwise)
-4. Solution Decoder (1-indexed tasks/stations, 0-indexed start times, active interval [b, b+t)).
-5. Method 1: MaxSAT Unary model using PBEnc.leq and RC2 solver.
-6. Method 2: Iterative SAT PB (SAT lặp bằng PB, rebuilding solver at each iteration).
+Contents:
+1. Shared data structures (Instance, Solution, Result) and an independent validator.
+2. Variable management via PySAT IDPool and analytical bounds (LB, UB).
+3. Core feasibility SAT model with a configurable Exactly-One/AMO encoding
+   (see AMO_ENCODINGS): sequential counter (default), pairwise, bitwise, ladder.
+4. Solution decoder (tasks/stations 1-indexed, start times 0-indexed,
+   active interval [b, b + t)).
+5. Unary Partial MaxSAT model (PBEnc.leq + RC2).
+6. Iterative SAT with PB power bounds (solver rebuilt at every iteration).
+7. Exhaustive oracle for very small instances.
 
 References:
-- Zheng et al. (ICTAI 2024): "Optimizing Power Peaks in Simple Assembly Line Balancing through Maximum Satisfiability"
-- Py et al. (SAT Pragmatics 2024): "Application of SAT to the Simple Assembly Line Balancing Problem with Power Peak Minimization"
-- Gianessi et al. (APMS 2019): "Simple Assembly Line Balancing Problem with Power Peak Minimization"
+- Zheng et al. (ICTAI 2024): "Optimizing Power Peaks in Simple Assembly Line
+  Balancing through Maximum Satisfiability".
+- Py et al. (2024): "Application of SAT to the Simple Assembly Line Balancing
+  Problem with Power Peak Minimization".
+- Gianessi et al. (2019): "Simple Assembly Line Balancing Problem with Power
+  Peak Minimization".
 """
 
 from __future__ import annotations
@@ -48,65 +51,94 @@ from pysat.pb import PBEnc
 from pysat.solvers import Solver
 
 
-# ==============================================================================
-# 0. GIAO DIỆN DÙNG CHUNG (SHARED INTERFACES: INSTANCE / SOLUTION / RESULT)
-# ==============================================================================
-
-# Trạng thái chuẩn theo Mục 5 của Kế hoạch BTL2
 STATUS_OPTIMAL = "OPTIMAL"
 STATUS_FEASIBLE = "FEASIBLE"
 STATUS_INFEASIBLE = "INFEASIBLE"
 STATUS_UNKNOWN = "UNKNOWN"
 STATUS_ERROR = "ERROR"
 
+# Supported Exactly-One/AMO encodings and the short label used in config names.
 AMO_ENCODINGS: Dict[str, int] = {
     "seqcounter": EncType.seqcounter,
     "sequential": EncType.seqcounter,
     "pairwise": EncType.pairwise,
     "bitwise": EncType.bitwise,
-    "binary": EncType.bitwise,
     "ladder": EncType.ladder,
 }
+AMO_SHORT_NAMES: Dict[str, str] = {
+    "seqcounter": "seq",
+    "sequential": "seq",
+    "pairwise": "pw",
+    "bitwise": "bw",
+    "ladder": "ladder",
+}
 
-# PB encoding mặc định: Binary Merger (Manthey et al., KI 2014) — đúng chế độ mà
-# Zheng et al. (ICTAI 2024, Mục IV-A) dùng qua PBEnc của PySAT. Bảo toàn GAC.
-# Kế hoạch: "không khảo sát nhiều PB encoding" -> cố định một encoding cho mọi cấu hình.
+# Binary Merger (Manthey et al., KI 2014), the PB encoding used by Zheng et al.
+# (ICTAI 2024, Sec. IV-A) through PySAT's PBEnc. It maintains GAC.
 DEFAULT_PB_ENCODING = PBEncType.binmerge
-DEFAULT_SAT_SOLVER = "cadical153"   # CaDiCaL: solver Zheng et al. dùng cho mô hình SAT của Py et al.
-DEFAULT_RC2_ORACLE = "g3"           # Oracle mặc định của RC2 trong PySAT (Glucose 3)
+DEFAULT_SAT_SOLVER = "cadical153"
+DEFAULT_RC2_ORACLE = "g3"
+
+# Conflict budget per solve_limited() call when a deadline is enforced.
+# CaDiCaL in PySAT does not implement interrupt(), so time limits are enforced by
+# repeatedly granting a small conflict budget and checking the wall clock.
+_CONFLICT_CHUNK = 1000
+
+# RC2 oracles whose PySAT binding lacks interrupt() support.
+_NO_INTERRUPT_SOLVERS = ("cd", "cadical")
 
 
-def _arm_timer(target, timeout_sec: Optional[float]) -> Optional[threading.Timer]:
-    """Khởi động bộ hẹn giờ gọi target.interrupt() khi hết ngân sách thời gian."""
-    if timeout_sec is None:
+def _normalize_amo(amo_encoding: str) -> str:
+    key = amo_encoding.lower()
+    if key not in AMO_ENCODINGS:
+        raise ValueError(
+            f"Unsupported amo_encoding='{amo_encoding}'. Choose from {list(AMO_ENCODINGS.keys())}."
+        )
+    return key
+
+
+def _remaining(deadline: Optional[float]) -> Optional[float]:
+    return None if deadline is None else deadline - time.perf_counter()
+
+
+def _solve_with_deadline(solver: Solver, deadline: Optional[float]) -> Optional[bool]:
+    """
+    Solve with an optional absolute deadline (time.perf_counter() scale).
+    Returns True (SAT), False (UNSAT) or None (deadline reached, result unknown).
+    Works for every PySAT backend, including CaDiCaL, by using conflict budgets.
+    """
+    if deadline is None:
+        return solver.solve()
+    while True:
+        if time.perf_counter() >= deadline:
+            return None
+        solver.conf_budget(_CONFLICT_CHUNK)
+        result = solver.solve_limited()
+        if result is not None:
+            return result
+
+
+def _arm_rc2_timer(rc2: RC2, remaining: Optional[float]) -> Optional[threading.Timer]:
+    """Start a timer that interrupts RC2 when the time budget is exhausted."""
+    if remaining is None:
         return None
-    fired = threading.Event()
-
-    def _trigger() -> None:
-        fired.set()
-        try:
-            target.interrupt()
-        except NotImplementedError:
-            pass
-
-    timer = threading.Timer(max(0.0, timeout_sec), _trigger)
+    timer = threading.Timer(max(0.0, remaining), rc2.interrupt)
     timer.daemon = True
-    timer.fired = fired
     timer.start()
     return timer
+
+
+def _is_int(value: object) -> bool:
+    return type(value) is int
 
 
 @dataclass
 class Instance:
     """
-    Đặc tả một instance của bài toán SALB3PM (Topic 9).
-    Quy ước chỉ số:
-    - Tác vụ (tasks): 1 .. n
-    - Trạm (stations): 1 .. m
-    - Chu kỳ (cycle time): c (các mốc thời gian rời rạc tau in {0, ..., c - 1})
-    - durations: dict {i: t_i} hoặc list độ dài n (sẽ được chuẩn hóa về dict 1-indexed)
-    - weights: dict {i: w_i} hoặc list độ dài n (công suất tiêu thụ của từng tác vụ)
-    - precedences: danh sách các cặp (i, j) biểu diễn i < j (i tiền thứ tự của j)
+    SALB3PM instance.
+    - tasks are numbered 1..n, stations 1..m, time slots tau in {0, ..., c - 1};
+    - durations / weights: dict {i: value} with keys exactly 1..n, or a list of length n;
+    - precedences: list of pairs (i, j) meaning i precedes j.
     """
     n: int
     m: int
@@ -129,25 +161,33 @@ class Instance:
         self.n = int(n)
         self.m = int(m)
         self.c = int(c)
-        if isinstance(durations, list):
-            if len(durations) != self.n:
-                raise ValueError(f"Expected {self.n} durations, got {len(durations)}")
-            self.durations = {i + 1: int(durations[i]) for i in range(self.n)}
-        else:
-            self.durations = {int(k): int(v) for k, v in durations.items()}
-
-        if isinstance(weights, list):
-            if len(weights) != self.n:
-                raise ValueError(f"Expected {self.n} weights, got {len(weights)}")
-            self.weights = {i + 1: int(weights[i]) for i in range(self.n)}
-        else:
-            self.weights = {int(k): int(v) for k, v in weights.items()}
-
+        if self.n < 0:
+            raise ValueError(f"n must be non-negative, got {self.n}")
+        self.durations = self._normalize_task_map(durations, "durations")
+        self.weights = self._normalize_task_map(weights, "weights")
         self.precedences = [(int(u), int(v)) for u, v in (precedences or [])]
+        for u, v in self.precedences:
+            if not (1 <= u <= self.n and 1 <= v <= self.n):
+                raise ValueError(f"Precedence ({u}, {v}) refers to a task outside 1..{self.n}")
         self.name = name
 
+    def _normalize_task_map(self, data: Dict[int, int] | List[int], label: str) -> Dict[int, int]:
+        if isinstance(data, (list, tuple)):
+            if len(data) != self.n:
+                raise ValueError(f"Expected {self.n} {label}, got {len(data)}")
+            return {i + 1: int(data[i]) for i in range(self.n)}
+        if isinstance(data, dict):
+            normalized = {int(k): int(v) for k, v in data.items()}
+            expected = set(range(1, self.n + 1))
+            if set(normalized) != expected:
+                missing = sorted(expected - set(normalized))
+                extra = sorted(set(normalized) - expected)
+                raise ValueError(f"{label} keys must be exactly 1..{self.n} (missing={missing}, extra={extra})")
+            return normalized
+        raise TypeError(f"{label} must be a dict or a list, got {type(data).__name__}")
+
     def feasible_start_times(self, i: int) -> List[int]:
-        """Tập cửa sổ thời điểm bắt đầu hợp lệ T_i = {0, ..., c - t_i}."""
+        """Start-time window T_i = {0, ..., c - t_i}."""
         t_i = self.durations[i]
         if t_i > self.c or t_i <= 0:
             return []
@@ -157,11 +197,11 @@ class Instance:
 @dataclass
 class Solution:
     """
-    Biểu diễn một lịch (schedule) của bài toán SALB3PM:
-    - station: {i: s_i} với i in 1..n, s_i in 1..m
-    - start_time: {i: b_i} với i in 1..n, b_i in 0..c - t_i
-    - power_profile: danh sách công suất W_tau tại từng mốc tau = 0..c-1
-    - peak_power: đỉnh công suất P_peak = max_{tau} W_tau
+    Schedule of an SALB3PM instance:
+    - station: {i: s_i}, s_i in 1..m
+    - start_time: {i: b_i}, b_i in 0..c - t_i
+    - power_profile: W_tau for tau = 0..c-1
+    - peak_power: P_peak = max_tau W_tau
     """
     station: Dict[int, int]
     start_time: Dict[int, int]
@@ -172,21 +212,15 @@ class Solution:
 @dataclass
 class Result:
     """
-    Kết quả chuẩn trả về từ mọi phương pháp giải (SAT, MaxSAT, MIP, CP):
+    Common result returned by every solving method.
     - status: OPTIMAL | FEASIBLE | INFEASIBLE | UNKNOWN | ERROR
-    - stop_reason: lý do dừng (e.g., "proved_optimal_unsat", "reached_lower_bound", "rc2_optimal", "timeout", "infeasible", ...)
-    - objective: giá trị đỉnh công suất tốt nhất tìm được (hoặc None nếu không có nghiệm)
-    - lower_bound: cận dưới hợp lệ (LB)
-    - upper_bound: cận trên ban đầu (UB)
-    - solution: đối tượng Solution (hoặc None)
-    - build_time_sec: thời gian dựng mô hình (giây)
-    - solve_time_sec: thời gian giải của solver (giây)
-    - total_time_sec: tổng thời gian thực thi (giây)
-    - config_name: tên cấu hình (e.g., "maxsat_unary_seq", "maxsat_unary_pw", "sat_iter_pb_seq")
-    - num_vars: tổng số biến Boolean trong mô hình cuối
-    - num_clauses: tổng số mệnh đề trong mô hình cuối
-    - iterations: số vòng lặp SAT (với SAT lặp PB, bằng 1 với MaxSAT/Feasibility)
-    - metadata: thông tin bổ sung (lịch sử hội tụ, cost RC2, ...)
+    - stop_reason: e.g. "proved_optimal_unsat", "reached_lower_bound", "rc2_optimal", "timeout"
+    - objective: best peak found (None if no schedule)
+    - lower_bound / upper_bound: analytical LB / UB
+    - config_name: e.g. "maxsat_unary_seq", "maxsat_unary_pw", "sat_iter_pb_seq"
+    - num_vars / num_clauses: size of the last formula
+    - iterations: number of SAT calls (1 for MaxSAT / feasibility)
+    - metadata: extra information (convergence history, RC2 cost, ...)
     """
     status: str
     stop_reason: str
@@ -204,65 +238,54 @@ class Result:
     metadata: Dict[str, object] = field(default_factory=dict)
 
 
-# ==============================================================================
-# 1. TÍNH CẬN (LOWER BOUND / UPPER BOUND) & QUẢN LÝ BIẾN (IDPOOL)
-# ==============================================================================
-
 def compute_bounds(inst: Instance) -> Tuple[int, int]:
     """
-    Đầu việc 1a: Tính cận dưới (LB) và cận trên ban đầu (UB) theo Nhóm công thức D (Trang 4 Kế hoạch).
-    - Cận dưới:
-        LB = max( max_i w_i, ceil( sum_i (w_i * t_i) / c ) )
-    - Cận trên ban đầu:
-        UB = tổng của min(m, n) giá trị công suất w_i lớn nhất
-        (vì tại mỗi thời điểm tau có tối đa min(m, n) tác vụ chạy đồng thời trên m trạm).
+    Analytical bounds on the optimal peak.
+    - LB = max( max_i w_i, ceil( sum_i w_i * t_i / c ) )
+    - UB = sum of the min(m, n) largest weights (at most min(m, n) tasks run
+      simultaneously, one per station).
     """
     if inst.n == 0 or inst.m <= 0 or inst.c <= 0:
         return 0, 0
 
     max_w = max(inst.weights.values())
     total_energy = sum(inst.weights[i] * inst.durations[i] for i in range(1, inst.n + 1))
-    avg_power_lb = math.ceil(total_energy / inst.c)
-    lb = max(max_w, avg_power_lb)
+    lb = max(max_w, math.ceil(total_energy / inst.c))
 
     k = min(inst.m, inst.n)
-    sorted_weights = sorted(inst.weights.values(), reverse=True)
-    ub = sum(sorted_weights[:k])
-
+    ub = sum(sorted(inst.weights.values(), reverse=True)[:k])
     return lb, ub
 
 
 class SALB3PMVariableManager:
     """
-    Đầu việc 1b: Quản lý ID biến Boolean thông qua PySAT IDPool.
-    Đảm bảo không xung đột ID giữa các biến quyết định chính (X, B, A, U) và các biến phụ
-    (auxiliary variables) do CardEnc / PBEnc tự động sinh ra.
+    Boolean variable IDs through a shared PySAT IDPool, so that primary variables
+    (X, B, A, U) never collide with auxiliary variables created by CardEnc / PBEnc.
     """
 
     def __init__(self, inst: Instance, vpool: Optional[IDPool] = None) -> None:
         self.inst = inst
         self.vpool = vpool if vpool is not None else IDPool()
+        self.num_primary_vars = 0
+        self.num_aux_card_vars = 0
+        self.component_clauses: Dict[str, int] = {}
 
     def x(self, i: int, s: int) -> int:
-        """Biến gán trạm: X_{i,s} = 1 <=> tác vụ i (1..n) được gán vào trạm s (1..m)."""
+        """X_{i,s} = 1 iff task i is assigned to station s."""
         return self.vpool.id(("X", i, s))
 
     def b(self, i: int, u: int) -> int:
-        """Biến thời điểm bắt đầu: B_{i,u} = 1 <=> tác vụ i (1..n) bắt đầu tại mốc u (0..c-t_i)."""
+        """B_{i,u} = 1 iff task i starts at time u (u in 0..c-t_i)."""
         return self.vpool.id(("B", i, u))
 
     def a(self, i: int, tau: int) -> int:
-        """Biến hoạt động: A_{i,tau} = 1 <=> tác vụ i (1..n) đang chạy tại mốc tau (0..c-1)."""
+        """A_{i,tau} = 1 iff task i is active at time slot tau (tau in 0..c-1)."""
         return self.vpool.id(("A", i, tau))
 
     def u(self, j: int) -> int:
-        """Biến mục tiêu Unary: U_j = 1 <=> đỉnh công suất >= j (với j in 1..UB)."""
+        """U_j = 1 iff the peak bound is >= j (j in 1..UB)."""
         return self.vpool.id(("U", j))
 
-
-# ==============================================================================
-# 2. LÕI SAT KHẢ THI (CORE FEASIBILITY SAT) & 2 CẤU HÌNH AMO
-# ==============================================================================
 
 def build_core_feasibility_cnf(
     inst: Instance,
@@ -270,36 +293,24 @@ def build_core_feasibility_cnf(
     vm: Optional[SALB3PMVariableManager] = None,
 ) -> Tuple[CNF, SALB3PMVariableManager]:
     """
-    Đầu việc 2: Xây dựng Lõi SAT khả thi (Nhóm công thức C — Trang 3 & 4 Kế hoạch).
-    Bao gồm các mệnh đề cứng (Hard Clauses) giữ cho lịch hợp lệ:
-      (C1) Mỗi tác vụ đúng 1 trạm (Exactly-One trên X_{i,s}) và đúng 1 thời điểm bắt đầu hợp lệ (Exactly-One trên B_{i,u}).
-      (C2) Liên kết hai chiều giữa bắt đầu và hoạt động:
-           A_{i,tau} <-> OR_{u in T_i : u <= tau < u + t_i} B_{i,u}
-      (C3) Không chồng lấn trên cùng trạm:
-           ~X_{i,s} v ~X_{j,s} v ~A_{i,tau} v ~A_{j,tau}   (với mọi i < j, mọi s, mọi tau)
-      (C4) Tiền thứ tự giữa các trạm:
-           Với mọi (i, j) in P (tức i < j), cấm s_i > s_j:
-           ~X_{i,s_i} v ~X_{j,s_j}   (với mọi s_i > s_j)
-      (C5) Tiền thứ tự trong cùng một trạm:
-           Với mọi (i, j) in P, nếu cùng trạm s, cấm các cặp bắt đầu (u, v) có v < u + t_i:
-           ~X_{i,s} v ~X_{j,s} v ~B_{i,u} v ~B_{j,v}
+    Core feasibility CNF (hard clauses that characterise valid schedules):
+      (C1) Exactly-One over X_{i,s} (stations) and over B_{i,u}, u in T_i (start times).
+      (C2) Bidirectional link: A_{i,tau} <-> OR_{u in T_i : u <= tau < u + t_i} B_{i,u}.
+      (C3) No overlap on a station: ~X_{i,s} v ~X_{j,s} v ~A_{i,tau} v ~A_{j,tau}.
+      (C4) Precedence across stations: for (i, j) in P forbid s_i > s_j.
+      (C5) Precedence on the same station: for (i, j) in P forbid start pairs
+           (u, v) with v < u + t_i: ~X_{i,s} v ~X_{j,s} v ~B_{i,u} v ~B_{j,v}.
     """
-    if amo_encoding.lower() not in AMO_ENCODINGS:
-        raise ValueError(
-            f"Unsupported amo_encoding='{amo_encoding}'. Choose from {list(AMO_ENCODINGS.keys())}."
-        )
-    enc_type = AMO_ENCODINGS[amo_encoding.lower()]
+    enc_type = AMO_ENCODINGS[_normalize_amo(amo_encoding)]
 
     if vm is None:
         vm = SALB3PMVariableManager(inst)
     cnf = CNF()
 
-    # Kiểm tra điều kiện cơ bản: nếu m <= 0 hoặc c <= 0 khi n > 0 -> vô nghiệm ngay
     if inst.n > 0 and (inst.m <= 0 or inst.c <= 0):
-        cnf.append([])  # Mệnh đề rỗng (UNSAT)
+        cnf.append([])
         return cnf, vm
 
-    # Khởi tạo trước các biến quyết định chính theo thứ tự để dễ theo dõi ID
     for i in range(1, inst.n + 1):
         for s in range(1, inst.m + 1):
             vm.x(i, s)
@@ -309,73 +320,44 @@ def build_core_feasibility_cnf(
     for i in range(1, inst.n + 1):
         for tau in range(inst.c):
             vm.a(i, tau)
-    vm.num_primary_vars = vm.vpool.top  # |X| + |B| + |A| (trước khi CardEnc sinh biến phụ)
+    vm.num_primary_vars = vm.vpool.top
 
-    # Thống kê số mệnh đề theo từng nhóm (phục vụ bảng kích thước mã hóa trong báo cáo)
     stats: Dict[str, int] = {}
     vm.component_clauses = stats
 
-    # --------------------------------------------------------------------------
-    # (C1) Mỗi tác vụ đúng 1 trạm và đúng 1 thời điểm bắt đầu trong T_i
-    # --------------------------------------------------------------------------
+    # (C1) Exactly one station and exactly one start time in T_i.
     for i in range(1, inst.n + 1):
-        t_i = inst.durations[i]
-        # Nếu thời lượng tác vụ vượt quá chu kỳ c hoặc <= 0 -> không có cửa sổ bắt đầu hợp lệ
         valid_starts = inst.feasible_start_times(i)
-        if not valid_starts or t_i > inst.c or t_i <= 0:
-            cnf.append([])  # Vô nghiệm
+        if not valid_starts:
+            cnf.append([])
             return cnf, vm
 
-        # Đúng một trạm: sum_{s=1..m} X_{i,s} = 1
         station_lits = [vm.x(i, s) for s in range(1, inst.m + 1)]
-        eq_station = CardEnc.equals(
-            lits=station_lits,
-            bound=1,
-            vpool=vm.vpool,
-            encoding=enc_type,
-        )
-        cnf.extend(eq_station.clauses)
+        cnf.extend(CardEnc.equals(lits=station_lits, bound=1, vpool=vm.vpool, encoding=enc_type).clauses)
 
-        # Đúng một thời điểm bắt đầu trong T_i = {0, ..., c - t_i}: sum_{u in T_i} B_{i,u} = 1
         start_lits = [vm.b(i, u) for u in valid_starts]
-        eq_start = CardEnc.equals(
-            lits=start_lits,
-            bound=1,
-            vpool=vm.vpool,
-            encoding=enc_type,
-        )
-        cnf.extend(eq_start.clauses)
+        cnf.extend(CardEnc.equals(lits=start_lits, bound=1, vpool=vm.vpool, encoding=enc_type).clauses)
 
     stats["assign"] = len(cnf.clauses)
     vm.num_aux_card_vars = vm.vpool.top - vm.num_primary_vars
 
-    # --------------------------------------------------------------------------
-    # (C2) Liên kết hai chiều giữa bắt đầu và hoạt động:
-    #      A_{i,tau} <-> OR_{u in T_i : u <= tau < u + t_i} B_{i,u}
-    # --------------------------------------------------------------------------
+    # (C2) A_{i,tau} <-> OR of the covering start variables.
+    # For t_i <= c and tau in 0..c-1 the covering set
+    # {max(0, tau - t_i + 1), ..., min(tau, c - t_i)} is never empty.
     for i in range(1, inst.n + 1):
         t_i = inst.durations[i]
         valid_starts = inst.feasible_start_times(i)
         for tau in range(inst.c):
             covering_starts = [u for u in valid_starts if u <= tau < u + t_i]
             a_lit = vm.a(i, tau)
-            if not covering_starts:
-                # Nếu không có thời điểm bắt đầu nào phủ tau thì A_{i,tau} = 0
-                cnf.append([-a_lit])
-            else:
-                # Chiều thuận (B_{i,u} -> A_{i,tau}): (~B_{i,u} v A_{i,tau})
-                for u in covering_starts:
-                    cnf.append([-vm.b(i, u), a_lit])
-                # Chiều ngược (A_{i,tau} -> OR_{u} B_{i,u}): (~A_{i,tau} v B_{i,u_1} v ...)
-                cnf.append([-a_lit] + [vm.b(i, u) for u in covering_starts])
+            for u in covering_starts:
+                cnf.append([-vm.b(i, u), a_lit])
+            cnf.append([-a_lit] + [vm.b(i, u) for u in covering_starts])
 
     stats["link"] = len(cnf.clauses) - stats["assign"]
-    _mark = len(cnf.clauses)
+    mark = len(cnf.clauses)
 
-    # --------------------------------------------------------------------------
-    # (C3) Không chồng lấn trên cùng trạm:
-    #      ~X_{i,s} v ~X_{j,s} v ~A_{i,tau} v ~A_{j,tau}   (với mọi i < j, s, tau)
-    # --------------------------------------------------------------------------
+    # (C3) No overlap between two tasks on the same station.
     for i in range(1, inst.n + 1):
         for j in range(i + 1, inst.n + 1):
             for s in range(1, inst.m + 1):
@@ -384,30 +366,24 @@ def build_core_feasibility_cnf(
                 for tau in range(inst.c):
                     cnf.append([neg_xi_s, neg_xj_s, -vm.a(i, tau), -vm.a(j, tau)])
 
-    stats["overlap"] = len(cnf.clauses) - _mark
-    _mark = len(cnf.clauses)
+    stats["overlap"] = len(cnf.clauses) - mark
+    mark = len(cnf.clauses)
 
-    # --------------------------------------------------------------------------
-    # (C4) Tiền thứ tự giữa các trạm: cấm mọi tổ hợp s_i > s_j
-    # --------------------------------------------------------------------------
+    # (C4) Precedence across stations.
     for i, j in inst.precedences:
         if i == j:
-            # Chu trình tự thân -> vô nghiệm
             cnf.append([])
             return cnf, vm
         for s_i in range(1, inst.m + 1):
             for s_j in range(1, s_i):
                 cnf.append([-vm.x(i, s_i), -vm.x(j, s_j)])
 
-    stats["prec_station"] = len(cnf.clauses) - _mark
-    _mark = len(cnf.clauses)
+    stats["prec_station"] = len(cnf.clauses) - mark
+    mark = len(cnf.clauses)
 
-    # --------------------------------------------------------------------------
-    # (C5) Tiền thứ tự trong cùng trạm: nếu cùng ở trạm s, cấm v < u + t_i.
-    # Ghi chú: Py et al. (2024, ràng buộc 9) và Zheng et al. (2024, ràng buộc 4) chỉ cấm
-    # t1 > t2 (i không được bắt đầu sau j); kết hợp với không chồng lấn (C3) thì tương
-    # đương. Dạng v < u + t_i ở đây mã hóa trực tiếp "j chỉ bắt đầu khi i đã kết thúc".
-    # --------------------------------------------------------------------------
+    # (C5) Precedence on the same station: j may start only after i has finished.
+    # Py et al. (constraint 9) and Zheng et al. (constraint 4) forbid only u > v and
+    # rely on (C3) for the rest; v < u + t_i encodes the condition directly.
     for i, j in inst.precedences:
         t_i = inst.durations[i]
         starts_i = inst.feasible_start_times(i)
@@ -421,13 +397,9 @@ def build_core_feasibility_cnf(
                     if v < u + t_i:
                         cnf.append([neg_xi_s, neg_xj_s, neg_bi_u, -vm.b(j, v)])
 
-    stats["prec_time"] = len(cnf.clauses) - _mark
+    stats["prec_time"] = len(cnf.clauses) - mark
     return cnf, vm
 
-
-# ==============================================================================
-# 3. BỘ GIẢI MÃ NGHIỆM (DECODER) & KIỂM CHỨNG NỘI BỘ (VALIDATOR)
-# ==============================================================================
 
 def decode_solution(
     inst: Instance,
@@ -435,10 +407,9 @@ def decode_solution(
     vm: SALB3PMVariableManager,
 ) -> Solution:
     """
-    Đầu việc 3: Giải mã vector nghiệm Boolean (model) từ SAT/MaxSAT solver thành Solution.
-    - Trích xuất s_i duy nhất có X_{i,s} > 0 cho mỗi tác vụ i in 1..n.
-    - Trích xuất b_i duy nhất có B_{i,u} > 0 cho mỗi tác vụ i in 1..n.
-    - Tính lại profile công suất W_tau = sum_{i: b_i <= tau < b_i + t_i} w_i và P_peak = max_tau W_tau.
+    Decode a Boolean model into a Solution: the unique true X_{i,s} and B_{i,u} of each
+    task give s_i and b_i; the power profile is recomputed from (s, b), independently
+    of the A variables.
     """
     true_lits = {lit for lit in model if lit > 0}
 
@@ -446,57 +417,53 @@ def decode_solution(
     start_map: Dict[int, int] = {}
 
     for i in range(1, inst.n + 1):
-        assigned_stations = [
-            s for s in range(1, inst.m + 1) if vm.x(i, s) in true_lits
-        ]
+        assigned_stations = [s for s in range(1, inst.m + 1) if vm.x(i, s) in true_lits]
         if len(assigned_stations) != 1:
             raise ValueError(
                 f"Decoder error: Task {i} assigned to {len(assigned_stations)} stations: {assigned_stations}"
             )
         station_map[i] = assigned_stations[0]
 
-        valid_starts = inst.feasible_start_times(i)
-        assigned_starts = [u for u in valid_starts if vm.b(i, u) in true_lits]
+        assigned_starts = [u for u in inst.feasible_start_times(i) if vm.b(i, u) in true_lits]
         if len(assigned_starts) != 1:
             raise ValueError(
                 f"Decoder error: Task {i} has {len(assigned_starts)} start times: {assigned_starts}"
             )
         start_map[i] = assigned_starts[0]
 
-    # Tính lại công suất theo thời gian từ lịch đã giải mã (không phụ thuộc vào biến A_{i,tau})
-    power_profile: List[int] = [0] * inst.c
-    for tau in range(inst.c):
-        w_tau = 0
-        for i in range(1, inst.n + 1):
-            b_i = start_map[i]
-            t_i = inst.durations[i]
-            if b_i <= tau < b_i + t_i:
-                w_tau += inst.weights[i]
-        power_profile[tau] = w_tau
-
-    peak_power = max(power_profile) if power_profile else 0
-
+    power_profile = compute_power_profile(inst, start_map)
     return Solution(
         station=station_map,
         start_time=start_map,
         power_profile=power_profile,
-        peak_power=peak_power,
+        peak_power=max(power_profile) if power_profile else 0,
     )
+
+
+def compute_power_profile(inst: Instance, start_time: Dict[int, int]) -> List[int]:
+    """W_tau = sum of w_i over tasks i with b_i <= tau < b_i + t_i, for tau = 0..c-1."""
+    return [
+        sum(
+            inst.weights[i]
+            for i in range(1, inst.n + 1)
+            if start_time[i] <= tau < start_time[i] + inst.durations[i]
+        )
+        for tau in range(inst.c)
+    ]
 
 
 def validate_solution(inst: Instance, sol: Solution) -> Tuple[bool, List[str]]:
     """
-    Hàm kiểm chứng độc lập (tương thích hoàn toàn với quy tắc Validator của TV3 ở Mục 5):
-    Kiểm tra bắt buộc:
-    1. Đủ n tác vụ, trạm thuộc {1..m}, thời điểm bắt đầu thuộc {0..c - t_i} (tác vụ kết thúc quá chu kỳ bị loại).
-    2. Hai tác vụ cùng trạm chồng lấn phải bị loại.
-    3. Tiền thứ tự giữa trạm (s_i > s_j) hoặc cùng trạm bị đảo (b_i + t_i > b_j) phải bị loại.
-    4. Hai tác vụ khác trạm cùng bắt đầu ở 0 vẫn hợp lệ (nếu không vi phạm trạm).
-    5. Tính lại profile công suất và xác nhận peak_power khớp chính xác.
+    Independent schedule check:
+    1. every task has an integer station in 1..m and an integer start time with
+       0 <= b_i and b_i + t_i <= c;
+    2. no two tasks on the same station overlap;
+    3. precedences hold (s_i < s_j, or s_i == s_j and b_i + t_i <= b_j);
+    4. the reported power profile and peak match the recomputed ones.
+    Tasks on different stations may run at the same time.
     """
     errors: List[str] = []
 
-    # 1. Kiểm tra miền giá trị của trạm và cửa sổ bắt đầu
     for i in range(1, inst.n + 1):
         if i not in sol.station:
             errors.append(f"Missing station assignment for task {i}.")
@@ -509,6 +476,12 @@ def validate_solution(inst: Instance, sol: Solution) -> Tuple[bool, List[str]]:
         b_i = sol.start_time[i]
         t_i = inst.durations[i]
 
+        if not _is_int(s_i):
+            errors.append(f"Task {i}: station must be an int, got {type(s_i).__name__}.")
+            continue
+        if not _is_int(b_i):
+            errors.append(f"Task {i}: start time must be an int, got {type(b_i).__name__}.")
+            continue
         if not (1 <= s_i <= inst.m):
             errors.append(f"Task {i}: invalid station {s_i} (must be in 1..{inst.m}).")
         if b_i < 0:
@@ -521,7 +494,6 @@ def validate_solution(inst: Instance, sol: Solution) -> Tuple[bool, List[str]]:
     if errors:
         return False, errors
 
-    # 2. Kiểm tra không chồng lấn trên cùng trạm
     for i in range(1, inst.n + 1):
         for j in range(i + 1, inst.n + 1):
             if sol.station[i] == sol.station[j]:
@@ -532,33 +504,27 @@ def validate_solution(inst: Instance, sol: Solution) -> Tuple[bool, List[str]]:
                         f"Overlap on station {sol.station[i]} between task {i} [{bi}, {bi+ti}) and task {j} [{bj}, {bj+tj})."
                     )
 
-    # 3. Kiểm tra tiền thứ tự i < j
     for i, j in inst.precedences:
         si, sj = sol.station[i], sol.station[j]
         bi, ti = sol.start_time[i], inst.durations[i]
         bj = sol.start_time[j]
         if si > sj:
-            errors.append(
-                f"Precedence ({i} < {j}) violated across stations: s_{i}={si} > s_{j}={sj}."
-            )
+            errors.append(f"Precedence ({i} < {j}) violated across stations: s_{i}={si} > s_{j}={sj}.")
         elif si == sj and bi + ti > bj:
             errors.append(
                 f"Precedence ({i} < {j}) violated on same station {si}: b_{i}+t_{i}={bi+ti} > b_{j}={bj}."
             )
 
-    # 4. Tính lại đỉnh công suất
-    recomputed_profile = [0] * inst.c
-    for tau in range(inst.c):
-        recomputed_profile[tau] = sum(
-            inst.weights[i]
-            for i in range(1, inst.n + 1)
-            if sol.start_time[i] <= tau < sol.start_time[i] + inst.durations[i]
-        )
+    recomputed_profile = compute_power_profile(inst, sol.start_time)
     recomputed_peak = max(recomputed_profile) if recomputed_profile else 0
 
-    if sol.peak_power != recomputed_peak:
+    if list(sol.power_profile) != recomputed_profile:
         errors.append(
-            f"Peak power mismatch: solution reports {sol.peak_power}, recomputed is {recomputed_peak}."
+            f"Power profile mismatch: solution reports {list(sol.power_profile)}, recomputed is {recomputed_profile}."
+        )
+    if not _is_int(sol.peak_power) or sol.peak_power != recomputed_peak:
+        errors.append(
+            f"Peak power mismatch: solution reports {sol.peak_power!r}, recomputed is {recomputed_peak}."
         )
 
     return len(errors) == 0, errors
@@ -570,85 +536,56 @@ def solve_feasibility_sat(
     solver_name: str = DEFAULT_SAT_SOLVER,
     timeout_sec: Optional[float] = None,
 ) -> Result:
-    """
-    Giải bài toán kiểm tra khả thi (Core SAT) trên một instance để tìm 1 lịch hợp lệ bất kỳ.
-    Dùng cho nghiệm thu Tuần 1 (Ngày 5-7). Tương đương SALBP-F có thêm lịch chi tiết.
-    """
+    """Find any valid schedule with the core feasibility SAT model."""
     t0 = time.perf_counter()
+    deadline = None if timeout_sec is None else t0 + timeout_sec
+    amo_key = _normalize_amo(amo_encoding)
     lb, ub = compute_bounds(inst)
-    cnf, vm = build_core_feasibility_cnf(inst, amo_encoding=amo_encoding)
+    cnf, vm = build_core_feasibility_cnf(inst, amo_encoding=amo_key)
     t_build = time.perf_counter() - t0
 
-    config_name = f"sat_feasibility_{amo_encoding.lower()}"
+    config_name = f"sat_feasibility_{AMO_SHORT_NAMES[amo_key]}"
+
+    def make_result(status, stop_reason, sol=None, t_solve=0.0):
+        return Result(
+            status=status,
+            stop_reason=stop_reason,
+            objective=sol.peak_power if sol is not None else None,
+            lower_bound=lb,
+            upper_bound=ub,
+            solution=sol,
+            build_time_sec=t_build,
+            solve_time_sec=t_solve,
+            total_time_sec=time.perf_counter() - t0,
+            config_name=config_name,
+            num_vars=cnf.nv,
+            num_clauses=len(cnf.clauses),
+            iterations=1,
+        )
+
+    if any(len(c) == 0 for c in cnf.clauses):
+        return make_result(STATUS_INFEASIBLE, "unsat_at_build")
+
+    rem = _remaining(deadline)
+    if rem is not None and rem <= 0:
+        return make_result(STATUS_UNKNOWN, "timeout")
+
     t_solve_start = time.perf_counter()
     with Solver(name=solver_name, bootstrap_with=cnf.clauses) as solver:
-        remaining = None if timeout_sec is None else timeout_sec - t_build
-        timer = _arm_timer(solver, remaining)
-        is_sat = solver.solve_limited(expect_interrupt=True)
-        if timer is not None:
-            timer.cancel()
+        is_sat = _solve_with_deadline(solver, deadline)
         model = solver.get_model() if is_sat else None
     t_solve = time.perf_counter() - t_solve_start
-    t_total = time.perf_counter() - t0
 
-    if is_sat is None:  # bị ngắt do hết thời gian -> KHÔNG được coi là UNSAT
-        return Result(
-            status=STATUS_UNKNOWN,
-            stop_reason="timeout",
-            objective=None,
-            lower_bound=lb,
-            upper_bound=ub,
-            solution=None,
-            build_time_sec=t_build,
-            solve_time_sec=t_solve,
-            total_time_sec=t_total,
-            config_name=config_name,
-            num_vars=cnf.nv,
-            num_clauses=len(cnf.clauses),
-            iterations=1,
-        )
-
+    if is_sat is None:
+        return make_result(STATUS_UNKNOWN, "timeout", t_solve=t_solve)
     if not is_sat or model is None:
-        return Result(
-            status=STATUS_INFEASIBLE,
-            stop_reason="unsat",
-            objective=None,
-            lower_bound=lb,
-            upper_bound=ub,
-            solution=None,
-            build_time_sec=t_build,
-            solve_time_sec=t_solve,
-            total_time_sec=t_total,
-            config_name=config_name,
-            num_vars=cnf.nv,
-            num_clauses=len(cnf.clauses),
-            iterations=1,
-        )
+        return make_result(STATUS_INFEASIBLE, "unsat", t_solve=t_solve)
 
     sol = decode_solution(inst, model, vm)
-    status = STATUS_OPTIMAL if sol.peak_power == lb else STATUS_FEASIBLE
-    stop_reason = "reached_lower_bound" if status == STATUS_OPTIMAL else "feasible_found"
+    if sol.peak_power <= lb:
+        return make_result(STATUS_OPTIMAL, "reached_lower_bound", sol, t_solve)
+    return make_result(STATUS_FEASIBLE, "feasible_found", sol, t_solve)
 
-    return Result(
-        status=status,
-        stop_reason=stop_reason,
-        objective=sol.peak_power,
-        lower_bound=lb,
-        upper_bound=ub,
-        solution=sol,
-        build_time_sec=t_build,
-        solve_time_sec=t_solve,
-        total_time_sec=t_total,
-        config_name=config_name,
-        num_vars=cnf.nv,
-        num_clauses=len(cnf.clauses),
-        iterations=1,
-    )
-
-
-# ==============================================================================
-# 4. PHƯƠNG PHÁP 1: MÔ HÌNH MAXSAT UNARY (DÙNG PBEnc.leq & RC2)
-# ==============================================================================
 
 def build_maxsat_unary_wcnf(
     inst: Instance,
@@ -656,63 +593,41 @@ def build_maxsat_unary_wcnf(
     pb_encoding: int = DEFAULT_PB_ENCODING,
 ) -> Tuple[WCNF, SALB3PMVariableManager, int, int]:
     """
-    Đầu việc 4: Xây dựng công thức WCNF cho mô hình MaxSAT Unary (Nhóm công thức E — Trang 5 Kế hoạch
-    & Mục III-A "Inaugural Model" trong bài báo của Zheng et al. 2024).
-
-    Chi tiết công thức:
-    - Hard clauses (2)-(8): Toàn bộ mệnh đề của Lõi SAT khả thi (với Sequential Counter hoặc Pairwise).
-    - Biến Unary U_j với j in {1, ..., UB}: U_j = 1 nếu đỉnh công suất cho phép >= j.
-    - Hard clause (9) — Ép cận dưới LB:
-          (U_j)   với mọi j in {1, ..., LB}
-    - Hard clause (10) — Thứ tự chuỗi Unary (U_j -> U_{j-1}):
-          (~U_j v U_{j-1})   với mọi j in {2, ..., UB}
-    - Hard clause (11) — Giới hạn công suất tại mọi thời điểm tau in {0, ..., c - 1}:
-          sum_{i=1}^n w_i * A_{i,tau} <= sum_{j=1}^{UB} U_j
-      Đưa về vế phải hằng số cho PBEnc.leq bằng phép thế U_j = 1 - ~U_j:
-          sum_{i=1}^n w_i * A_{i,tau} + sum_{j=1}^{UB} 1 * (~U_j) <= UB
-    - Soft clause (1):
-          (~U_j) với trọng số weight = 1 cho mọi j in {1, ..., UB}.
-      Khi U_j = 1, mệnh đề mềm (~U_j) bị vi phạm và trả chi phí 1.
-      Do đó: Tổng chi phí (cost) của RC2 = sum_{j=1}^{UB} U_j = H = P_peak.
+    Unary Partial MaxSAT model (Zheng et al. 2024, Sec. III-A):
+    - hard: core feasibility clauses;
+    - hard: U_j for j in 1..LB (lower bound);
+    - hard: ~U_j v U_{j-1} for j in 2..UB (unary order);
+    - hard, for every tau: sum_i w_i A_{i,tau} <= sum_j U_j, rewritten with
+      U_j = 1 - ~U_j as sum_i w_i A_{i,tau} + sum_j ~U_j <= UB and encoded with PBEnc.leq;
+    - soft: (~U_j) with weight 1 for j in 1..UB, so the RC2 cost equals sum_j U_j.
     """
     lb, ub = compute_bounds(inst)
     core_cnf, vm = build_core_feasibility_cnf(inst, amo_encoding=amo_encoding)
 
     wcnf = WCNF()
-
-    # Đưa toàn bộ mệnh đề cứng của lõi khả thi vào WCNF
     for clause in core_cnf.clauses:
         wcnf.append(clause)
 
-    # Nếu lõi khả thi đã chứa mệnh đề rỗng (vô nghiệm), trả về ngay
     if any(len(c) == 0 for c in core_cnf.clauses):
         return wcnf, vm, lb, ub
 
-    # Khởi tạo biến Unary U_1 .. U_{UB}
     u_lits = [vm.u(j) for j in range(1, ub + 1)]
 
-    # (9) Hard clauses ép cận dưới LB: U_j = 1 với mọi j in {1, ..., LB}
     for j in range(1, min(lb, ub) + 1):
         wcnf.append([vm.u(j)])
 
-    # (10) Hard clauses thứ tự chuỗi Unary: U_j -> U_{j-1} <=> (~U_j v U_{j-1}) với j in {2, ..., UB}
     for j in range(2, ub + 1):
         wcnf.append([-vm.u(j), vm.u(j - 1)])
 
-    # (11) Hard clauses giới hạn công suất tại từng thời điểm tau bằng PBEnc.leq:
-    #      sum_{i=1}^n w_i A_{i,tau} + sum_{j=1}^{UB} (~U_j) <= UB
     neg_u_lits = [-lit for lit in u_lits]
     neg_u_weights = [1] * ub
     task_weights = [inst.weights[i] for i in range(1, inst.n + 1)]
 
     for tau in range(inst.c):
         a_tau_lits = [vm.a(i, tau) for i in range(1, inst.n + 1)]
-        pb_lits = a_tau_lits + neg_u_lits
-        pb_weights = task_weights + neg_u_weights
-
         pb_cnf = PBEnc.leq(
-            lits=pb_lits,
-            weights=pb_weights,
+            lits=a_tau_lits + neg_u_lits,
+            weights=task_weights + neg_u_weights,
             bound=ub,
             vpool=vm.vpool,
             encoding=pb_encoding,
@@ -720,7 +635,6 @@ def build_maxsat_unary_wcnf(
         for clause in pb_cnf.clauses:
             wcnf.append(clause)
 
-    # (1) Soft clauses: (~U_j) với weight = 1 cho mọi j in {1, ..., UB}
     for j in range(1, ub + 1):
         wcnf.append([-vm.u(j)], weight=1)
 
@@ -735,112 +649,69 @@ def solve_maxsat_unary(
     timeout_sec: Optional[float] = None,
 ) -> Result:
     """
-    Giải bài toán SALB3PM bằng mô hình MaxSAT Unary kết hợp bộ giải RC2 của PySAT.
-    Hỗ trợ cả 2 cấu hình AMO:
-      - amo_encoding="seqcounter" -> cấu hình "maxsat_unary_seq"
-      - amo_encoding="pairwise"   -> cấu hình "maxsat_unary_pw"
-    Timeout: dùng RC2.interrupt() + compute(expect_interrupt=True). RC2 là thuật toán
-    core-guided (tìm từ cận dưới lên), nên khi bị ngắt sẽ không có nghiệm khả thi trung gian
-    -> trả về UNKNOWN (không bao giờ kết luận INFEASIBLE từ timeout).
+    Solve SALB3PM with the Unary MaxSAT model and RC2.
+    The time limit uses RC2.interrupt() + compute(expect_interrupt=True). RC2 is
+    core-guided, so an interrupted run has no intermediate schedule and returns
+    UNKNOWN (a timeout is never reported as INFEASIBLE).
     """
     t0 = time.perf_counter()
-    wcnf, vm, lb, ub = build_maxsat_unary_wcnf(
-        inst=inst,
-        amo_encoding=amo_encoding,
-        pb_encoding=pb_encoding,
-    )
+    deadline = None if timeout_sec is None else t0 + timeout_sec
+    amo_key = _normalize_amo(amo_encoding)
+    if timeout_sec is not None and solver_name.lower().startswith(_NO_INTERRUPT_SOLVERS):
+        raise ValueError(
+            f"RC2 oracle '{solver_name}' does not support interrupt(); "
+            "choose another oracle (e.g. 'g3') when timeout_sec is set."
+        )
+
+    wcnf, vm, lb, ub = build_maxsat_unary_wcnf(inst=inst, amo_encoding=amo_key, pb_encoding=pb_encoding)
     t_build = time.perf_counter() - t0
 
-    short_amo = "seq" if amo_encoding.lower().startswith("seq") else "pw"
-    config_name = f"maxsat_unary_{short_amo}"
+    config_name = f"maxsat_unary_{AMO_SHORT_NAMES[amo_key]}"
     total_clauses = len(wcnf.hard) + len(wcnf.soft)
 
-    # Nếu phát hiện mệnh đề rỗng ngay lúc build
-    if any(len(c) == 0 for c in wcnf.hard):
+    def make_result(status, stop_reason, sol=None, t_solve=0.0, metadata=None):
         return Result(
-            status=STATUS_INFEASIBLE,
-            stop_reason="unsat_at_build",
-            objective=None,
+            status=status,
+            stop_reason=stop_reason,
+            objective=sol.peak_power if sol is not None else None,
             lower_bound=lb,
             upper_bound=ub,
-            solution=None,
+            solution=sol,
             build_time_sec=t_build,
-            solve_time_sec=0.0,
+            solve_time_sec=t_solve,
             total_time_sec=time.perf_counter() - t0,
             config_name=config_name,
             num_vars=wcnf.nv,
             num_clauses=total_clauses,
             iterations=1,
+            metadata=metadata or {},
         )
 
-    if timeout_sec is not None and (time.perf_counter() - t0) >= timeout_sec:
-        return Result(
-            status=STATUS_UNKNOWN,
-            stop_reason="timeout",
-            objective=None,
-            lower_bound=lb,
-            upper_bound=ub,
-            solution=None,
-            build_time_sec=t_build,
-            solve_time_sec=0.0,
-            total_time_sec=time.perf_counter() - t0,
-            config_name=config_name,
-            num_vars=wcnf.nv,
-            num_clauses=total_clauses,
-            iterations=1,
-        )
+    if any(len(c) == 0 for c in wcnf.hard):
+        return make_result(STATUS_INFEASIBLE, "unsat_at_build")
+
+    rem = _remaining(deadline)
+    if rem is not None and rem <= 0:
+        return make_result(STATUS_UNKNOWN, "timeout")
 
     t_solve_start = time.perf_counter()
     with RC2(wcnf, solver=solver_name) as rc2:
-        remaining = None if timeout_sec is None else timeout_sec - (time.perf_counter() - t0)
-        timer = _arm_timer(rc2, remaining)
+        timer = _arm_rc2_timer(rc2, _remaining(deadline))
         model = rc2.compute(expect_interrupt=True)
         if timer is not None:
             timer.cancel()
-        interrupted = bool(getattr(rc2, "interrupted", False)) or (
-            timer is not None and timer.fired.is_set()
-        )
+        interrupted = bool(getattr(rc2, "interrupted", False))
         rc2_cost = rc2.cost if model is not None else None
     t_solve = time.perf_counter() - t_solve_start
-    t_total = time.perf_counter() - t0
 
-    if model is None and interrupted:
-        return Result(
-            status=STATUS_UNKNOWN,
-            stop_reason="timeout",
-            objective=None,
-            lower_bound=lb,
-            upper_bound=ub,
-            solution=None,
-            build_time_sec=t_build,
-            solve_time_sec=t_solve,
-            total_time_sec=t_total,
-            config_name=config_name,
-            num_vars=wcnf.nv,
-            num_clauses=total_clauses,
-            iterations=1,
-        )
-
+    if model is None and (interrupted or (deadline is not None and time.perf_counter() >= deadline)):
+        return make_result(STATUS_UNKNOWN, "timeout", t_solve=t_solve)
     if model is None or rc2_cost is None:
-        return Result(
-            status=STATUS_INFEASIBLE,
-            stop_reason="rc2_unsat",
-            objective=None,
-            lower_bound=lb,
-            upper_bound=ub,
-            solution=None,
-            build_time_sec=t_build,
-            solve_time_sec=t_solve,
-            total_time_sec=t_total,
-            config_name=config_name,
-            num_vars=wcnf.nv,
-            num_clauses=total_clauses,
-            iterations=1,
-        )
+        return make_result(STATUS_INFEASIBLE, "rc2_unsat", t_solve=t_solve)
 
     sol = decode_solution(inst, model, vm)
 
-    # Kiểm tra bắt buộc (Mục 5 Kế hoạch): Cost MaxSAT tối ưu phải bằng đỉnh lịch được tính lại
+    # The optimal MaxSAT cost must equal the recomputed peak of the decoded schedule.
     true_set = {lit for lit in model if lit > 0}
     unary_sum = sum(1 for j in range(1, ub + 1) if vm.u(j) in true_set)
     if rc2_cost != sol.peak_power or unary_sum != sol.peak_power:
@@ -849,20 +720,11 @@ def solve_maxsat_unary(
             f"sum(U_j)={unary_sum}, recomputed peak={sol.peak_power}"
         )
 
-    return Result(
-        status=STATUS_OPTIMAL,
-        stop_reason="rc2_optimal",
-        objective=sol.peak_power,
-        lower_bound=lb,
-        upper_bound=ub,
-        solution=sol,
-        build_time_sec=t_build,
-        solve_time_sec=t_solve,
-        total_time_sec=t_total,
-        config_name=config_name,
-        num_vars=wcnf.nv,
-        num_clauses=total_clauses,
-        iterations=1,
+    return make_result(
+        STATUS_OPTIMAL,
+        "rc2_optimal",
+        sol,
+        t_solve,
         metadata={
             "rc2_cost": rc2_cost,
             "unary_sum": unary_sum,
@@ -874,10 +736,6 @@ def solve_maxsat_unary(
     )
 
 
-# ==============================================================================
-# 5. PHƯƠNG PHÁP 2: SAT LẶP BẰNG PB (ITERATIVE SAT WITH PB CONSTRAINTS)
-# ==============================================================================
-
 def solve_iterative_sat_pb(
     inst: Instance,
     amo_encoding: str = "seqcounter",
@@ -886,24 +744,21 @@ def solve_iterative_sat_pb(
     timeout_sec: Optional[float] = None,
 ) -> Result:
     """
-    Đầu việc 5: Phương pháp SAT lặp bằng PB (Nhóm công thức D — Trang 4 & 5 Kế hoạch).
-    Thuật toán hoạt động chính xác theo 5 bước trong kế hoạch:
-      1. Tìm lịch khả thi đầu tiên có đỉnh công suất thực tế P. (Nếu UNSAT -> INFEASIBLE).
-      2. Nếu P <= LB, dừng ngay và chứng nhận OPTIMAL (do đạt cận dưới hợp lệ).
-      3. Ngược lại, ở mỗi vòng lặp: dựng lại solver với Lõi SAT khả thi + ràng buộc giới hạn công suất
-         tại mọi thời điểm tau in {0, ..., c-1}:
-             sum_{i=1}^n w_i * A_{i,tau} <= P - 1
-         bằng PBEnc.leq.
-      4. Nếu SAT: cập nhật lịch mới tốt hơn (có đỉnh P_new <= P - 1), gán P = P_new và tiếp tục.
-      5. Nếu UNSAT: nghiệm tốt nhất trước đó (đỉnh P) là OPTIMAL.
-      * Lưu ý: Dựng lại solver ở mỗi vòng để tránh phức tạp về quản lý cận.
-        Timeout (nếu vượt timeout_sec) KHÔNG được coi là UNSAT mà trả về FEASIBLE kèm nghiệm tốt nhất.
+    Iterative SAT with PB power bounds:
+      1. Find a first valid schedule with peak P (UNSAT -> INFEASIBLE).
+      2. If P <= LB, stop: OPTIMAL.
+      3. Otherwise rebuild the solver with the core CNF plus, for every tau,
+         sum_i w_i A_{i,tau} <= P - 1 (PBEnc.leq).
+      4. SAT: keep the new schedule (peak <= P - 1) and repeat.
+      5. UNSAT: the previous schedule (peak P) is OPTIMAL.
+    A timeout is never treated as UNSAT: the best schedule so far is returned as
+    FEASIBLE (or UNKNOWN when none was found).
     """
     t0 = time.perf_counter()
+    deadline = None if timeout_sec is None else t0 + timeout_sec
+    amo_key = _normalize_amo(amo_encoding)
     lb, ub = compute_bounds(inst)
-
-    short_amo = "seq" if amo_encoding.lower().startswith("seq") else "pw"
-    config_name = f"sat_iter_pb_{short_amo}"
+    config_name = f"sat_iter_pb_{AMO_SHORT_NAMES[amo_key]}"
 
     total_build_time = 0.0
     total_solve_time = 0.0
@@ -917,37 +772,41 @@ def solve_iterative_sat_pb(
 
     task_weights = [inst.weights[i] for i in range(1, inst.n + 1)]
 
-    # Vòng lặp: vòng đầu (target_bound = None) chỉ kiểm tra khả thi;
-    # các vòng sau siết cận target_bound = best_peak - 1
+    def make_result(status, stop_reason):
+        return Result(
+            status=status,
+            stop_reason=stop_reason,
+            objective=best_peak,
+            lower_bound=lb,
+            upper_bound=ub,
+            solution=best_sol,
+            build_time_sec=total_build_time,
+            solve_time_sec=total_solve_time,
+            total_time_sec=time.perf_counter() - t0,
+            config_name=config_name,
+            num_vars=last_nv,
+            num_clauses=last_nclauses,
+            iterations=iterations,
+            metadata={"history": history},
+        )
+
+    def timeout_result():
+        return make_result(STATUS_FEASIBLE if best_sol is not None else STATUS_UNKNOWN, "timeout")
+
+    # First iteration (target_bound=None) only checks feasibility;
+    # later iterations tighten the bound to best_peak - 1.
     target_bound: Optional[int] = None
 
     while True:
-        # Kiểm tra ngân sách thời gian trước khi bắt đầu vòng mới
-        elapsed = time.perf_counter() - t0
-        if timeout_sec is not None and elapsed >= timeout_sec:
-            status = STATUS_FEASIBLE if best_sol is not None else STATUS_UNKNOWN
-            return Result(
-                status=status,
-                stop_reason="timeout",
-                objective=best_peak,
-                lower_bound=lb,
-                upper_bound=ub,
-                solution=best_sol,
-                build_time_sec=total_build_time,
-                solve_time_sec=total_solve_time,
-                total_time_sec=time.perf_counter() - t0,
-                config_name=config_name,
-                num_vars=last_nv,
-                num_clauses=last_nclauses,
-                iterations=iterations,
-                metadata={"history": history},
-            )
+        rem = _remaining(deadline)
+        if rem is not None and rem <= 0:
+            return timeout_result()
 
-        # Dựng lại mô hình cho vòng hiện tại
         tb0 = time.perf_counter()
-        cnf, vm = build_core_feasibility_cnf(inst, amo_encoding=amo_encoding)
+        cnf, vm = build_core_feasibility_cnf(inst, amo_encoding=amo_key)
+        has_empty = any(len(c) == 0 for c in cnf.clauses)
 
-        if target_bound is not None and not any(len(c) == 0 for c in cnf.clauses):
+        if target_bound is not None and not has_empty:
             for tau in range(inst.c):
                 a_tau_lits = [vm.a(i, tau) for i in range(1, inst.n + 1)]
                 pb_cnf = PBEnc.leq(
@@ -958,114 +817,51 @@ def solve_iterative_sat_pb(
                     encoding=pb_encoding,
                 )
                 cnf.extend(pb_cnf.clauses)
+            has_empty = any(len(c) == 0 for c in cnf.clauses)
 
         tb = time.perf_counter() - tb0
         total_build_time += tb
         last_nv = cnf.nv
         last_nclauses = len(cnf.clauses)
 
-        # Giải công thức SAT của vòng hiện tại
+        # Building the PB constraints may itself exhaust the budget.
+        rem = _remaining(deadline)
+        if rem is not None and rem <= 0:
+            return timeout_result()
+
         iterations += 1
         ts0 = time.perf_counter()
-        if any(len(c) == 0 for c in cnf.clauses):
-            is_sat = False
+        if has_empty:
+            is_sat: Optional[bool] = False
             model = None
         else:
             with Solver(name=solver_name, bootstrap_with=cnf.clauses) as solver:
-                remaining = None if timeout_sec is None else timeout_sec - (time.perf_counter() - t0)
-                timer = _arm_timer(solver, remaining)
-                is_sat = solver.solve_limited(expect_interrupt=True)
-                if timer is not None:
-                    timer.cancel()
+                is_sat = _solve_with_deadline(solver, deadline)
                 model = solver.get_model() if is_sat else None
         ts = time.perf_counter() - ts0
         total_solve_time += ts
 
+        entry: Dict[str, object] = {
+            "iter": iterations,
+            "bound": target_bound,
+            "build_sec": round(tb, 6),
+            "solve_sec": round(ts, 6),
+        }
+
         if is_sat is None:
-            # Lời gọi SAT bị ngắt do hết thời gian: KHÔNG phải UNSAT -> không chứng nhận tối ưu
-            history.append(
-                {
-                    "iter": iterations,
-                    "bound": target_bound,
-                    "result": "INTERRUPTED",
-                    "build_sec": round(tb, 6),
-                    "solve_sec": round(ts, 6),
-                }
-            )
-            return Result(
-                status=STATUS_FEASIBLE if best_sol is not None else STATUS_UNKNOWN,
-                stop_reason="timeout",
-                objective=best_peak,
-                lower_bound=lb,
-                upper_bound=ub,
-                solution=best_sol,
-                build_time_sec=total_build_time,
-                solve_time_sec=total_solve_time,
-                total_time_sec=time.perf_counter() - t0,
-                config_name=config_name,
-                num_vars=last_nv,
-                num_clauses=last_nclauses,
-                iterations=iterations,
-                metadata={"history": history},
-            )
+            entry["result"] = "INTERRUPTED"
+            history.append(entry)
+            return timeout_result()
 
         if not is_sat or model is None:
-            # Nếu ngay vòng 1 (chưa ép cận công suất) đã UNSAT -> bài toán vô nghiệm
             if best_sol is None:
-                history.append(
-                    {
-                        "iter": iterations,
-                        "bound": target_bound,
-                        "result": "UNSAT",
-                        "build_sec": round(tb, 6),
-                        "solve_sec": round(ts, 6),
-                    }
-                )
-                return Result(
-                    status=STATUS_INFEASIBLE,
-                    stop_reason="unsat_initial",
-                    objective=None,
-                    lower_bound=lb,
-                    upper_bound=ub,
-                    solution=None,
-                    build_time_sec=total_build_time,
-                    solve_time_sec=total_solve_time,
-                    total_time_sec=time.perf_counter() - t0,
-                    config_name=config_name,
-                    num_vars=last_nv,
-                    num_clauses=last_nclauses,
-                    iterations=iterations,
-                    metadata={"history": history},
-                )
-            else:
-                # UNSAT ở cận P - 1 -> Nghiệm tốt nhất trước đó (đỉnh P) là tối ưu!
-                history.append(
-                    {
-                        "iter": iterations,
-                        "bound": target_bound,
-                        "result": "UNSAT_PROVED_OPTIMAL",
-                        "build_sec": round(tb, 6),
-                        "solve_sec": round(ts, 6),
-                    }
-                )
-                return Result(
-                    status=STATUS_OPTIMAL,
-                    stop_reason="proved_optimal_unsat",
-                    objective=best_peak,
-                    lower_bound=lb,
-                    upper_bound=ub,
-                    solution=best_sol,
-                    build_time_sec=total_build_time,
-                    solve_time_sec=total_solve_time,
-                    total_time_sec=time.perf_counter() - t0,
-                    config_name=config_name,
-                    num_vars=last_nv,
-                    num_clauses=last_nclauses,
-                    iterations=iterations,
-                    metadata={"history": history},
-                )
+                entry["result"] = "UNSAT"
+                history.append(entry)
+                return make_result(STATUS_INFEASIBLE, "unsat_initial")
+            entry["result"] = "UNSAT_PROVED_OPTIMAL"
+            history.append(entry)
+            return make_result(STATUS_OPTIMAL, "proved_optimal_unsat")
 
-        # Nếu SAT: giải mã lịch mới và cập nhật cận
         sol = decode_solution(inst, model, vm)
         if target_bound is not None and sol.peak_power > target_bound:
             raise AssertionError(
@@ -1074,48 +870,20 @@ def solve_iterative_sat_pb(
 
         best_sol = sol
         best_peak = sol.peak_power
-        history.append(
-            {
-                "iter": iterations,
-                "bound": target_bound,
-                "result": "SAT",
-                "peak": best_peak,
-                "build_sec": round(tb, 6),
-                "solve_sec": round(ts, 6),
-            }
-        )
+        entry["result"] = "SAT"
+        entry["peak"] = best_peak
+        history.append(entry)
 
-        # Bước 5: Nếu nghiệm đạt cận dưới LB, dừng ngay và kết luận tối ưu
         if best_peak <= lb:
-            return Result(
-                status=STATUS_OPTIMAL,
-                stop_reason="reached_lower_bound",
-                objective=best_peak,
-                lower_bound=lb,
-                upper_bound=ub,
-                solution=best_sol,
-                build_time_sec=total_build_time,
-                solve_time_sec=total_solve_time,
-                total_time_sec=time.perf_counter() - t0,
-                config_name=config_name,
-                num_vars=last_nv,
-                num_clauses=last_nclauses,
-                iterations=iterations,
-                metadata={"history": history},
-            )
+            return make_result(STATUS_OPTIMAL, "reached_lower_bound")
 
-        # Siết cận cho vòng tiếp theo: P - 1
         target_bound = best_peak - 1
 
 
-# ==============================================================================
-# 6. BỘ VÉT CẠN NHỎ ĐỐI CHỨNG (EXHAUSTIVE ORACLE CHO INSTANCE NHỎ)
-# ==============================================================================
-
 def solve_exhaustive_oracle(inst: Instance) -> Tuple[Optional[int], Optional[Solution]]:
     """
-    Bộ vét cạn đệ quy độc lập hoàn toàn với SAT/MaxSAT dùng để kiểm chứng tính đúng
-    của các phương pháp SAT/MaxSAT trên tập instance nhỏ (n <= 6).
+    Recursive exhaustive search, independent of SAT/MaxSAT, used to cross-check the
+    models on very small instances (n <= 6).
     """
     best_peak: Optional[int] = None
     best_sol: Optional[Solution] = None
@@ -1128,7 +896,6 @@ def solve_exhaustive_oracle(inst: Instance) -> Tuple[Optional[int], Optional[Sol
         b_curr = start_assign[task_idx]
         t_curr = inst.durations[task_idx]
 
-        # Kiểm tra không chồng lấn với các tác vụ đã gán trước đó
         for prev in range(1, task_idx):
             if station_assign[prev] == s_curr:
                 b_prev = start_assign[prev]
@@ -1136,15 +903,8 @@ def solve_exhaustive_oracle(inst: Instance) -> Tuple[Optional[int], Optional[Sol
                 if not (b_prev + t_prev <= b_curr or b_curr + t_curr <= b_prev):
                     return False
 
-        # Kiểm tra các ràng buộc tiền thứ tự liên quan đến task_idx
         for u, v in inst.precedences:
-            if u == task_idx and v <= task_idx:
-                su, sv = station_assign[u], station_assign[v]
-                if su > sv:
-                    return False
-                if su == sv and start_assign[u] + inst.durations[u] > start_assign[v]:
-                    return False
-            elif v == task_idx and u <= task_idx:
+            if (u == task_idx and v <= task_idx) or (v == task_idx and u <= task_idx):
                 su, sv = station_assign[u], station_assign[v]
                 if su > sv:
                     return False
@@ -1155,13 +915,7 @@ def solve_exhaustive_oracle(inst: Instance) -> Tuple[Optional[int], Optional[Sol
     def backtrack(task_idx: int) -> None:
         nonlocal best_peak, best_sol
         if task_idx > inst.n:
-            profile = [0] * inst.c
-            for tau in range(inst.c):
-                profile[tau] = sum(
-                    inst.weights[i]
-                    for i in range(1, inst.n + 1)
-                    if start_assign[i] <= tau < start_assign[i] + inst.durations[i]
-                )
+            profile = compute_power_profile(inst, start_assign)
             peak = max(profile) if profile else 0
             if best_peak is None or peak < best_peak:
                 best_peak = peak
