@@ -1,0 +1,6 @@
+{
+  "configs": [
+    {"name": "sat_order_no_win", "adapter": "generic", "callable": "salbpm.sat_compact:solve", "params": {"use_windows": false}},
+    {"name": "sat_order_non_inc", "adapter": "generic", "callable": "salbpm.sat_compact:solve", "params": {"incremental": false}}
+  ]
+}

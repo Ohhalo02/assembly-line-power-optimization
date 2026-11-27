@@ -1,0 +1,41 @@
+{
+  "claimed_status": "INFEASIBLE",
+  "status": "INFEASIBLE",
+  "stop_reason": "infeasible",
+  "validation": null,
+  "audit_errors": [],
+  "solver_result": {
+    "status": "INFEASIBLE",
+    "stop_reason": "infeasible",
+    "objective": null,
+    "lower_bound": null,
+    "upper_bound": null,
+    "solution": null,
+    "num_vars": 29,
+    "num_clauses": 63,
+    "build_time_sec": 0.020095300002139993,
+    "solve_time_sec": 0.006929600000148639,
+    "total_time_sec": 0.027024900002288632,
+    "wall_time_sec": 0.029542100004618987,
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 1.562999999994645,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "cplex_mip",
+    "adapter": "generic",
+    "callable": "salbpm.baselines.cplex_mip:solve"
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "10_infeasible_cycle"
+}

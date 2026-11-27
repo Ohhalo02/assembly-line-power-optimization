@@ -1,0 +1,16 @@
+{
+  "instance_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-all-03\\08-maxsat_unary_seq\\instance.json",
+  "config": {
+    "name": "maxsat_unary_seq",
+    "adapter": "tv1",
+    "callable": "salbpm.sat:solve_maxsat_unary",
+    "params": {
+      "amo_encoding": "seqcounter"
+    }
+  },
+  "timeout_sec": 28.0,
+  "seed": 2026,
+  "threads": 1,
+  "output_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-all-03\\08-maxsat_unary_seq\\solver-result.json",
+  "checkpoint_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-all-03\\08-maxsat_unary_seq\\incumbent.json"
+}

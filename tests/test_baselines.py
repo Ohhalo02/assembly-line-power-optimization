@@ -301,6 +301,55 @@ class TestFailureHandling(unittest.TestCase):
                 self.assertEqual(len(res['solution']['station']), 4)
                 self.assertEqual(len(res['solution']['start_time']), 4)
 
+    def test_cplex_mip_solves_above_ce_limit_with_studio(self):
+        import json
+        from pathlib import Path
+        from salbpm.baselines.cplex_mip import _find_cplex_executable
+
+        if _find_cplex_executable() is None:
+            self.skipTest('CPLEX Studio CLI executable not available')
+        pilot_path = Path(__file__).resolve().parents[1] / 'instances' / 'pilot' / 'jackson_c9_m6.json'
+        with open(pilot_path, encoding='utf-8') as f:
+            inst = json.load(f)
+        res = CplexMIPSolver().solve(inst, time_limit=30)
+        self.assertEqual(res['status'], 'OPTIMAL', res)
+        self.assertEqual(res['objective'], 166)
+        self.assertGreater(res['num_constraints'], 950)
+
+    def test_classify_cplex_cli_status_cases(self):
+        from salbpm.baselines.cplex_mip import _classify_cplex_cli_status
+
+        dummy_sol = {'peak_power': 286}
+        feasible_timeout_out = (
+            'New value for mixed integer optimality gap tolerance: 0\n'
+            'MIP - Time limit exceeded, integer feasible:  Objective =  2.8600000000e+02\n'
+        )
+        self.assertEqual(
+            _classify_cplex_cli_status(feasible_timeout_out, dummy_sol, 107, False),
+            ('FEASIBLE', 107),
+        )
+
+        no_sol_timeout_out = (
+            '     133    24    infeasible            243.0000      183.4681    15003\n'
+            'MIP - Time limit exceeded, no integer solution.\n'
+        )
+        self.assertEqual(
+            _classify_cplex_cli_status(no_sol_timeout_out, None, 108, False),
+            ('TIMEOUT', 108),
+        )
+
+        optimal_out = 'MIP - Integer optimal solution:  Objective =  2.4300000000e+02\n'
+        self.assertEqual(
+            _classify_cplex_cli_status(optimal_out, {'peak_power': 243}, 101, False),
+            ('OPTIMAL', 101),
+        )
+
+        infeasible_out = 'MIP - Integer infeasible.\n'
+        self.assertEqual(
+            _classify_cplex_cli_status(infeasible_out, None, 0, False),
+            ('INFEASIBLE', 103),
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

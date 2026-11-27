@@ -1,0 +1,22 @@
+{
+  "status": "INFEASIBLE",
+  "stop_reason": "infeasible",
+  "objective": null,
+  "lower_bound": null,
+  "upper_bound": null,
+  "solution": null,
+  "num_vars": 40,
+  "num_clauses": 80,
+  "build_time_sec": 0.002142700002877973,
+  "solve_time_sec": 0.0032044999970821664,
+  "total_time_sec": 0.005347199999960139,
+  "wall_time_sec": 0.0267636000062339,
+  "dependency_versions": {
+    "python-sat": "1.9.dev15",
+    "pypblib": "0.0.4",
+    "ortools": "9.15.6755",
+    "gurobipy": "13.0.3",
+    "cplex": "22.2.0.1",
+    "docplex": "2.32.264"
+  }
+}

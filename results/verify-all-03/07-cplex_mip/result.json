@@ -1,0 +1,63 @@
+{
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "optimal",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      9,
+      9,
+      6
+    ],
+    "peak_power": 9,
+    "energy": 24
+  },
+  "audit_errors": [],
+  "solver_result": {
+    "status": "OPTIMAL",
+    "stop_reason": "optimal",
+    "objective": 9,
+    "lower_bound": 9,
+    "upper_bound": 9,
+    "solution": {
+      "station": [
+        2,
+        2,
+        1
+      ],
+      "start_time": [
+        0,
+        2,
+        0
+      ],
+      "peak_power": 9
+    },
+    "num_vars": 40,
+    "num_clauses": 86,
+    "build_time_sec": 0.01926149999781046,
+    "solve_time_sec": 0.0028448000084608793,
+    "total_time_sec": 0.02210630000627134,
+    "wall_time_sec": 0.02486039999348577,
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 1.6720000000059372,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "cplex_mip",
+    "adapter": "generic",
+    "callable": "salbpm.baselines.cplex_mip:solve"
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "07_reverse_task_ids"
+}

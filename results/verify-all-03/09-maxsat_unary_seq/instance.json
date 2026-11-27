@@ -1,0 +1,13 @@
+{
+  "name": "09_infeasible_duration",
+  "n": 1,
+  "m": 2,
+  "c": 3,
+  "durations": [
+    4
+  ],
+  "weights": [
+    2
+  ],
+  "precedences": []
+}

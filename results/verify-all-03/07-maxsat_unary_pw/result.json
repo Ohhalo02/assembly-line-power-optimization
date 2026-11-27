@@ -1,0 +1,80 @@
+{
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "rc2_optimal",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      9,
+      9,
+      6
+    ],
+    "peak_power": 9,
+    "energy": 24
+  },
+  "audit_errors": [],
+  "solver_result": {
+    "status": "OPTIMAL",
+    "stop_reason": "rc2_optimal",
+    "objective": 9,
+    "lower_bound": 8,
+    "upper_bound": 9,
+    "solution": {
+      "station": {
+        "1": 2,
+        "2": 2,
+        "3": 1
+      },
+      "start_time": {
+        "1": 0,
+        "2": 2,
+        "3": 0
+      },
+      "power_profile": [
+        9,
+        9,
+        6
+      ],
+      "peak_power": 9
+    },
+    "build_time_sec": 0.0015482000017073005,
+    "solve_time_sec": 0.0020666000054916367,
+    "total_time_sec": 0.003756300007808022,
+    "config_name": "maxsat_unary_pw",
+    "num_vars": 183,
+    "num_clauses": 421,
+    "iterations": 1,
+    "metadata": {
+      "rc2_cost": 9,
+      "unary_sum": 9,
+      "hard_clauses": 412,
+      "soft_clauses": 9,
+      "pb_encoding": 5,
+      "rc2_oracle": "g3"
+    },
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 0.4370000000053551,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "maxsat_unary_pw",
+    "adapter": "tv1",
+    "callable": "salbpm.sat:solve_maxsat_unary",
+    "params": {
+      "amo_encoding": "pairwise"
+    }
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "07_reverse_task_ids"
+}

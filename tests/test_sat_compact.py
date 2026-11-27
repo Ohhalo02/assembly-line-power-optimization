@@ -113,6 +113,21 @@ class TestCompactOrderSAT(unittest.TestCase):
         baseline_cnf, _ = build_core_feasibility_cnf(baseline_inst, amo_encoding="seqcounter")
         self.assertLess(len(compact_cnf.clauses) * 4, len(baseline_cnf.clauses))
 
+    def test_ablation_variants_match_reference_optima(self):
+        for fname, expected in (("01_plan_opt10.json", 10), ("02_zheng_opt9.json", 9)):
+            prob = load_problem(VERIFICATION_DIR / fname)
+            for kwargs, exp_cfg in (
+                ({"use_windows": False}, "sat_order_no_win"),
+                ({"incremental": False}, "sat_order_non_inc"),
+            ):
+                with self.subTest(fixture=fname, variant=exp_cfg):
+                    res = solve(prob.to_dict(), timeout_sec=10.0, **kwargs)
+                    self.assertEqual(res["config_name"], exp_cfg)
+                    self.assertEqual(res["status"], "OPTIMAL")
+                    self.assertEqual(res["objective"], expected)
+                    report = validate_schedule(prob, res["solution"], objective=res["objective"])
+                    self.assertTrue(report.valid, report.errors)
+
 
 if __name__ == "__main__":
     unittest.main()

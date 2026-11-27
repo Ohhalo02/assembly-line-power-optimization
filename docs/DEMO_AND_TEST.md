@@ -13,7 +13,7 @@ pip install -r requirements.txt
 
 - **Bộ giải thương mại (tùy chọn cho 3 baseline thương mại):**
   - `gurobipy` (Gurobi Optimizer kèm license học thuật/WLS hợp lệ).
-  - `cplex` và `docplex` (cần bộ cài IBM ILOG CPLEX Optimization Studio có tệp thực thi `cpoptimizer` để chạy CPLEX CP).
+  - `cplex` và `docplex` (nếu cài đầy đủ IBM ILOG CPLEX Optimization Studio, cả `cplex_cp` dùng `cpoptimizer` và `cplex_mip` khi vượt ngưỡng CE đều gọi trực tiếp tệp thực thi bản quyền Studio `cplex`).
   - Không đưa tệp license hoặc thông tin xác thực vào repository. Nếu máy không có license thương mại, `OR-Tools CP-SAT` và các bộ giải `PySAT` (`Iterative PB SAT`, `Unary MaxSAT`, `Compact Order-SAT`) vẫn chạy độc lập hoàn toàn.
 
 ## 2. Thiết lập biến môi trường chạy từ gốc repository
@@ -32,13 +32,13 @@ export PYTHONPATH="$(pwd)/src"
 
 ## 3. Chạy bộ kiểm thử tự động
 
-Chạy toàn bộ unit test của cả 3 thành viên (81 tests gồm SAT/MaxSAT, Compact Order-SAT, 4 baseline MIP/CP, validator độc lập, bộ vét cạn và subprocess runner):
+Chạy toàn bộ unit test của cả 3 thành viên (89 tests và 75 subtests gồm SAT/MaxSAT, Compact Order-SAT cùng các biến thể ablation, 4 baseline MIP/CP, validator độc lập, bộ vét cạn và subprocess runner):
 
 ```bash
 pytest tests -q
 ```
 
-Nếu chỉ muốn chạy riêng bộ kiểm thử 4 baseline của TV2 (55 tests) hoặc chỉ riêng `OR-Tools CP-SAT` (khi chưa cài Gurobi/CPLEX):
+Nếu chỉ muốn chạy riêng bộ kiểm thử 4 baseline của TV2 (57 tests) hoặc chỉ riêng `OR-Tools CP-SAT` (khi chưa cài Gurobi/CPLEX):
 
 ```bash
 python -m unittest discover -s tests -p test_baselines.py -v
@@ -73,8 +73,11 @@ print(res["status"], res["objective"], report.valid, report.power_profile)
 ## 6. Tái chạy thực nghiệm và xuất biểu đồ báo cáo
 
 ```bash
-# Chạy bộ 24 bài main (Small / Medium / Large, giới hạn 30s/lần chạy)
-python scripts/run_experiments.py --instances instances/main --configs configs/all-solvers.json --output results/main-run --repeats 1 --timeout 30
+# Chạy bộ 24 bài main (Small / Medium / Large, giới hạn 180s/lần chạy)
+python scripts/run_experiments.py --instances instances/main --configs configs/all-solvers.json --output results/main-run --repeats 1 --timeout 180
+
+# Chạy hai biến thể ablation cho Compact Order-SAT (no_win và non_inc)
+python scripts/run_experiments.py --instances instances/main --configs configs/ablation_compact.json --output results/ablation-run --repeats 1 --timeout 180
 
 # Tổng hợp CSV và phát hiện xung đột giữa các solver
 python scripts/summarize_results.py results/main-run/results.csv --output results/main-summary
@@ -88,6 +91,6 @@ python scripts/generate_report_figures.py --output report/figures
 | Tình huống | Nguyên nhân & cách xử lý |
 |---|---|
 | `ModuleNotFoundError: No module named 'salbpm'` | Chưa đặt `PYTHONPATH=src` hoặc chạy ngoài thư mục gốc repository. |
-| `CPLEX MIP` báo `missing_license` ở bài vừa/lớn | Bản CPLEX Community Edition giới hạn $1{,}000$ biến/ràng buộc (chỉ giải được 3 bài `mertens` nhỏ nhất trong bộ 24 bài main). |
+| `CPLEX MIP` báo `missing_license` ở bài vừa/lớn | Bản PyPI `cplex` Community Edition giới hạn $1{,}000$ biến/ràng buộc; cài IBM ILOG CPLEX Optimization Studio (hoặc thêm thư mục `cplex\bin\x64_win64` vào `PATH`) để `cplex_mip.py` tự gọi Interactive Optimizer bản quyền. |
 | `Gurobi` báo `ERROR` khi khởi tạo môi trường | Máy chưa có license Gurobi hoặc mất kết nối tới máy chủ WLS. |
 | Lỗi mã hóa tiếng Việt trên terminal Windows | Thêm cờ `-X utf8` khi gọi `python`. |

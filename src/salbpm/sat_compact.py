@@ -122,7 +122,7 @@ def compute_station_windows(
     return earliest, latest, desc
 
 
-def build_compact_cnf(instance: dict) -> tuple[CNF, IDPool, dict, tuple[int, int]]:
+def build_compact_cnf(instance: dict, use_windows: bool = True) -> tuple[CNF, IDPool, dict, tuple[int, int]]:
     """Build the core feasibility CNF using station windows, order encoding, and disjunctive same-station ordering."""
     n, m, c, durations, weights, edges = _normalize_instance(instance)
     total_energy = sum(durations[i] * weights[i] for i in range(1, n + 1))
@@ -134,6 +134,10 @@ def build_compact_cnf(instance: dict) -> tuple[CNF, IDPool, dict, tuple[int, int
         cnf = CNF()
         cnf.append([])
         return cnf, IDPool(), {"n": n, "m": m, "c": c, "durations": durations, "weights": weights}, (lb, ub)
+
+    if not use_windows:
+        earliest = {i: 1 for i in range(1, n + 1)}
+        latest = {i: m for i in range(1, n + 1)}
 
     vpool = IDPool()
     cnf = CNF()
@@ -311,6 +315,7 @@ def _pack_result(
     wall_time: float,
     iterations: int,
     solver_name: str,
+    config_name: str = CONFIG_NAME,
 ) -> dict:
     objective = solution["peak_power"] if solution is not None else None
     return {
@@ -326,7 +331,7 @@ def _pack_result(
         "solve_time_sec": solve_time,
         "total_time_sec": build_time + solve_time,
         "wall_time_sec": wall_time,
-        "config_name": CONFIG_NAME,
+        "config_name": config_name,
         "iterations": iterations,
         "solver_name": solver_name,
     }
@@ -346,6 +351,105 @@ def _solve_call(solver: Solver, assumptions: list[int], remaining: Optional[floa
     return res
 
 
+def _solve_non_incremental(
+    cnf: CNF,
+    meta: dict,
+    lb: int,
+    ub: int,
+    total_vars: int,
+    total_clauses: int,
+    build_time: float,
+    t0: float,
+    remaining_budget: Callable[[], Optional[float]],
+    checkpoint: Callable[[dict, int, float, int], None],
+    solver_name: str,
+    can_interrupt: bool,
+    cfg_name: str,
+) -> dict:
+    c = meta["c"]
+    n = meta["n"]
+    weights = meta["weights"]
+    a = meta["a"]
+    pos_tasks = [i for i in range(1, n + 1) if weights[i] > 0]
+    pos_weights = [weights[i] for i in pos_tasks]
+    max_pos_sum = sum(pos_weights)
+    base_nv = cnf.nv
+
+    rem = remaining_budget()
+    if rem is not None and rem <= 0:
+        return _pack_result("UNKNOWN", "timeout", None, lb, ub, total_vars, total_clauses, build_time, 0.0, time.perf_counter() - t0, 0, solver_name, cfg_name)
+
+    iterations = 1
+    solve_time = 0.0
+    ts0 = time.perf_counter()
+    with Solver(name=solver_name, bootstrap_with=cnf.clauses) as solver:
+        sat = _solve_call(solver, [], rem, can_interrupt)
+        model = solver.get_model() if sat else None
+    solve_time += time.perf_counter() - ts0
+    if sat is None:
+        return _pack_result("UNKNOWN", "timeout", None, lb, ub, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+    if not sat or model is None:
+        return _pack_result("INFEASIBLE", "core_unsat", None, lb, ub, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+
+    best_sol = _decode_model(model, meta)
+    best_peak = best_sol["peak_power"]
+    lo = lb
+    checkpoint(best_sol, lo, solve_time, iterations)
+    if best_peak <= lo:
+        return _pack_result("OPTIMAL", "lower_bound_reached", best_sol, best_peak, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+
+    hi = best_peak - 1
+    while lo <= hi:
+        rem = remaining_budget()
+        if rem is not None and rem <= 0.02:
+            return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+
+        mid = (lo + hi) // 2
+        iter_clauses = list(cnf.clauses)
+        iter_vpool = IDPool(start_from=base_nv + 1)
+        t_pb0 = time.perf_counter()
+        if pos_tasks and max_pos_sum > mid:
+            for tau in range(c):
+                rem = remaining_budget()
+                if rem is not None and rem <= 0.02:
+                    build_time += time.perf_counter() - t_pb0
+                    return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+                pb = PBEnc.leq(
+                    lits=[a[i, tau] for i in pos_tasks],
+                    weights=pos_weights,
+                    bound=mid,
+                    vpool=iter_vpool,
+                    encoding=PBEncType.binmerge,
+                )
+                iter_clauses.extend(pb.clauses)
+        total_vars = max(total_vars, iter_vpool.top)
+        total_clauses = max(total_clauses, len(iter_clauses))
+        build_time += time.perf_counter() - t_pb0
+
+        rem = remaining_budget()
+        if rem is not None and rem <= 0.02:
+            return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+
+        iterations += 1
+        ts0 = time.perf_counter()
+        with Solver(name=solver_name, bootstrap_with=iter_clauses) as solver:
+            sat = _solve_call(solver, [], rem, can_interrupt)
+            model = solver.get_model() if sat else None
+        solve_time += time.perf_counter() - ts0
+        if sat is None:
+            return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+
+        if sat and model is not None:
+            best_sol = _decode_model(model, meta)
+            best_peak = best_sol["peak_power"]
+            hi = min(mid - 1, best_peak - 1)
+        else:
+            lo = mid + 1
+        checkpoint(best_sol, lo, solve_time, iterations)
+
+    return _pack_result("OPTIMAL", "binary_search_proven", best_sol, best_peak, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+
+
 def solve(
     instance: dict,
     timeout_sec: Optional[float] = 300.0,
@@ -353,24 +457,28 @@ def solve(
     threads: int = 1,
     report_incumbent: Optional[Callable[[dict], None]] = None,
     solver_name: str = DEFAULT_SOLVER_NAME,
+    use_windows: bool = True,
+    incremental: bool = True,
     **kwargs,
 ) -> dict:
     """Solve SALBP-3PM via incremental binary search over an order-encoded disjunctive SAT model."""
     t0 = time.perf_counter()
+    cfg_name = "sat_order_no_win" if not use_windows else ("sat_order_non_inc" if not incremental else CONFIG_NAME)
+
     if timeout_sec is not None and timeout_sec <= 0:
         _, _, _, durations, weights, _ = _normalize_instance(instance)
         lb = max(max(weights.values()), math.ceil(sum(durations[i] * weights[i] for i in durations) / int(instance["c"])))
         ub = sum(sorted(weights.values(), reverse=True)[: min(int(instance["m"]), len(durations))])
-        return _pack_result("UNKNOWN", "timeout", None, lb, ub, 0, 0, 0.0, 0.0, time.perf_counter() - t0, 0, solver_name)
+        return _pack_result("UNKNOWN", "timeout", None, lb, ub, 0, 0, 0.0, 0.0, time.perf_counter() - t0, 0, solver_name, cfg_name)
 
     tb0 = time.perf_counter()
-    cnf, vpool, meta, (lb, ub) = build_compact_cnf(instance)
+    cnf, vpool, meta, (lb, ub) = build_compact_cnf(instance, use_windows=use_windows)
     build_time = time.perf_counter() - tb0
     total_clauses = len(cnf.clauses)
     total_vars = cnf.nv
 
     if any(len(cl) == 0 for cl in cnf.clauses):
-        return _pack_result("INFEASIBLE", "unsat_at_build", None, lb, ub, total_vars, total_clauses, build_time, 0.0, time.perf_counter() - t0, 1, solver_name)
+        return _pack_result("INFEASIBLE", "unsat_at_build", None, lb, ub, total_vars, total_clauses, build_time, 0.0, time.perf_counter() - t0, 1, solver_name, cfg_name)
 
     def remaining_budget() -> Optional[float]:
         if timeout_sec is None:
@@ -394,7 +502,14 @@ def solve(
                 time.perf_counter() - t0,
                 iters,
                 solver_name,
+                cfg_name,
             )
+        )
+
+    can_interrupt = solver_name in _INTERRUPTIBLE_SOLVERS
+    if not incremental:
+        return _solve_non_incremental(
+            cnf, meta, lb, ub, total_vars, total_clauses, build_time, t0, remaining_budget, checkpoint, solver_name, can_interrupt, cfg_name
         )
 
     c = meta["c"]
@@ -404,7 +519,6 @@ def solve(
     pos_tasks = [i for i in range(1, n + 1) if weights[i] > 0]
     pos_weights = [weights[i] for i in pos_tasks]
     max_pos_sum = sum(pos_weights)
-    can_interrupt = solver_name in _INTERRUPTIBLE_SOLVERS
 
     best_sol: Optional[dict] = None
     best_peak: Optional[int] = None
@@ -415,29 +529,30 @@ def solve(
     with Solver(name=solver_name, bootstrap_with=cnf.clauses) as solver:
         rem = remaining_budget()
         if rem is not None and rem <= 0:
-            return _pack_result("UNKNOWN", "timeout", None, lb, ub, total_vars, total_clauses, build_time, 0.0, time.perf_counter() - t0, 0, solver_name)
+            return _pack_result("UNKNOWN", "timeout", None, lb, ub, total_vars, total_clauses, build_time, 0.0, time.perf_counter() - t0, 0, solver_name, cfg_name)
 
         iterations = 1
         ts0 = time.perf_counter()
         sat = _solve_call(solver, [], rem, can_interrupt)
         solve_time += time.perf_counter() - ts0
         if sat is None:
-            return _pack_result("UNKNOWN", "timeout", None, lb, ub, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name)
+            return _pack_result("UNKNOWN", "timeout", None, lb, ub, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
         if not sat:
-            return _pack_result("INFEASIBLE", "core_unsat", None, lb, ub, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name)
+            return _pack_result("INFEASIBLE", "core_unsat", None, lb, ub, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
 
         best_sol = _decode_model(solver.get_model(), meta)
         best_peak = best_sol["peak_power"]
         checkpoint(best_sol, lo, solve_time, iterations)
 
         if best_peak <= lo:
-            return _pack_result("OPTIMAL", "lower_bound_reached", best_sol, best_peak, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name)
+            return _pack_result("OPTIMAL", "lower_bound_reached", best_sol, best_peak, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
 
         hi = best_peak - 1
-        while lo <= hi:
+        search_active = True
+        while search_active and lo <= hi:
             rem = remaining_budget()
             if rem is not None and rem <= 0.02:
-                return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name)
+                return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
 
             mid = (lo + hi) // 2
             act = vpool.id(("act", mid))
@@ -448,7 +563,7 @@ def solve(
                     rem = remaining_budget()
                     if rem is not None and rem <= 0.02:
                         build_time += time.perf_counter() - t_pb0
-                        return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name)
+                        return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
                     pb = PBEnc.leq(
                         lits=[a[i, tau] for i in pos_tasks],
                         weights=pos_weights,
@@ -465,14 +580,14 @@ def solve(
 
             rem = remaining_budget()
             if rem is not None and rem <= 0.02:
-                return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name)
+                return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
 
             iterations += 1
             ts0 = time.perf_counter()
             sat = _solve_call(solver, [act], rem, can_interrupt)
             solve_time += time.perf_counter() - ts0
             if sat is None:
-                return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name)
+                return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
 
             if sat:
                 best_sol = _decode_model(solver.get_model(), meta)
@@ -498,4 +613,5 @@ def solve(
             time.perf_counter() - t0,
             iterations,
             solver_name,
+            cfg_name,
         )

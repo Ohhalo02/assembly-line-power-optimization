@@ -37,7 +37,7 @@ Lưu ý rằng quan hệ tiền thứ tự không áp đặt thứ tự thời g
 | `sat_iter_pb_seq` | SAT lặp PB | Siết cận công suất $K \leftarrow P - 1$ qua `PBEnc.leq` (CaDiCaL 1.5.3) |
 | `sat_order_inc` | Compact Order-SAT | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Incremental binary search (`CaDiCaL 1.9.5`) |
 | `gurobi_mip` | Time-indexed MIP | Mô hình tuyến tính hóa McCormick + Big-$M$ chạy trên Gurobi Optimizer |
-| `cplex_mip` | Time-indexed MIP | Cùng mô hình MIP với Gurobi, chạy trên IBM ILOG CPLEX MIP |
+| `cplex_mip` | Time-indexed MIP | Cùng mô hình MIP với Gurobi; dùng IBM CPLEX Community/Studio (`cplex.exe` khi vượt ngưỡng CE) |
 | `cp_sat` | Interval CP | Biến khoảng + `AddNoOverlap` + `AddCumulative` (Google OR-Tools CP-SAT) |
 | `cplex_cp` | Interval CP | Biến khoảng + `alternative` + `no_overlap` + `pulse` (IBM CPLEX CP Optimizer) |
 
@@ -47,7 +47,7 @@ Lưu ý rằng quan hệ tiền thứ tự không áp đặt thứ tự thời g
 assembly-line-power-optimization/
 ├── README.md
 ├── requirements.txt
-├── configs/                  # Cấu hình chạy solver (all-solvers.json, baselines.json, tv1.json)
+├── configs/                  # Cấu hình chạy solver (all-solvers.json, ablation_compact.json, baselines.json, tv1.json)
 ├── docs/                     # Tài liệu kỹ thuật và hướng dẫn chạy thử
 ├── src/salbpm/               # Mã nguồn SAT/MaxSAT, 4 baselines, validator, oracle, runner
 ├── tests/                    # Bộ unit test cho TV1, TV2 và TV3
@@ -87,9 +87,10 @@ pytest tests -q
 # 2. Chạy kiểm chứng chéo 10 bộ verification với bộ vét cạn
 python scripts/verify_suite.py --configs configs/all-solvers.json --output results/verify-run
 
-# 3. Chạy thực nghiệm trên bộ 6 bài pilot hoặc 24 bài main
-python scripts/run_experiments.py --instances instances/pilot --configs configs/all-solvers.json --output results/pilot-run --repeats 1 --timeout 30
-python scripts/run_experiments.py --instances instances/main --configs configs/all-solvers.json --output results/main-run --repeats 1 --timeout 30
+# 3. Chạy thực nghiệm trên bộ 6 bài pilot hoặc 24 bài main (180s)
+python scripts/run_experiments.py --instances instances/pilot --configs configs/all-solvers.json --output results/pilot-run --repeats 1 --timeout 180
+python scripts/run_experiments.py --instances instances/main --configs configs/all-solvers.json --output results/main-run --repeats 1 --timeout 180
+python scripts/run_experiments.py --instances instances/main --configs configs/ablation_compact.json --output results/ablation-run --repeats 1 --timeout 180
 
 # 4. Tổng hợp bảng CSV và vẽ biểu đồ bằng cnsplots
 python scripts/summarize_results.py results/main-run/results.csv --output results/main-summary --plots

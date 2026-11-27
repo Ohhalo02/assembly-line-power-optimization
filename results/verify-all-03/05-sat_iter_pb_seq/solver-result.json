@@ -1,0 +1,50 @@
+{
+  "status": "OPTIMAL",
+  "stop_reason": "reached_lower_bound",
+  "objective": 9,
+  "lower_bound": 9,
+  "upper_bound": 9,
+  "solution": {
+    "station": {
+      "1": 1,
+      "2": 2
+    },
+    "start_time": {
+      "1": 0,
+      "2": 0
+    },
+    "power_profile": [
+      9,
+      9,
+      9
+    ],
+    "peak_power": 9
+  },
+  "build_time_sec": 0.0003296000068075955,
+  "solve_time_sec": 0.0012239000061526895,
+  "total_time_sec": 0.0016378000000258908,
+  "config_name": "sat_iter_pb_seq",
+  "num_vars": 12,
+  "num_clauses": 27,
+  "iterations": 1,
+  "metadata": {
+    "history": [
+      {
+        "iter": 1,
+        "bound": null,
+        "build_sec": 0.00033,
+        "solve_sec": 0.001224,
+        "result": "SAT",
+        "peak": 9
+      }
+    ]
+  },
+  "dependency_versions": {
+    "python-sat": "1.9.dev15",
+    "pypblib": "0.0.4",
+    "ortools": "9.15.6755",
+    "gurobipy": "13.0.3",
+    "cplex": "22.2.0.1",
+    "docplex": "2.32.264"
+  }
+}

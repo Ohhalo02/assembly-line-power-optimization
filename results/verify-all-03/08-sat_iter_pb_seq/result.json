@@ -1,0 +1,56 @@
+{
+  "claimed_status": "INFEASIBLE",
+  "status": "INFEASIBLE",
+  "stop_reason": "unsat_initial",
+  "validation": null,
+  "audit_errors": [],
+  "solver_result": {
+    "status": "INFEASIBLE",
+    "stop_reason": "unsat_initial",
+    "objective": null,
+    "lower_bound": 4,
+    "upper_bound": 5,
+    "solution": null,
+    "build_time_sec": 0.0004188999882899225,
+    "solve_time_sec": 0.0013242999993963167,
+    "total_time_sec": 0.0017908999870996922,
+    "config_name": "sat_iter_pb_seq",
+    "num_vars": 21,
+    "num_clauses": 51,
+    "iterations": 1,
+    "metadata": {
+      "history": [
+        {
+          "iter": 1,
+          "bound": null,
+          "build_sec": 0.000419,
+          "solve_sec": 0.001324,
+          "result": "UNSAT"
+        }
+      ]
+    },
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 0.3600000000005821,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "sat_iter_pb_seq",
+    "adapter": "tv1",
+    "callable": "salbpm.sat:solve_iterative_sat_pb",
+    "params": {
+      "amo_encoding": "seqcounter"
+    }
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "08_infeasible_capacity"
+}

@@ -56,4 +56,6 @@ docs/internal/
 *HANDOFF*
 results/main-all-01/runs/
 results/main-all-01/inputs/
+results/*/runs/
+results/*/inputs/
 

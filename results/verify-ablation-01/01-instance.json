@@ -1,0 +1,52 @@
+{
+  "name": "01_plan_opt10",
+  "n": 4,
+  "m": 3,
+  "c": 5,
+  "durations": [
+    5,
+    2,
+    3,
+    3
+  ],
+  "weights": [
+    4,
+    4,
+    2,
+    4
+  ],
+  "precedences": [
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      3,
+      4
+    ]
+  ],
+  "source": "PLAN section 2; handwritten chain example",
+  "expected": {
+    "status": "OPTIMAL",
+    "objective": 10
+  },
+  "witness": {
+    "station": [
+      1,
+      2,
+      2,
+      3
+    ],
+    "start_time": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "peak_power": 10
+  }
+}

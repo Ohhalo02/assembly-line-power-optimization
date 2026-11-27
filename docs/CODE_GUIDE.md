@@ -11,9 +11,9 @@ Tài liệu này mô tả cấu trúc mã nguồn, luồng xử lý và các cô
 | 3 | [cp_sat.py](../src/salbpm/baselines/cp_sat.py) | `CPSATSolver`: mô hình biến khoảng + `AddNoOverlap` + `AddCumulative` |
 | 4 | [cplex_cp.py](../src/salbpm/baselines/cplex_cp.py) | `CplexCPSolver`: mô hình biến khoảng + `alternative` + `no_overlap` + `pulse` |
 | 5 | [gurobi_mip.py](../src/salbpm/baselines/gurobi_mip.py) | `GurobiMIPSolver`: mô hình MIP time-indexed ($X, B, A, Y, P$) và Big-$M$ |
-| 6 | [cplex_mip.py](../src/salbpm/baselines/cplex_mip.py) | `CplexMIPSolver`: cùng mô hình MIP viết qua `docplex.mp` |
-| 7 | [sat_compact.py](../src/salbpm/sat_compact.py) | `compute_station_windows`, `build_compact_cnf`, `solve`: Compact Order-SAT kết hợp cửa sổ trạm, Order Encoding, thứ tự cặp rời rạc và tìm kiếm nhị phân tăng dần |
-| 8 | [test_baselines.py](../tests/test_baselines.py), [test_sat_compact.py](../tests/test_sat_compact.py) | 55 unit test cho 4 baseline và 6 unit test cho Compact Order-SAT (cửa sổ trạm, nén mệnh đề lõi, kiểm chứng chéo 10 bài, công suất 0, lưu incumbent) |
+| 6 | [cplex_mip.py](../src/salbpm/baselines/cplex_mip.py) | `CplexMIPSolver`: cùng mô hình MIP viết qua `docplex.mp`, tự chuyển sang gọi `cplex.exe` Studio + `_classify_cplex_cli_status` khi vượt ngưỡng CE |
+| 7 | [sat_compact.py](../src/salbpm/sat_compact.py) | `compute_station_windows`, `build_compact_cnf`, `solve`: Compact Order-SAT (`use_windows`, `incremental` cho ablation) kết hợp cửa sổ trạm, Order Encoding, thứ tự cặp rời rạc và tìm kiếm nhị phân tăng dần |
+| 8 | [test_baselines.py](../tests/test_baselines.py), [test_sat_compact.py](../tests/test_sat_compact.py) | 57 unit test cho 4 baseline và 7 unit test cho Compact Order-SAT (cửa sổ trạm, nén mệnh đề lõi, kiểm chứng chéo 10 bài, ablation, công suất 0, lưu incumbent) |
 
 Package [baselines/\_\_init\_\_.py](../src/salbpm/baselines/__init__.py) xuất bốn lớp solver chính (`GurobiMIPSolver`, `CplexMIPSolver`, `CPSATSolver`, `CplexCPSolver`). Mỗi module còn cung cấp hàm `solve(instance, timeout_sec=300, ...)` để runner của TV3 (`experiments.py`) gọi qua adapter `to_tv3_result()`.
 
@@ -94,7 +94,7 @@ Bộ giải cải tiến `sat_order_inc` giải trực tiếp bài toán trên P
 3. **Vì sao Big-$M = c$ là đủ?** Khi $X_{is} = X_{js} = 1$, số hạng $c(2 - X_{is} - X_{js}) = 0$ ép $b_i + d_i \le b_j$. Khi khác trạm ($X_{is} + X_{js} \le 1$), vế phải ít nhất bằng $b_j + c \ge c \ge b_i + d_i$, nên ràng buộc tự nới lỏng hoàn toàn.
 4. **Vì sao CP-SAT phải liên kết hai chiều (`OnlyEnforceIf` cả `is_in_s` và `is_in_s.Not()`)?** Nếu chỉ viết một chiều `is_in_s => station == s`, solver có thể gán mọi `is_in_s = 0` để né `AddNoOverlap`.
 5. **Kích thước mô hình theo chu kỳ $c$:** Mô hình MIP tạo đúng $V = nm + \sum_i(c - d_i + 1) + nc + nmc + 1 = O(nmc)$ biến và $R = 2n + m + nc + |E|(m+1) + 3nmc + mc + c = O(nmc + |E|m)$ ràng buộc (được kiểm tra bằng assertion chính xác trong `tests/test_baselines.py`). Ngược lại, số biến và ràng buộc của CP-SAT và CPLEX CP chỉ tăng theo $O(nm + |E|m)$, độc lập với độ lớn chu kỳ $c$, còn `Compact Order-SAT` giữ cấu trúc $O(nm + nc + n^2)$ biến và $O(n^2c + |E|m)$ mệnh đề lõi (bỏ số hạng $O(n^2mc)$).
-6. **Vì sao `Compact Order-SAT` gọi `get_model()` trước `add_clause([act])` và gọi `report_incumbent()` liên tục?** Trên PySAT `cadical195`, việc gọi `solver.add_clause(...)` sau khi `solve()` trả `True` làm solver rời khỏi trạng thái `SATISFIED` và gây lỗi khi gọi `get_model()`, nên cần giải mã nghiệm trước khi chốt unit clause. Đồng thời, vì `cadical195` không hỗ trợ `interrupt()` nội bộ, việc gọi `report_incumbent()` ngay sau mỗi lần siết cận bảo đảm runner tách tiến trình vẫn giữ được nghiệm `FEASIBLE` mới nhất nếu hết 30 giây.
+6. **Vì sao `Compact Order-SAT` gọi `get_model()` trước `add_clause([act])` và gọi `report_incumbent()` liên tục?** Trên PySAT `cadical195`, việc gọi `solver.add_clause(...)` sau khi `solve()` trả `True` làm solver rời khỏi trạng thái `SATISFIED` và gây lỗi khi gọi `get_model()`, nên cần giải mã nghiệm trước khi chốt unit clause. Đồng thời, vì `cadical195` không hỗ trợ `interrupt()` nội bộ, việc gọi `report_incumbent()` ngay sau mỗi lần siết cận bảo đảm runner tách tiến trình vẫn giữ được nghiệm `FEASIBLE` mới nhất nếu chạm hạn thời gian.
 
 ## 8. Kiểm chứng độc lập và chạy thực nghiệm
 

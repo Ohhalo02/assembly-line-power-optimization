@@ -13,10 +13,12 @@
 \usepackage{multirow}
 \usepackage{hyperref}
 \usepackage{xurl}
-\usepackage{xcolor}
-\usepackage{listings}
 \usepackage{placeins}
 \usepackage{lastpage}
+
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newenvironment{proof}{\par\noindent\textit{Proof.}\ }{\hfill$\square$\par\medskip}
 
 \let\printorcid\relax
 \raggedbottom
@@ -28,14 +30,6 @@
 \setcounter{totalnumber}{4}
 \renewcommand{\textfraction}{0.1}
 \renewcommand{\floatpagefraction}{0.8}
-
-\lstset{
-  basicstyle=\ttfamily\small,
-  breaklines=true,
-  captionpos=b,
-  frame=single,
-  showstringspaces=false
-}
 
 \shorttitle{Exact SAT, MIP, and CP Approaches for SALBP-3PM}
 \shortauthors{Vu Minh Hoang et al.}
@@ -63,687 +57,547 @@
 \cortext[1]{Corresponding author}
 
 \begin{abstract}
-Energy efficiency and peak demand management are important operational objectives in modern discrete manufacturing. The Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM) schedules assembly tasks across an ordered sequence of $m$ workstations operating under a synchronized cycle time $c$, seeking to minimize the maximum instantaneous power demand across the line while satisfying workstation workload capacity, same-station non-overlapping, and technological precedence constraints. A key structural property of synchronous assembly lines is that distinct workstations process different physical workpiece units simultaneously during each cycle; consequently, technological precedence enforces an intra-cycle start-time ordering only when two related tasks are assigned to the same workstation. In this study, we implement and compare eight exact solver configurations from three modeling approaches for SALBP-3PM: (1) propositional SAT and MaxSAT formulations in PySAT, evaluating a direct time-indexed feasibility core across four At-Most-One (AMO) encodings (Pairwise, Bitwise, Ladder, and Sequential Counter), Unary MaxSAT solved with RC2, an iterative Pseudo-Boolean (PB) SAT bound search solved with CaDiCaL, and an improved Compact Disjunctive Order-Encoded Incremental SAT model (\texttt{Compact Order-SAT}) using precedence station windows, staircase order variables, and assumption-based binary search; (2) a time-indexed Mixed Integer Linear Programming (MIP) formulation solved with Gurobi Optimizer and IBM ILOG CPLEX MIP; and (3) interval-based Constraint Programming (CP) formulations solved with Google OR-Tools CP-SAT and IBM ILOG CPLEX CP Optimizer. To verify every returned schedule independently of the solvers, a standalone $O(n+c)$ difference-array validator checks feasibility and peak power, and an exhaustive reference solver certifies optimal values and infeasibility on small instances. Cross-verification across 10 test fixtures confirms 100\% agreement among all eight configurations and all four AMO encodings. Following a 6-instance pilot calibration study, all eight configurations are benchmarked on the full 24-instance main Scholl suite (Small, Medium, and Large instances up to 89 tasks and 49 stations; 192 total runs under a 30-second deadline with zero cross-solver conflicts). On these 24 instances, \texttt{Compact Order-SAT} cuts core clauses by 75.1\%--98.0\% relative to the direct SAT model and achieves 100\% schedule coverage (14 proved optima and 10 validated feasible schedules, including 58-task \texttt{warnecke\_c111\_m14} where both CP baselines timed out, with the fastest proved median wall time of 0.51s), matching OR-Tools CP-SAT (14 optima, 23/24 schedules) and IBM CPLEX CP Optimizer (14 optima, 17/24 schedules), ahead of Iterative PB SAT (11 optima, 14/24 schedules), Unary MaxSAT (9--10 optima), and Gurobi MIP (9 optima).
+The Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM) assigns assembly tasks to $m$ ordered workstations and selects intra-cycle start times within a synchronized cycle time $c$ to minimize peak instantaneous power demand. Because distinct stations process different workpieces simultaneously, technological precedence constrains intra-cycle ordering only when two related tasks share a workstation. We evaluate eight exact solver configurations across three paradigms: propositional SAT and MaxSAT (Pairwise, Bitwise, Ladder, and Sequential Counter At-Most-One variants, Unary MaxSAT, Iterative Pseudo-Boolean SAT, and a compact disjunctive order-encoded incremental SAT formulation, \texttt{Compact Order-SAT}), time-indexed Mixed-Integer Linear Programming (Gurobi and IBM CPLEX), and interval-based Constraint Programming (Google OR-Tools CP-SAT and IBM CPLEX CP Optimizer). Every schedule is checked by an independent $O(n+c)$ difference-array validator and cross-verified across 10 small fixtures with 100\% agreement. On a 24-instance Scholl benchmark suite under a single-threaded 180\,s limit measuring true in-process solving time, \texttt{Compact Order-SAT} cuts total core clauses on \texttt{warnecke\_c54\_m31} by 97.9\% ($4.26\times 10^6$ down to $8.78\times 10^4$) and accelerates common-instance solving $30.7\times$ over direct PB SAT. Both \texttt{Compact Order-SAT} and OR-Tools CP-SAT prove 15/24 optima and return 24/24 valid schedules; \texttt{Compact Order-SAT} achieves the lowest PAR-2 score (137.48\,s) and solves the 89-task \texttt{lutz2\_c11\_m49} instance $1.86\times$ faster (48.80\,s vs.\ 90.93\,s), whereas OR-Tools CP-SAT attains the lowest common-instance median time (0.042\,s) and 22/24 best-known peaks.
 \end{abstract}
 
 \begin{keywords}
-Assembly Line Balancing \sep SALBP-3PM \sep Power Peak Minimization \sep Boolean Satisfiability \sep MaxSAT \sep Mixed Integer Linear Programming \sep Constraint Programming \sep CPLEX \sep Gurobi \sep CP-SAT
+Assembly Line Balancing \sep SALBP-3PM \sep Power Peak Minimization \sep Boolean Satisfiability \sep Order Encoding \sep MaxSAT \sep Mixed Integer Linear Programming \sep Constraint Programming
 \end{keywords}
 
 \maketitle
 
 \section{Introduction}
 
-Industrial electricity tariffs in manufacturing facilities typically combine volumetric energy charges with peak power demand surcharges \cite{gianessi2019, zheng2024}. Because peak demand charges depend on the highest power draw recorded during a billing period, short power spikes from machines running concurrently can raise electricity bills even when total energy usage is unchanged \cite{py2024, kieu2025compact}. Peak shaving (rescheduling power-intensive tasks within a fixed production cycle so that high-power operations do not overlap in time) reduces peak demand charges and stabilizes local power load without lowering production throughput.
+Industrial electricity tariffs in discrete manufacturing typically combine volumetric energy charges with peak demand fees calibrated to the highest instantaneous load recorded during a billing window \cite{gianessi2019,zheng2024}. Even when total cycle energy is fixed by physical work requirements, overlapping activation of high-power operations such as spot welding, pneumatic stamping, or inductive heating produces sharp demand spikes \cite{py2024,kieu2025compact}. Rescheduling tasks within an existing cycle time, without slowing throughput or adding workstations, reduces peak demand at no hardware cost.
 
-Assembly lines are widely used in discrete manufacturing for automotive and electronics production \cite{baybars1986survey, scholl1999balancing}. Classical Simple Assembly Line Balancing Problems (SALBP) partition a set of indivisible tasks $V = \{1, \dots, n\}$ among ordered workstations to minimize the number of stations for a fixed cycle time (SALBP-1), minimize the cycle time for a fixed number of stations (SALBP-2), or determine feasibility for given $(m, c)$ parameters (SALBP-F) \cite{scholl1999balancing}. However, classical SALBP models only constrain the sum of task durations within each workstation and do not assign intra-cycle start times or track instantaneous power draw. In practice, operations such as spot welding, pneumatic pressing, and inductive curing draw distinct electrical power levels $w_i$ while active \cite{gianessi2019, zheng2024}.
+Classical Simple Assembly Line Balancing Problems (SALBP-1, SALBP-2, SALBP-F) \cite{baybars1986survey,scholl1999balancing} balance workstation workloads against a cycle time $c$, omitting intra-cycle start times and electrical power profiles. Gianessi et al.\ \cite{gianessi2019} introduced SALBP-3PM to jointly assign each task $i$ to a workstation $s_i \in \{1,\dots,m\}$ and an intra-cycle start time $b_i \in \{0,\dots,c-t_i\}$ so that maximum concurrent power $P_{\mathrm{peak}} = \max_{\tau} W(\tau)$ is minimized. In a synchronous paced line, all $m$ stations process $m$ distinct product units concurrently in each cycle $[0,c)$. Consequently, precedence $(u,v) \in E$ permits $u$ and $v$ to overlap in time whenever $s_u < s_v$, enforcing finish-before-start ($b_u + t_u \le b_v$) only when $s_u = s_v$.
 
-To address this gap, Gianessi et al. \cite{gianessi2019} introduced the Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM), which was subsequently studied using SAT and MaxSAT approaches by Py et al. \cite{py2024}, Zheng et al. \cite{zheng2024}, and Kieu et al. \cite{kieu2025compact}. In SALBP-3PM, both the number of workstations $m$ and the cycle time $c$ are fixed. For each task $i \in V$, the scheduler must determine:
+Despite recent progress on SAT and CP solvers for SALBP-3PM, direct time-indexed SAT cores suffer from an $O(n^2 m c + |E| m c^2)$ clause explosion in same-station non-overlap and precedence constraints and discard learned clauses whenever the solver is rebuilt across peak bounds. Moreover, empirical evaluations frequently conflate OS process launch latency with true in-process solving time or omit MIP and CP baselines under identical resource budgets. This study addresses these gaps with three contributions:
 \begin{enumerate}
-    \item A workstation assignment $s_i \in \{1, \dots, m\}$.
-    \item An intra-cycle start time $b_i \in \{0, \dots, c - t_i\}$ within the assigned workstation.
-\end{enumerate}
-The objective is to minimize the maximum concurrent power consumption $P_{\text{peak}} = \max_{\tau \in \{0, \dots, c-1\}} W(\tau)$ across all $m$ workstations over the cycle $[0, c)$.
-
-A central modeling characteristic that distinguishes SALBP-3PM from standard cumulative project scheduling is \emph{station-dependent cyclic precedence} \cite{gianessi2019, py2024, zheng2024}. Because all $m$ workstations operate simultaneously on $m$ different physical product units during every cycle $[0, c)$, a product unit currently at station $s_v$ already completed all operations at earlier stations $s_u < s_v$ in previous cycles. Consequently, if task $u$ precedes task $v$ ($u \prec v$) and they are assigned to different stations with $s_u < s_v$, they operate on different product units during the current cycle and are allowed to run at overlapping intra-cycle time intervals ($[b_u, b_u + t_u) \cap [b_v, b_v + t_v) \neq \emptyset$). Only when both tasks are assigned to the same workstation ($s_u = s_v$) must task $u$ finish before task $v$ starts ($b_u + t_u \le b_v$).
-
-\subsection{Contributions and Team Organization}
-In this report, our three-member team designs, implements, and benchmarks eight exact solver configurations across three modeling approaches (SAT/MaxSAT, MIP, and CP) for SALBP-3PM:
-\begin{enumerate}
-    \item \textbf{Direct SAT/MaxSAT and Compact Order-SAT Improvements:} A time-indexed propositional feasibility core in \texttt{src/salbpm/sat.py} (Team Member 1 -- Doan Minh Hai) comparing four At-Most-One (AMO) encodings in PySAT \cite{ignatiev2018pysat, sinz2005towards} with Unary MaxSAT (RC2 \cite{ignatiev2019rc2}) and Iterative PB SAT (CaDiCaL \cite{biere2020cadical, manthey2014}), extended with a Compact Disjunctive Order-Encoded Incremental SAT model (\texttt{src/salbpm/sat\_compact.py}, Team Member 2 -- Vu Minh Hoang) combining precedence station windows, staircase order variables \cite{koshimura2010jssp}, disjunctive non-overlap, and persistent binary search with assumptions.
-    \item \textbf{Exact MIP and CP Baselines (Team Member 2 -- Vu Minh Hoang):} Four exact baseline solvers comprising a time-indexed Mixed Integer Linear Programming (MIP) model with McCormick linearization and Big-$M$ same-station precedence on Gurobi Optimizer \cite{gurobi} and IBM ILOG CPLEX MIP \cite{cplex}, alongside two interval-based Constraint Programming (CP) models on Google OR-Tools CP-SAT \cite{ortools} and IBM ILOG CPLEX CP Optimizer \cite{laborie2018cplex}.
-    \item \textbf{Independent Verification Pipeline (Team Member 3 -- Nguyen Minh Khiem):} A solver-independent schedule validator using $O(n+c)$ difference-array power reconstruction, an exhaustive reference solver for small instances ($n \le 5, c \le 6, m \le 3$), and a subprocess execution runner with strict JSON data contracts.
-    \item \textbf{Empirical Evaluation and Visualization:} Cross-verification across all eight solver configurations and four AMO encodings on 10 formal verification fixtures, a 6-instance pilot calibration and CNF-compression ablation study, a 24-instance main benchmark suite (Small, Medium, and Large instances up to 89 tasks) from the Scholl SALBP dataset \cite{salbpdata}, and a peak-shaving case study plotted with \texttt{cnsplots} \cite{cnsplots}.
+    \item \textbf{Compact Disjunctive Order-Encoded Incremental SAT:} We formulate \texttt{Compact Order-SAT}, combining transitive station-window bounds, staircase order variables, $O(|E|m)$ cross-station precedence clauses, guarded disjunctive same-station ordering, and assumption-based incremental binary search, accompanied by formal correctness proofs in Appendix~\ref{app:proofs} and a 24-instance ablation study isolating each component.
+    \item \textbf{Unified Eight-Configuration Exact Comparison:} Under identical single-threaded 180\,s conditions and zero optimality gap, we benchmark four SAT/MaxSAT solvers, two time-indexed MIP models (Gurobi and IBM CPLEX), and two interval-based CP models using true in-process solving time and common-subset / PAR-2 metrics.
+    \item \textbf{Independent Verification and Peak-Shaving Quantification:} All schedules undergo $O(n+c)$ difference-array validation and small-instance exhaustive cross-checking (100\% agreement across 80 verification runs and zero conflicts across 192 main benchmark runs), demonstrating concrete peak reductions such as a 12.9\% cut ($279 \to 243$) on \texttt{mitchell\_c14\_m8}.
 \end{enumerate}
 
-The remainder of this paper is organized as follows: Section 2 defines the mathematical formulation, theoretical bounds, and a worked example of SALBP-3PM. Section 3 details the direct SAT/MaxSAT encodings, a four-way PySAT AMO scaling study, and the Compact Order-SAT formulation. Section 4 presents the time-indexed MIP and interval-based CP baseline models. Section 5 describes the independent schedule validator and subprocess runner. Section 6 reports the verification suite, pilot calibration diagnostics, 24-instance main benchmark evaluation, and peak-shaving case study. Section 7 discusses modeling trade-offs and limitations, and Section 8 concludes the report.
+\section{Background}
 
-\FloatBarrier
-\section{Problem Definition and Theoretical Properties}
+\subsection{Formal Problem Definition (SALBP-3PM)}
+\label{sec:problem_def}
 
-\subsection{Mathematical Formulation of SALBP-3PM}
-Let $V = \{1, 2, \dots, n\}$ be a set of $n$ indivisible assembly tasks. Each task $i \in V$ has a positive integer duration $t_i \in \mathbb{Z}^+$ and a non-negative integer power demand $w_i \in \mathbb{Z}_{\ge 0}$ (strictly positive $w_i \in \mathbb{Z}^+$ across all Scholl benchmark instances and the TV3 contracts and exhaustive oracle, while our SAT and baseline solvers also support $w_i = 0$). Technological precedence relations are given by a directed acyclic graph $G = (V, E)$, where an edge $(i, j) \in E$ (written $i \prec j$) means task $i$ must precede task $j$ on the same product unit.
+An instance of SALBP-3PM is defined by a tuple $(V, E, m, c, t, w)$, where:
+\begin{itemize}
+    \item $V = \{1, \dots, n\}$ is the set of indivisible tasks;
+    \item $E \subseteq V \times V$ is a directed acyclic precedence graph (DAG), where $(i, j) \in E$ states that task $i$ technologically precedes task $j$;
+    \item $S = \{1, \dots, m\}$ is the ordered set of workstations and $c \in \mathbb{Z}^+$ is the common cycle time, discretized into time slots $\mathcal{T} = \{0, 1, \dots, c - 1\}$;
+    \item $t_i \in \mathbb{Z}^+$ is the integer processing duration of task $i$ ($1 \le t_i \le c$), with valid start-time domain $T_i = \{0, 1, \dots, c - t_i\}$;
+    \item $w_i \in \mathbb{Z}_{\ge 0}$ is the constant electrical power draw of task $i$ throughout its active execution interval $[b_i, b_i + t_i)$.
+\end{itemize}
 
-The assembly line has $m$ ordered workstations $s \in \{1, \dots, m\}$, each operating with a fixed integer cycle time $c \in \mathbb{Z}^+$. A schedule assigns to each task $i \in V$ a workstation $s_i$ and an intra-cycle start time $b_i$:
+A schedule $(s, b)$ assigns to every task $i \in V$ a workstation $s_i \in S$ and a start time $b_i \in T_i$, defining its active indicator $a_{i,\tau} = \mathbb{I}[b_i \le \tau < b_i + t_i]$ for $\tau \in \mathcal{T}$. The schedule is feasible if and only if:
 \begin{align}
-1 \le s_i \le m, \quad s_i \in \mathbb{Z}, \qquad \forall i \in V, \label{eq:station_range} \\
-0 \le b_i \le c - t_i, \quad b_i \in \mathbb{Z}, \qquad \forall i \in V. \label{eq:start_range}
+\sum_{i \in V : s_i = s} t_i &\le c, && \forall s \in S, \label{eq:def_cap}\\
+b_i + t_i \le b_j \;\;\vee\;\; b_j + t_j &\le b_i, && \forall i < j \in V \text{ with } s_i = s_j, \label{eq:def_disj}\\
+s_i &\le s_j, && \forall (i, j) \in E, \label{eq:def_prec_st}\\
+s_i = s_j \;\implies\; b_i + t_i &\le b_j, && \forall (i, j) \in E. \label{eq:def_prec_in}
 \end{align}
-Task $i$ executes continuously on workstation $s_i$ during the half-open time interval $[b_i, b_i + t_i)$ and occupies discrete time slots $\tau \in \{b_i, b_i + 1, \dots, b_i + t_i - 1\}$. Half-open intervals allow a second task $j$ on the same station to start at the exact instant $b_j = b_i + t_i$ without overlapping.
-
-A schedule $(s, b)$ is feasible if and only if it satisfies three constraint groups:
-\begin{enumerate}
-    \item \textbf{Station Workload Capacity:} The total duration of tasks assigned to any workstation $s$ cannot exceed $c$:
-    \begin{equation}
-    \sum_{i \in V : s_i = s} t_i \le c, \qquad \forall s \in \{1, \dots, m\}. \label{eq:station_cap}
-    \end{equation}
-    \item \textbf{Same-Station Non-Overlapping:} Each workstation processes at most one task at any time instant $\tau$. For any two distinct tasks $i \neq j$ assigned to the same workstation, their execution intervals must be disjoint:
-    \begin{equation}
-    s_i = s_j \implies (b_i + t_i \le b_j) \lor (b_j + t_j \le b_i), \qquad \forall i, j \in V, \, i \neq j. \label{eq:disjoint}
-    \end{equation}
-    \item \textbf{Station-Dependent Precedence:} For every precedence edge $(i, j) \in E$, task $i$ must either be assigned to an earlier workstation ($s_i < s_j$) or, if assigned to the same workstation ($s_i = s_j$), complete before task $j$ starts:
-    \begin{equation}
-    (i, j) \in E \implies (s_i < s_j) \lor (s_i = s_j \land b_i + t_i \le b_j), \qquad \forall (i, j) \in E. \label{eq:precedence}
-    \end{equation}
-\end{enumerate}
-
-\subsection{Power Profile and Objective Function}
-At each discrete intra-cycle time slot $\tau \in \{0, 1, \dots, c-1\}$, the instantaneous power consumption $W(\tau)$ across the assembly line is the sum of power demands of all tasks active at time $\tau$:
+Condition~\eqref{eq:def_cap} caps workstation load, \eqref{eq:def_disj} prevents intra-station overlap, and \eqref{eq:def_prec_st}--\eqref{eq:def_prec_in} capture station-dependent cyclic precedence. Instantaneous line power at slot $\tau$ is $W(\tau) = \sum_{i=1}^n w_i a_{i,\tau}$, and the optimization objective minimizes peak power demand:
 \begin{equation}
-W(\tau) = \sum_{i=1}^n w_i \cdot \mathbf{1}[b_i \le \tau < b_i + t_i], \qquad \forall \tau \in \{0, \dots, c-1\}, \label{eq:power_profile}
-\end{equation}
-where $\mathbf{1}[\cdot] \in \{0, 1\}$ is the indicator function. The peak power demand over the cycle is:
-\begin{equation}
-P_{\text{peak}} = \max_{\tau \in \{0, \dots, c-1\}} W(\tau), \label{eq:ppeak_def}
-\end{equation}
-and the optimization objective is to minimize $P_{\text{peak}}$ over all feasible schedules $(s, b)$.
-
-\subsection{Analytical Lower and Upper Bounds}
-The total electrical energy consumed during one cycle is constant across all valid schedules:
-\begin{equation}
-E_{\text{total}} = \sum_{i=1}^n w_i t_i = \sum_{\tau = 0}^{c-1} W(\tau). \label{eq:energy}
-\end{equation}
-Since $W(\tau) \le P_{\text{peak}}$ for every $\tau \in \{0, \dots, c-1\}$, the peak cannot be smaller than the average power $\lceil E_{\text{total}} / c \rceil$, nor can it be smaller than the largest individual task power $\max_{i \in V} w_i$. Combining both gives the analytical lower bound $LB$ used in our SAT/MaxSAT models:
-\begin{equation}
-LB = \max \left\{ \max_{i \in V} w_i, \, \left\lceil \frac{\sum_{i=1}^n w_i t_i}{c} \right\rceil \right\}. \label{eq:lb}
-\end{equation}
-Similarly, because each of the $m$ workstations executes at most one task at any instant $\tau$, at most $\min(m, n)$ tasks can be simultaneously active across the line. Sorting the task power demands in non-increasing order $w_{(1)} \ge w_{(2)} \ge \dots \ge w_{(n)}$ yields a valid upper bound $UB$:
-\begin{equation}
-UB = \sum_{k=1}^{\min(m, n)} w_{(k)}. \label{eq:ub}
+\min_{(s,b)} \; P_{\mathrm{peak}}(s,b) = \max_{\tau \in \mathcal{T}} W(\tau).
+\label{eq:obj}
 \end{equation}
 
-\subsection{Worked Example (\texttt{01\_plan\_opt10})}
-\begin{figure}[pos=!t,align=\centering]
+Because total cycle energy $E_{\mathrm{tot}} = \sum_{i=1}^n w_i t_i$ is schedule-invariant and at most $\min(m, n)$ stations run concurrently at any slot, every optimal value $P^*$ satisfies analytical bounds $[LB, UB]$:
+\begin{equation}
+LB = \max\!\left\{\max_{i \in V} w_i,\;\; \left\lceil \frac{\sum_{i=1}^n w_i t_i}{c} \right\rceil\right\}, \qquad UB = \sum_{k=1}^{\min(m, n)} w_{(k)},
+\label{eq:bounds}
+\end{equation}
+where $w_{(1)} \ge w_{(2)} \ge \dots \ge w_{(n)}$ are the task power weights sorted in non-increasing order.
+
+\begin{figure}[t]
 \centering
 \begin{minipage}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\linewidth]{figures/schedule.pdf}
     \par\vspace{2pt}
-    {\footnotesize (a) Workstation assignment and intra-cycle task intervals.}
+    {\footnotesize (a) Optimal station-time assignment ($s=[1,2,2,3], b=[0,0,2,2]$).}
 \end{minipage}
 \hfill
 \begin{minipage}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\linewidth]{figures/power_profile.pdf}
     \par\vspace{2pt}
-    {\footnotesize (b) Cumulative instantaneous power demand $W(\tau)$ over $[0, 5)$.}
+    {\footnotesize (b) Power profile $W(\tau) = [8,8,10,10,10]$ attaining $P^* = LB = 10$.}
 \end{minipage}
-\caption{Optimal schedule and cumulative power profile for the worked example \texttt{01\_plan\_opt10} ($n=4, m=3, c=5$), achieving the analytical lower bound $P^* = LB = 10$ via start-time shifting on Station 3.}
+\caption{Illustrative SALBP-3PM instance (adapted from \cite{py2024}, $n=4, m=3, c=5$, $t=(5,2,3,3)$, $w=(4,4,2,4)$, chain $1 \prec 2 \prec 3 \prec 4$). Task~4 runs at $\tau=2$ on Station~3 concurrently with Task~3 on Station~2 because they process different workpiece units.}
 \label{fig:worked_example}
 \end{figure}
 
-To illustrate how cross-station concurrency and intra-cycle start shifting interact, consider fixture \texttt{01\_plan\_opt10} (from Py et al. \cite{py2024}, Example 2) with $n=4$ tasks, $m=3$ workstations, cycle time $c=5$, and a linear chain $1 \prec 2 \prec 3 \prec 4$:
-\begin{itemize}
-    \item Task 1: $t_1 = 5, w_1 = 4$; \quad Task 2: $t_2 = 2, w_2 = 4$; \quad Task 3: $t_3 = 3, w_3 = 2$; \quad Task 4: $t_4 = 3, w_4 = 4$.
-\end{itemize}
-The total energy is $E_{\text{total}} = 5(4) + 2(4) + 3(2) + 3(4) = 46$, giving $LB = \max\{4, \lceil 46 / 5 \rceil\} = 10$ and $UB = 4 + 4 + 4 = 12$.
+Figure~\ref{fig:worked_example} illustrates this cyclic semantics on a four-task chain ($LB = \max\{4, \lceil 46/5 \rceil\} = 10$): tasks 2 and 3 share Station~2 in sequence ($[0,2)$ and $[2,5)$), whereas task 4 runs on Station~3 over $[2,5)$ simultaneously with task 3 without violating $3 \prec 4$.
 
-Assigning stations $s = (1, 2, 2, 3)$ and start times $b = (0, 0, 2, 2)$ yields a feasible schedule:
-\begin{itemize}
-    \item Station 1 executes Task 1 on $[0, 5)$ with $w_1 = 4$ (station load $5 \le 5$).
-    \item Station 2 executes Task 2 on $[0, 2)$ ($w_2 = 4$) followed by Task 3 on $[2, 5)$ ($w_3 = 2$), satisfying same-station precedence $b_2 + t_2 = 2 \le b_3$ and capacity $2 + 3 = 5 \le 5$.
-    \item Station 3 executes Task 4 on $[2, 5)$ with $w_4 = 4$ (station load $3 \le 5$).
-\end{itemize}
-Notice that Task 1 ($s_1 = 1$) and Task 2 ($s_2 = 2$) both start at $\tau = 0$ and run concurrently during $[0, 2)$; this is valid under Eq.~\eqref{eq:precedence} because $s_1 < s_2$. Similarly, Task 3 ($s_3 = 2$) and Task 4 ($s_4 = 3$) run concurrently during $[2, 5)$ because $s_3 < s_4$. Evaluating Eq.~\eqref{eq:power_profile} gives $W(\tau) = w_1 + w_2 = 8$ for $\tau \in \{0, 1\}$ and $W(\tau) = w_1 + w_3 + w_4 = 10$ for $\tau \in \{2, 3, 4\}$, achieving the optimal peak $P^* = \max(8, 10) = 10 = LB$. Had Task 4 started at $b_4 = 0$, Tasks 1, 2, and 4 would overlap on $[0, 2)$, raising the peak to $12$. Figure~\ref{fig:worked_example} illustrates the decoded workstation schedule and cumulative power profile for \texttt{01\_plan\_opt10}.
+\subsection{Related Work}
+\label{sec:related_work}
 
-\FloatBarrier
-\section{Proposed SAT and MaxSAT Approaches}
+Classical SALBP formulations focus on cycle-time or station-count minimization and have been surveyed by Baybars \cite{baybars1986survey} and Scholl \cite{scholl1999balancing}. Extending assembly line balancing to electrical peak-power limits, Gianessi et al.\ \cite{gianessi2019} introduced SALBP-3PM and proposed an initial Mixed-Integer Linear Programming formulation. Lamy et al.\ \cite{lamy2020} subsequently investigated a specialized SALBP-3PM variant prohibiting intra-station idle times via MILP and metaheuristic task sequencing, showing that scheduling decisions can substantially flatten peak demand without enlarging line capacity.
 
-Boolean Satisfiability (SAT) and Maximum Satisfiability (MaxSAT) provide exact propositional formulations for combinatorial scheduling \cite{marquessilva2009cdcl, py2024, zheng2024}. In this section, we describe the time-indexed CNF feasibility core, At-Most-One (AMO) cardinality encodings, and PB/MaxSAT optimization algorithms implemented in \texttt{src/salbpm/sat.py} by Team Member 1.
+More recently, declarative SAT and MaxSAT methods emerged as effective exact alternatives to time-indexed MILP. Py et al.\ \cite{py2024} modeled SALBP-3PM feasibility in CNF and iteratively blocked peak-causing active task subsets, while Zheng et al.\ \cite{zheng2024} formulated Weighted Partial MaxSAT models with both unary and binary objective encodings on Scholl benchmark graphs. Kieu et al.\ \cite{kieu2025compact} further proposed compact SAT representations reducing precedence and peak-constraint overhead. In related scheduling domains, Koshimura et al.\ \cite{koshimura2010jssp} showed that order encoding paired with disjunctive start-time propagation reduces clause counts on open job-shop scheduling compared to direct one-hot encodings. For Pseudo-Boolean (PB) and At-Most-One (AMO) constraints inside Conflict-Driven Clause Learning (CDCL) solvers \cite{marquessilva2009cdcl,biere2020cadical}, sequential counters \cite{sinz2005towards} and Generalized Arc Consistency (GAC)-preserving PB translators \cite{manthey2014} in PySAT \cite{ignatiev2018pysat}, alongside the core-guided MaxSAT solver RC2 \cite{ignatiev2019rc2}, provide compact CNF primitives. Meanwhile, Constraint Programming engines such as IBM CPLEX CP Optimizer \cite{laborie2018cplex} and Google OR-Tools CP-SAT \cite{ortools} handle non-overlap and cumulative resource constraints natively without discretizing scheduling intervals over $c$. Our study bridges these lines by pairing precedence-based station windows with order-encoded disjunctive scheduling and assumption-guarded incremental SAT, evaluated under controlled single-threaded conditions against both CP engines and Gurobi/CPLEX MIP solvers \cite{gurobi,cplex}.
 
-\subsection{Propositional Variables and Core Feasibility Clauses}
-For each task $i \in V$, let $T_i = \{0, 1, \dots, c - t_i\}$ denote its set of valid start times. The time-indexed SAT core uses three families of primary Boolean variables managed by a shared \texttt{PySAT} \texttt{IDPool} \cite{ignatiev2018pysat}:
+\section{SAT and MaxSAT Formulations}
+
+\subsection{Direct Time-Indexed Core and Peak Optimizers}
+\label{sec:direct_sat}
+
+The baseline propositional feasibility core $\Phi_{\mathrm{base}}$ introduces Boolean variables $X_{i,s}$ ($i \in V, s \in S$) for station assignment, $B_{i,u}$ ($i \in V, u \in T_i$) for start times, and $A_{i,\tau}$ ($i \in V, \tau \in \mathcal{T}$) for active time slots, enforcing five constraint families:
 \begin{enumerate}
-    \item \textbf{Station Assignment ($X_{i,s}$):} For $i \in V$ and $s \in \{1, \dots, m\}$, $X_{i,s} = 1$ iff task $i$ is assigned to station $s$.
-    \item \textbf{Start Time ($B_{i,u}$):} For $i \in V$ and $u \in T_i$, $B_{i,u} = 1$ iff task $i$ starts at time $u$.
-    \item \textbf{Active Execution ($A_{i,\tau}$):} For $i \in V$ and $\tau \in \{0, \dots, c-1\}$, $A_{i,\tau} = 1$ iff task $i$ is active during slot $\tau$.
+    \item \textbf{(C1) Assignment:} Exactly-One ($\mathrm{EXO}$) constraints $\mathrm{EXO}(\{X_{i,s}\}_{s \in S})$ and $\mathrm{EXO}(\{B_{i,u}\}_{u \in T_i})$ for each task $i$, decomposed into one At-Least-One clause plus an At-Most-One ($\mathrm{AMO}$) network using PySAT's \texttt{Pairwise}, \texttt{Bitwise}, \texttt{Ladder}, or \texttt{SeqCounter} \cite{sinz2005towards} encoding.
+    \item \textbf{(C2) Start-to-Activity Channeling:} For every $i \in V$ and $\tau \in \mathcal{T}$, $A_{i,\tau} \leftrightarrow \bigvee_{u \in \mathcal{C}_{i,\tau}} B_{i,u}$ where $\mathcal{C}_{i,\tau} = \{u \in T_i : u \le \tau < u + t_i\}$.
+    \item \textbf{(C3) Same-Station Non-Overlap:} $\bigwedge_{i < j} \bigwedge_{s \in S} \bigwedge_{\tau \in \mathcal{T}} (\neg X_{i,s} \vee \neg X_{j,s} \vee \neg A_{i,\tau} \vee \neg A_{j,\tau})$, generating $O(n^2 m c)$ clauses.
+    \item \textbf{(C4) Cross-Station Precedence:} For $(i,j) \in E$ and $s_1 > s_2$, $\neg X_{i,s_1} \vee \neg X_{j,s_2}$ ($O(|E| m^2)$ clauses).
+    \item \textbf{(C5) Same-Station Precedence:} For $(i,j) \in E$, $s \in S$, and $v < u + t_i$, $\neg X_{i,s} \vee \neg X_{j,s} \vee \neg B_{i,u} \vee \neg B_{j,v}$ ($O(|E| m c^2)$ clauses).
 \end{enumerate}
-The total number of primary Boolean variables is $V_{\text{prim}} = nm + \sum_{i=1}^n (c - t_i + 1) + nc$.
+Because (C1)--(C2) force every task $i$ to set $A_{i,\tau} = \top$ at $t_i$ distinct slots in $\mathcal{T}$ and (C3) forbids two tasks assigned to the same station $s$ from co-activating any slot $\tau \in \mathcal{T}$, station capacity~\eqref{eq:def_cap} ($\sum_{i: s_i = s} t_i \le c$) is automatically satisfied without extra cardinality clauses.
 
-The feasibility core $\Phi_{\text{base}}$ consists of five hard clause groups:
-\begin{enumerate}
-    \item \textbf{Exactly-One Assignment (C1):} Each task $i \in V$ selects exactly one station and one valid start time ($\text{EXO} = \text{ALO} \wedge \text{AMO}$):
-    \begin{align}
-    \left(\bigvee_{s=1}^m X_{i,s}\right) \wedge \text{AMO}\Big(\{X_{i,s}\}_{s=1}^m\Big), \qquad \forall i \in V, \label{eq:sat_station_exo} \\
-    \left(\bigvee_{u \in T_i} B_{i,u}\right) \wedge \text{AMO}\Big(\{B_{i,u}\}_{u \in T_i}\Big), \qquad \forall i \in V. \label{eq:sat_start_exo}
-    \end{align}
-    \item \textbf{Start--Activity Equivalence Channeling (C2):} Let $C_{i,\tau} = \{u \in T_i \mid u \le \tau < u + t_i\}$ be the set of start times of task $i$ that cover time slot $\tau$. We enforce the equivalence $A_{i,\tau} \leftrightarrow \bigvee_{u \in C_{i,\tau}} B_{i,u}$ using binary forward clauses and one reverse clause:
-    \begin{equation}
-    \bigwedge_{u \in C_{i,\tau}} (\neg B_{i,u} \vee A_{i,\tau}) \;\wedge\; \left(\neg A_{i,\tau} \vee \bigvee_{u \in C_{i,\tau}} B_{i,u}\right), \qquad \forall i \in V, \, \tau \in \{0, \dots, c-1\}. \label{eq:sat_channeling}
-    \end{equation}
-    If $C_{i,\tau} = \emptyset$, the unit clause $(\neg A_{i,\tau})$ is added.
-    \item \textbf{Same-Station Non-Overlapping (C3):} No two distinct tasks $i < j$ can be simultaneously active on the same station $s$ at time $\tau$:
-    \begin{equation}
-    (\neg X_{i,s} \vee \neg X_{j,s} \vee \neg A_{i,\tau} \vee \neg A_{j,\tau}), \qquad \forall 1 \le i < j \le n, \, s \in \{1, \dots, m\}, \, \tau \in \{0, \dots, c-1\}. \label{eq:sat_nonoverlap}
-    \end{equation}
-    Notice that because every task $i$ starts at some $u \in T_i$ and stays active for $t_i$ slots within $[0, c)$, non-overlapping on station $s$ over $\{0, \dots, c-1\}$ automatically guarantees the station workload capacity $\sum_{i: s_i = s} t_i \le c$.
-    \item \textbf{Cross-Station Precedence (C4):} For each $(i, j) \in E$, task $i$ cannot be placed on a later station than task $j$:
-    \begin{equation}
-    (\neg X_{i,s_i} \vee \neg X_{j,s_j}), \qquad \forall (i, j) \in E, \, 1 \le s_j < s_i \le m. \label{eq:sat_prec_station}
-    \end{equation}
-    \item \textbf{Same-Station Precedence (C5):} For each $(i, j) \in E$, if both tasks share station $s$, any start-time pair $(u, v) \in T_i \times T_j$ with $v < u + t_i$ is forbidden:
-    \begin{equation}
-    (\neg X_{i,s} \vee \neg X_{j,s} \vee \neg B_{i,u} \vee \neg B_{j,v}), \qquad \forall (i, j) \in E, \, s \in \{1, \dots, m\}, \, u \in T_i, \, v \in T_j : v < u + t_i. \label{eq:sat_prec_start}
-    \end{equation}
-\end{enumerate}
-
-\subsection{At-Most-One (AMO) Encoding Comparison}
-In group C1, \texttt{CardEnc.equals(..., bound=1)} encodes each Exactly-One constraint ($\text{ALO} \wedge \text{AMO}$) over a literal group $\{z_1, \dots, z_k\}$ using one of four standard PySAT AMO encodings \cite{sinz2005towards, ignatiev2018pysat}:
+Building atop $\Phi_{\mathrm{base}}$, we evaluate two direct peak-minimization schemes:
 \begin{itemize}
-    \item \textbf{Pairwise (Binomial, \texttt{EncType.pairwise}):} Introduces $0$ auxiliary variables and emits $\binom{k}{2} = k(k-1)/2$ binary clauses $(\neg z_a \vee \neg z_b)$ for $1 \le a < b \le k$. It is compact for very small groups ($k \le 5$) but grows quadratically with $m$ and $c$.
-    \item \textbf{Bitwise (Binary, \texttt{EncType.bitwise}):} For $k > 2$, assigns each literal $z_a$ a unique $\lceil \log_2 k \rceil$-bit binary code using $\lceil \log_2 k \rceil$ auxiliary bit variables and $k \lceil \log_2 k \rceil$ binary clauses (plus 1 ALO clause), achieving the smallest auxiliary-variable footprint among non-quadratic encodings (for $k \le 2$, \texttt{CardEnc.equals} emits 0 auxiliary variables across all encodings).
-    \item \textbf{Ladder (\texttt{EncType.ladder}):} For $k > 2$, introduces $k + 1$ auxiliary ladder variables and $O(k)$ clauses (plus 1 ALO clause) to chain monotonicity across adjacent literals, scaling linearly in $k$ while maintaining Generalized Arc Consistency (GAC).
-    \item \textbf{Sequential Counter (\texttt{EncType.seqcounter}) \cite{sinz2005towards}:} For $k > 2$, introduces $k - 1$ auxiliary register variables $r_1, \dots, r_{k-1}$ representing partial sums $\sum_{a=1}^q z_a \ge 1$ and emits $3k - 5$ AMO clauses (plus 1 ALO clause), scaling linearly in $k$ while preserving GAC under unit propagation.
+    \item \textbf{Unary MaxSAT (\cite{zheng2024}):} Following the inaugural MaxSAT model of Zheng et al.\ \cite{zheng2024}, this formulation introduces unary threshold literals $U_1, \dots, U_{UB}$ with hard lower-bound unit clauses $(U_k)$ ($k \in \{1, \dots, LB\}$), symmetry clauses $\neg U_k \vee U_{k-1}$ ($k \in \{2, \dots, UB\}$), hard Binary-Merger PB constraints \cite{manthey2014} $\sum_{i=1}^n w_i A_{i,\tau} + \sum_{k=1}^{UB} \neg U_k \le UB$ ($\forall \tau \in \mathcal{T}$), and soft unit clauses $(\neg U_k)$ solved via \texttt{RC2} \cite{ignatiev2019rc2} over \texttt{Glucose3}. We evaluate both Sequential Counter (\texttt{Unary MaxSAT (Seq)}) and Pairwise (\texttt{Unary MaxSAT (PW)}) AMO cores. Note that while Zheng et al.\ also formulate a binary objective encoding reducing threshold variables from $UB$ to $O(\log UB)$, both variants preserve the same underlying $\Phi_{\mathrm{base}}$ feasibility core.
+    \item \textbf{Iterative PB SAT:} Instead of blocking individual active task subsets $\bigvee_{j \in C} \neg A_{j,\tau}$ as in \cite{py2024}, \texttt{Iterative PB SAT} solves $\Phi_{\mathrm{base}}$ iteratively with \texttt{CaDiCaL 1.5.3} \cite{biere2020cadical} in linear descent: after extracting an unconstrained schedule with peak $P$, it rebuilds the solver appending global constraints $\mathrm{PB}_{\mathrm{leq}}(\sum_i w_i A_{i,\tau} \le P - 1)$ for all $\tau \in \mathcal{T}$ until $P \le LB$ or \texttt{UNSAT}.
 \end{itemize}
 
-All four AMO encodings were cross-verified to 100\% agreement (10/10) against the exhaustive reference solver on the verification suite. Table~\ref{tab:amo_pilot} and Figure~\ref{fig:amo_comparison} compare their exact EXO clause counts and auxiliary variable counts across the six pilot benchmark instances. On the largest pilot instance (\texttt{warnecke\_c56\_m29}, $n=58, m=29, c=56$, $6{,}688$ primary variables), \texttt{Bitwise} uses the fewest auxiliary variables ($590$ vs.\ $3{,}324$ for \texttt{SeqCounter} and $3{,}556$ for \texttt{Ladder}, an $82.3\%$ auxiliary-variable reduction over \texttt{SeqCounter}), whereas \texttt{Sequential Counter} achieves the smallest EXO clause count ($9{,}972$ vs.\ $55{,}301$ for \texttt{Pairwise}, an $82.0\%$ clause reduction, and fewer clauses than both \texttt{Bitwise} at $18{,}428$ and \texttt{Ladder} at $13{,}876$). We therefore adopt \texttt{Sequential Counter} as our default linear AMO encoding and retain \texttt{Pairwise} as a zero-auxiliary baseline in the MaxSAT benchmarks. Meanwhile, the total clause count of the full feasibility core ($4.28\text{--}4.33 \times 10^6$ clauses on \texttt{warnecke\_c56\_m29}) remains dominated by the $\binom{n}{2}mc$ same-station non-overlap clauses in C3.
+Both direct SAT/MaxSAT designs encounter two structural bottlenecks on medium and large graphs: (C3) and (C5) generate $O(n^2mc + |E|mc^2)$ clauses (reaching $4.26 \times 10^6$ core clauses on \texttt{warnecke\_c54\_m31} and $7.89 \times 10^6$ on \texttt{warnecke\_c111\_m14}), and rebuilding the solver on each peak tightening discards all learned CDCL conflict clauses.
 
-\begin{table}[pos=!t]
+\subsection{Compact Disjunctive Order-Encoded Incremental SAT (\texttt{Compact Order-SAT})}
+\label{sec:compact_sat}
+
+To eliminate both bottlenecks simultaneously while preserving exactness, we formulate \texttt{Compact Order-SAT}, coupling four coordinated components.
+
+\paragraph{1. Precedence Station Windows.}
+Before allocating any Boolean variable, we compute the transitive ancestor set $\mathrm{anc}(i)$ and descendant set $\mathrm{desc}(i)$ in the DAG $(V, E)$ via topological traversal, yielding earliest and latest feasible workstation bounds:
+\begin{equation}
+E_i = \max\!\left\{1,\; \left\lceil \frac{t_i + \sum_{p \in \mathrm{anc}(i)} t_p}{c} \right\rceil\right\}, \qquad
+L_i = \min\!\left\{m,\; m + 1 - \left\lceil \frac{t_i + \sum_{q \in \mathrm{desc}(i)} t_q}{c} \right\rceil\right\}.
+\label{eq:station_windows}
+\end{equation}
+Forward and backward topological sweeps further enforce $E_v \ge E_u$ and $L_u \le L_v$ for all $(u,v) \in E$. If $t_i > c$, $\sum_i t_i > m c$, $(V,E)$ contains a cycle, or $E_i > L_i$, the instance is immediately certified \texttt{INFEASIBLE}. On \texttt{lutz2\_c11\_m49} ($m=49$), station windows shrink the average candidate station domain per task from $49$ down to $15.71$.
+
+\paragraph{2. Staircase Order Variables and Exact Channeling.}
+Rather than one-hot start-time $\mathrm{EXO}$ networks, we introduce monotone staircase variables \cite{koshimura2010jssp}:
+\begin{equation}
+\mathrm{ge}_{i,s} \leftrightarrow (s_i \ge s) \quad \forall s \in \{E_i + 1, \dots, L_i\}, \qquad
+\mathrm{sa}_{i,u} \leftrightarrow (b_i \ge u) \quad \forall u \in \{1, \dots, c - t_i\},
+\label{eq:order_vars}
+\end{equation}
+with boundary constants $\mathrm{ge}_{i,s} \equiv \top$ ($s \le E_i$), $\mathrm{ge}_{i,s} \equiv \bot$ ($s > L_i$), $\mathrm{sa}_{i,u} \equiv \top$ ($u \le 0$), and $\mathrm{sa}_{i,u} \equiv \bot$ ($u > c - t_i$). Monotonicity requires only unit-step 2-clauses:
+\begin{equation}
+\neg \mathrm{ge}_{i,s} \vee \mathrm{ge}_{i,s-1} \quad (\forall s \in \{E_i + 2, \dots, L_i\}), \qquad
+\neg \mathrm{sa}_{i,u} \vee \mathrm{sa}_{i,u-1} \quad (\forall u \in \{2, \dots, c - t_i\}).
+\label{eq:monotone}
+\end{equation}
+Station assignment indicators $X_{i,s}$ ($s \in [E_i, L_i]$) and time-slot activity indicators $A_{i,\tau}$ ($\tau \in \mathcal{T}$) are channeled using the difference of two staircase literals (at most three clauses per variable, eliminating start-time $\mathrm{AMO}$ networks and $O(nc^2)$ C2 clauses):
+\begin{equation}
+X_{i,s} \leftrightarrow \big(\mathrm{ge}_{i,s} \wedge \neg \mathrm{ge}_{i,s+1}\big), \qquad
+A_{i,\tau} \leftrightarrow \big(\mathrm{sa}_{i,\tau - t_i + 1} \wedge \neg \mathrm{sa}_{i,\tau + 1}\big).
+\label{eq:channel}
+\end{equation}
+
+\paragraph{3. Workstation Capacity and Compact Precedence.}
+Cross-station precedence~\eqref{eq:def_prec_st} reduces from $O(|E|m^2)$ clauses to at most $O(|E|m)$ 2-clauses over shared stations $s \in (\max(E_u, E_v), \min(L_u, L_v)]$:
+\begin{equation}
+\neg \mathrm{ge}_{u,s} \vee \mathrm{ge}_{v,s} \qquad \forall (u,v) \in E.
+\label{eq:compact_prec_st}
+\end{equation}
+Workstation duration capacity~\eqref{eq:def_cap} is encoded via Binary-Merger PB constraints over windowed tasks:
+\begin{equation}
+\mathrm{PB}_{\mathrm{leq}}\!\left(\sum_{i : E_i \le s \le L_i} t_i X_{i,s} \le c\right), \qquad \forall s \in S.
+\label{eq:pb_cap}
+\end{equation}
+
+\paragraph{4. Guarded Disjunctive Same-Station Non-Overlap.}
+For any unordered task pair $\{i, j\}$ ($i < j$) with overlapping station windows $[l_o, h_i] = [E_i, L_i] \cap [E_j, L_j] \neq \emptyset$:
+\begin{itemize}
+    \item If $t_i + t_j > c$, they can never share a station; we forbid co-location directly via $(\neg X_{i,s} \vee \neg X_{j,s})$ for $s \in [l_o, h_i]$.
+    \item Otherwise, we introduce $\mathrm{same}_{i,j}$ triggered by co-assignment ($X_{i,s} \wedge X_{j,s} \rightarrow \mathrm{same}_{i,j}$ for $s \in [l_o, h_i]$). When $j \in \mathrm{desc}(i)$ (respectively $i \in \mathrm{desc}(j)$), transitive precedence enforces $\mathrm{same}_{i,j} \rightarrow (b_i + t_i \le b_j)$ directly; for incomparable pairs, two directional literals enforce disjunction $(\neg \mathrm{same}_{i,j} \vee \mathrm{pr}_{i,j} \vee \mathrm{pr}_{j,i})$. Each guarded ordering constraint $\ell \rightarrow (b_\alpha + t_\alpha \le b_\beta)$ propagates via staircase shifts:
+    \begin{equation}
+    \big(\neg \ell \vee \neg \mathrm{sa}_{\alpha, u} \vee \mathrm{sa}_{\beta, u + t_\alpha}\big), \qquad \forall u \in \{0, \dots, c - t_\alpha\},
+    \label{eq:disj_shift}
+    \end{equation}
+    where $\mathrm{sa}_{\alpha,0} \equiv \top$ and $\mathrm{sa}_{\beta, v} \equiv \bot$ for $v > c - t_\beta$. Whenever $u + t_\alpha > c - t_\beta$, \eqref{eq:disj_shift} simplifies to $(\neg \ell \vee \neg \mathrm{sa}_{\alpha, u})$, which bans invalid late starts. This formulation removes all $O(n^2 m c)$ C3 clauses and all $O(|E|mc^2)$ C5 clauses.
+\end{itemize}
+
+\begin{table}[t]
 \centering
-\caption{Exact Core CNF Size Comparison across Four PySAT AMO Encodings on Pilot Instances}
-\label{tab:amo_pilot}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lcrrrrrr@{}}
+\caption{Summary of propositional SAT and MaxSAT solver configurations evaluated in this study.}
+\label{tab:sat_configs}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
 \toprule
-Instance & $(n, m, c)$ & Prim.\ Vars & PW Clauses & Bitwise Clauses (Aux) & Ladder Clauses (Aux) & SeqCounter Clauses (Aux) & Total Core (Seq) \\ \midrule
-\texttt{mertens\_c7\_m5} & $(7, 5, 7)$ & 111 & 131 & 182 (35) & 255 (73) & 143 (47) & $1{,}507$ \\
-\texttt{jackson\_c9\_m6} & $(11, 6, 9)$ & 229 & 360 & 410 (64) & 542 (152) & 324 (108) & $6{,}026$ \\
-\texttt{mitchell\_c15\_m8} & $(21, 8, 15)$ & 714 & $1{,}873$ & $1{,}442$ (142) & $1{,}638$ (441) & $1{,}071$ (357) & $47{,}481$ \\
-\texttt{sawyer\_c27\_m13} & $(30, 13, 27)$ & $1{,}716$ & $7{,}114$ & $4{,}038$ (254) & $3{,}684$ (966) & $2{,}538$ (846) & $256{,}516$ \\
-\texttt{buxey\_c30\_m12} & $(29, 12, 30)$ & $1{,}793$ & $7{,}895$ & $4{,}220$ (252) & $3{,}750$ (981) & $2{,}595$ (865) & $287{,}821$ \\
-\texttt{warnecke\_c56\_m29} & $(58, 29, 56)$ & $6{,}688$ & $55{,}301$ & $18{,}428$ (\textbf{590}) & $13{,}876$ ($3{,}556$) & \textbf{9{,}972} ($3{,}324$) & $4{,}281{,}466$ \\ \bottomrule
-\multicolumn{8}{l}{\footnotesize Pairwise introduces 0 auxiliary variables. Values in parentheses report auxiliary AMO variables generated by \texttt{CardEnc.equals}.}
+Configuration & Paradigm & Core Encoding & Non-Overlap & Peak Search & Backend Solver \\
+\midrule
+Unary MaxSAT (Seq) & MaxSAT & Direct one-hot + SeqCounter AMO & $O(n^2mc)$ slot & Unary threshold soft clauses & RC2 / Glucose3 \\
+Unary MaxSAT (PW) & MaxSAT & Direct one-hot + Pairwise AMO & $O(n^2mc)$ slot & Unary threshold soft clauses & RC2 / Glucose3 \\
+Iterative PB SAT & Direct SAT & Direct one-hot + SeqCounter AMO & $O(n^2mc)$ slot & Non-inc.\ linear descent ($K \leftarrow P{-}1$) & CaDiCaL 1.5.3 \\
+Order-SAT (No-Win) & Ablation SAT & Staircase order, $[1,m]$ full domain & Disjunctive order & Incremental binary search (assumptions) & CaDiCaL 1.9.5 \\
+Order-SAT (Non-Inc) & Ablation SAT & Staircase order + $[E_i, L_i]$ windows & Disjunctive order & Non-inc.\ binary search (solver rebuild) & CaDiCaL 1.9.5 \\
+\textbf{\texttt{Compact Order-SAT}} & \textbf{Proposed SAT} & Staircase order + $[E_i, L_i]$ windows & Disjunctive order & Incremental binary search (assumptions) & CaDiCaL 1.9.5 \\
+\bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\begin{figure}[pos=!t,align=\centering]
+\begin{algorithm}[t]
+\caption{Incremental Assumption-Guarded Binary Search in \texttt{Compact Order-SAT}}
+\label{alg:compact_inc}
+\begin{algorithmic}[1]
+\REQUIRE Instance $(V, E, m, c, t, w)$, analytical bounds $[LB, UB]$, time limit $T_{\max}$
+\STATE Build core feasibility CNF $\Phi_{\mathrm{core}}$ via \eqref{eq:station_windows}--\eqref{eq:disj_shift}; return \texttt{INFEASIBLE} if any window is empty
+\STATE Initialize persistent incremental solver $\mathcal{S} \leftarrow \mathrm{InitSolver}(\Phi_{\mathrm{core}})$
+\IF{$\mathrm{Solve}(\mathcal{S}) = \texttt{UNSAT}$}
+    \RETURN \texttt{INFEASIBLE}
+\ENDIF
+\STATE Extract satisfying assignment $M \leftarrow \mathrm{Model}(\mathcal{S})$; decode schedule $(s^*, b^*)$ with peak $P^* \leftarrow \max_\tau W(\tau)$
+\IF{$P^* \le LB$}
+    \RETURN $(\texttt{OPTIMAL}, P^*, s^*, b^*)$
+\ENDIF
+\STATE Set binary search interval $[lo, hi] \leftarrow [LB, P^* - 1]$
+\WHILE{$lo \le hi$ and remaining time $> 0$}
+    \STATE $mid \leftarrow \lfloor (lo + hi)/2 \rfloor$; allocate fresh assumption literal $\alpha_{mid}$
+    \FOR{$\tau \in \{0, \dots, c - 1\}$}
+        \STATE Guard $\mathrm{PB}_{\mathrm{leq}}(\sum_{i=1}^n w_i A_{i,\tau} \le mid)$ clauses $C$ as $(\neg \alpha_{mid} \vee C)$ and append to $\mathcal{S}$
+    \ENDFOR
+    \IF{$\mathrm{Solve}(\mathcal{S}, \text{assumptions}=[\alpha_{mid}]) = \texttt{SAT}$}
+        \STATE $M \leftarrow \mathrm{Model}(\mathcal{S})$; $\mathcal{S} \leftarrow \mathcal{S} \cup \{[\alpha_{mid}]\}$ \COMMENT{extract model before committing unit clause}
+        \STATE Decode $(s^*, b^*)$ and actual peak $P_{\mathrm{new}} \le mid$; update $P^* \leftarrow P_{\mathrm{new}}$, $hi \leftarrow P_{\mathrm{new}} - 1$
+    \ELSE
+        \STATE $\mathcal{S} \leftarrow \mathcal{S} \cup \{[\neg \alpha_{mid}]\}$; update $lo \leftarrow mid + 1$
+    \ENDIF
+\ENDWHILE
+\RETURN $(\texttt{OPTIMAL} \text{ if } lo > hi \text{ else } \texttt{FEASIBLE},\; P^*, s^*, b^*)$
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:compact_inc} summarizes the incremental search loop. Extracting the satisfying assignment prior to permanently locking the unit clause $[\alpha_{mid}]$ preserves the valid solver state in \texttt{CaDiCaL 1.9.5} while retaining all learned conflict clauses across binary search steps. Table~\ref{tab:sat_configs} contrasts all six SAT/MaxSAT configurations studied in this report.
+
+\section{Exact MIP and CP Baselines}
+
+To benchmark propositional encodings fairly against mathematical programming and constraint scheduling technologies, we implement four exact single-threaded baselines solving the identical SALBP-3PM specification with zero optimality gap.
+
+\subsection{Time-Indexed Mixed-Integer Linear Programming (MIP)}
+
+Both \textbf{Gurobi MIP} and \textbf{IBM CPLEX MIP} solve a unified linear formulation using five variable groups: binary station indicators $X_{is} \in \{0,1\}$, binary start indicators $B_{iu} \in \{0,1\}$ ($u \in T_i$), continuous activity variables $A_{it} \in [0,1]$, binary McCormick linearization variables $Y_{ist} \in \{0,1\}$ representing $X_{is} A_{it}$, and an integer peak variable $P \in [LB_0, UB]$ ($LB_0 = \max_i w_i$):
+\begin{align}
+\min \;\; P \quad \text{s.t.}\quad
+&\sum_{s=1}^m X_{is} = 1, \quad \sum_{u \in T_i} B_{iu} = 1, && \forall i \in V, \label{eq:mip_exo}\\
+&\sum_{i=1}^n t_i X_{is} \le c, && \forall s \in S, \label{eq:mip_cap}\\
+&A_{it} = \sum_{u = \max(0, t - t_i + 1)}^{\min(t, c - t_i)} B_{iu}, && \forall i \in V,\; t \in \mathcal{T}, \label{eq:mip_act}\\
+&\sum_{s=1}^m s X_{is} \le \sum_{s=1}^m s X_{js}, \qquad \forall (i,j) \in E, \label{eq:mip_prec_st}\\
+&\sum_{u \in T_i} u B_{iu} + t_i \le \sum_{v \in T_j} v B_{jv} + c(2 - X_{is} - X_{js}), && \forall (i,j) \in E,\; s \in S, \label{eq:mip_prec}\\
+&Y_{ist} \le X_{is}, \quad Y_{ist} \le A_{it}, \quad Y_{ist} \ge X_{is} + A_{it} - 1, && \forall i \in V,\; s \in S,\; t \in \mathcal{T}, \label{eq:mip_mccormick}\\
+&\sum_{i=1}^n Y_{ist} \le 1 \;\; (\forall s, t), \qquad \sum_{i=1}^n w_i A_{it} \le P \;\; (\forall t). \label{eq:mip_peak}
+\end{align}
+Because $B_{iu} \in \{0,1\}$ with $\sum_u B_{iu} = 1$, equality~\eqref{eq:mip_act} forces $A_{it} \in \{0,1\}$ at every integer solution while reducing the number of integer variables branched on, and summing~\eqref{eq:mip_peak} over $t \in \mathcal{T}$ automatically enforces $P \ge \lceil \sum_i w_i t_i / c \rceil$ at any integer optimum (and at root LP rounding) despite declaring $P \ge LB_0$. Setting Big-$M = c$ in~\eqref{eq:mip_prec} is tight: when $X_{is} = X_{js} = 1$ the slack vanishes, whereas when $X_{is} + X_{js} \le 1$ the right-hand side is at least $c \ge b_i + t_i$.
+
+\subsection{Interval-Based Constraint Programming (CP)}
+
+In contrast to time-indexed MIP, interval CP decouples variable count from cycle time $c$:
+\begin{itemize}
+    \item \textbf{Google OR-Tools CP-SAT:} Uses integer decision variables $s_i \in [1,m]$ and $b_i \in [0, c-t_i]$, a mandatory fixed-size interval $\mathrm{itv}_i$ of duration $t_i$, and $m$ optional station intervals $\mathrm{opt}_{i,s}$ linked bidirectionally ($\leftrightarrow$) to $s_i = s$ via reified enforcement literals. Station non-overlap uses a per-station \texttt{NoOverlap} constraint over $\{\mathrm{opt}_{i,s}\}_{i \in V}$, precedence uses $s_i \le s_j$ and conditional $(s_i = s_j) \Rightarrow b_i + t_i \le b_j$, and peak minimization uses a global \texttt{Cumulative} constraint over $\{\mathrm{itv}_i\}$ with power heights $\{w_i\}$ and capacity variable $P$.
+    \item \textbf{IBM CPLEX CP Optimizer:} Links each main interval $\mathrm{itv}_i$ to optional station intervals via an \texttt{alternative} constraint over $\{\mathrm{opt}_{i,s}\}_{s \in S}$, enforces per-station \texttt{no-overlap} and $\sum_i t_i\,\mathrm{presence}(\mathrm{opt}_{i,s}) \le c$, applies \texttt{end-before-start} to every pair $(\mathrm{opt}_{i,s}, \mathrm{opt}_{j,s})$ for $(i,j) \in E$ (automatically satisfied when either task is absent on $s$), and minimizes $P$ bounding the sum of step-wise \texttt{pulse}$(\mathrm{itv}_i, w_i)$ functions \cite{laborie2018cplex}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Asymptotic model size complexity and exact core variable/constraint counts across paradigms.}
+\label{tab:model_sizes}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+Paradigm & Asymptotic Vars / Core Constraints & \texttt{mertens\_c6\_m6} & \texttt{mitchell\_c14\_m8} & \texttt{warnecke\_c54\_m31} \\
+\midrule
+Time-Indexed MIP & $O(nmc)$ vars / $O(nmc + |E|m)$ constr. & 357 / 902 & 3,025 / 7,769 & 103,665 / 298,523 \\
+Interval CP (CP-SAT) & $O(nm)$ vars / $O(nm + |E|)$ constr. & 63 / 164 & 238 / 642 & 1,985 / 5,764 \\
+Direct SAT (SeqCounter) & $O(nm+nc)$ vars / $O(n^2mc + |E|mc^2)$ clauses & 149 / 1,390 & 1,007 / 42,395 & 9,895 / 4,261,708 \\
+\textbf{\texttt{Compact Order-SAT}} & $O(nm+nc+n^2)$ vars / $O(n^2c+|E|m)$ clauses & 229 / 500 & 1,219 / 4,100 & 20,614 / 87,844 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:model_sizes} highlights the scaling contrast: Time-Indexed MIP reaches $103{,}665$ variables on 58-task \texttt{warnecke\_c54\_m31} and Direct SAT (including C4--C5) generates $4{,}261{,}708$ core clauses, whereas Interval CP stays independent of $c$ ($1{,}985$ variables) and \texttt{Compact Order-SAT} cuts total core SAT clauses by 97.9\% down to $87{,}844$.
+
+\section{Computational Experiments}
+
+\subsection{Experimental Setup and Independent Verification}
+
+All benchmarks are drawn from the standard Scholl SALBP-1 dataset \cite{salbpdata,scholl1999balancing} with deterministic integer power weights $w_i \in [5, 50]$ generated under fixed seed \texttt{2026}. The main benchmark suite comprises 24 instances organized into three tiers: \textbf{Small} (\texttt{mertens}, $n=7$; \texttt{jackson}, $n=11$; \texttt{mitchell}, $n=21$), \textbf{Medium} (\texttt{buxey}, $n=29$; \texttt{sawyer}, $n=30$; \texttt{gunther}, $n=35$), and \textbf{Large} (\texttt{warnecke}, $n=58$; \texttt{lutz2}, $n=89$, up to $m=49$ stations). In addition, six representative pilot instances spanning Small, Medium, and \texttt{warnecke} graphs (\texttt{mertens\_c7\_m5}, \texttt{jackson\_c9\_m6}, \texttt{mitchell\_c15\_m8}, \texttt{sawyer\_c27\_m13}, \texttt{buxey\_c30\_m12}, and \texttt{warnecke\_c56\_m29}) are used separately to profile EXO/AMO encoding scaling.
+
+All eight solvers and two ablation variants execute in isolated single-threaded worker processes (\texttt{1} thread, \texttt{seed = 2026}, optimality gap $0$) on a Windows~11 workstation (16\,GB RAM) using Python~3.12 with PySAT~1.9.dev15, Google OR-Tools~9.15, Gurobi~13.0.3, and IBM ILOG CPLEX Optimization Studio~22.2 (academic editions for both MIP and CP). Each run receives a \textbf{180\,s} time budget, and solver performance is evaluated using \textbf{in-process solving time} ($t_{\mathrm{build}} + t_{\mathrm{solve}}$, excluding Python interpreter and library import overhead) so fast engines are compared strictly on modeling and search efficiency rather than process startup latency.
+
+Prior to benchmarking, every configuration was cross-verified across 10 small verification fixtures (7 feasible and 3 infeasible edge cases including zero-power tasks, unit-duration overload, and cyclic-precedence checks) against an independent exhaustive reference oracle ($80/80$ runs passing with 100\% objective and feasibility agreement). Across all 192 main benchmark runs and 96 SAT ablation runs, a standalone $O(n+c)$ difference-array validator recorded $0$ invalid schedules and $0$ cross-solver bound conflicts.
+
+\subsection{AMO Scaling and SAT Encoding Ablation Study}
+\label{sec:ablation}
+
+\begin{figure}[t]
 \centering
 \begin{minipage}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\linewidth]{figures/amo_clauses.pdf}
     \par\vspace{2pt}
-    {\footnotesize (a) Exactly-One (EXO) assignment clauses (log scale).}
+    {\footnotesize (a) EXO clause count across 6 pilot instances.}
 \end{minipage}
 \hfill
 \begin{minipage}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\linewidth]{figures/amo_aux_vars.pdf}
     \par\vspace{2pt}
-    {\footnotesize (b) Auxiliary AMO variables (Pairwise uses 0).}
+    {\footnotesize (b) Auxiliary AMO variable count.}
 \end{minipage}
-\caption{Scaling comparison of four PySAT At-Most-One (AMO) encodings across the six pilot benchmark instances: Sequential Counter minimizes EXO clauses ($-82.0\%$ vs.\ Pairwise on \texttt{warnecke\_c56\_m29}), while Bitwise minimizes auxiliary variables ($O(\log k)$ per group).}
-\label{fig:amo_comparison}
+\caption{Pure Exactly-One (EXO) encoding scaling across four PySAT AMO encodings on the six pilot instances (\texttt{mertens\_c7\_m5} to \texttt{warnecke\_c56\_m29}). \texttt{SeqCounter} reduces pure EXO clauses by 82.0\% over \texttt{Pairwise} on \texttt{warnecke\_c56\_m29} ($9{,}972$ vs.\ $55{,}301$) while preserving arc consistency.}
+\label{fig:amo_scaling}
 \end{figure}
 
-\subsection{Iterative Pseudo-Boolean SAT Bound Search}
-Our first optimization method (\texttt{solve\_iterative\_sat\_pb} in \texttt{sat.py}) solves SALBP-3PM through a sequence of SAT decision queries using CaDiCaL (\texttt{cadical153}) \cite{biere2020cadical}. For a target peak bound $K$, the power limit at each time slot $\tau \in \{0, \dots, c-1\}$ is a linear Pseudo-Boolean (PB) inequality:
-\begin{equation}
-\sum_{i=1}^n w_i A_{i,\tau} \le K, \qquad \forall \tau \in \{0, \dots, c-1\}. \label{eq:pb_constraint}
-\end{equation}
-Each inequality in Eq.~\eqref{eq:pb_constraint} is translated into CNF via \texttt{PBEnc.leq} using the binary-merge PB encoding (\texttt{PBEncType.\allowbreak binmerge}) of Manthey et al. \cite{manthey2014}, provided by \texttt{pypblib} in PySAT \cite{ignatiev2018pysat}.
+Figure~\ref{fig:amo_scaling} compares four PySAT AMO encodings on the six pilot instances. On \texttt{warnecke\_c56\_m29}, \texttt{SeqCounter} reduces pure EXO assignment clauses from $55{,}301$ (\texttt{Pairwise}) to $9{,}972$ ($-82.0\%$) using $3{,}324$ auxiliary variables while maintaining GAC, whereas \texttt{Bitwise} uses only $590$ auxiliary variables ($18{,}428$ clauses). Consequently, \texttt{SeqCounter} serves as the default linear AMO encoding in \texttt{Iterative PB SAT} and \texttt{Unary MaxSAT (Seq)}.
 
-Algorithm~\ref{alg:iterative_sat} summarizes the bound-search loop. Iteration 1 solves the unconstrained feasibility core $\Phi_{\text{base}}$ ($K = \infty$). If $\Phi_{\text{base}}$ is UNSAT, the instance is certified \texttt{INFEASIBLE}. Otherwise, the model is decoded into a schedule $(s, b)$ with actual peak $P$. If $P \le LB$, the schedule is immediately certified \texttt{OPTIMAL}. Otherwise, the solver tightens the bound to $K = P - 1$ and rebuilds $\Phi_K$ until either $\Phi_K$ becomes UNSAT (proving that the previous incumbent $P$ is \texttt{OPTIMAL}), $P$ reaches $LB$, or the timeout expires (returning \texttt{FEASIBLE} with the best incumbent, or \texttt{UNKNOWN} if Iteration~1 times out, rather than claiming optimality; all returned schedules are validated externally by \texttt{experiments.py}).
+To isolate the impact of each design choice in \texttt{Compact Order-SAT}, we benchmark four SAT configurations across all 24 main instances at 180\,s: \texttt{Direct Iterative PB SAT}, \texttt{Order-SAT (No-Win)} (removing station windows $[E_i, L_i]$ while keeping staircase order encoding and disjunctive ordering), \texttt{Order-SAT (Non-Inc)} (retaining windows and disjunctive ordering while rebuilding the solver on each binary-search step), and full \texttt{Compact Order-SAT}. Using a \texttt{Pairwise} direct core instead of \texttt{SeqCounter} reduces median core variables ($2{,}359$ vs.\ $3{,}456$; max $12{,}198$ vs.\ $17{,}842$) at the expense of higher clause counts (median $370{,}941$, max $8{,}093{,}209$ clauses on \texttt{warnecke\_c111\_m14}).
 
-\begin{algorithm}[ht]
-\caption{Non-Incremental Iterative Pseudo-Boolean SAT Bound Search}
-\label{alg:iterative_sat}
-\begin{algorithmic}[1]
-\REQUIRE Problem instance $(V, E, m, c, t, w)$, analytical lower bound $LB$, timeout $T_{\text{max}}$
-\ENSURE Status (\texttt{OPTIMAL}, \texttt{FEASIBLE}, \texttt{INFEASIBLE}, or \texttt{UNKNOWN}) and best schedule $(s^*, b^*)$
-\STATE $K \leftarrow \text{None}$, $\text{best\_sol} \leftarrow \text{None}$, $\text{best\_peak} \leftarrow \text{None}$
-\WHILE{elapsed time $< T_{\text{max}}$}
-    \STATE Build core feasibility formula $\Phi \leftarrow \Phi_{\text{base}}$
-    \IF{$K \neq \text{None}$}
-        \STATE Append $\text{PBEnc.leq}\big(\sum_{i=1}^n w_i A_{i,\tau} \le K\big)$ to $\Phi$ for all $\tau \in \{0, \dots, c-1\}$
-    \ENDIF
-    \STATE Solve $\Phi$ with CDCL SAT solver (\texttt{cadical153}) under remaining time budget
-    \IF{solver interrupted by timeout}
-        \RETURN \texttt{FEASIBLE} with $(\text{best\_sol}, \text{best\_peak})$ if $\text{best\_sol} \neq \text{None}$ else \texttt{UNKNOWN}
-    \ELSIF{$\Phi$ is UNSAT}
-        \RETURN \texttt{INFEASIBLE} if $\text{best\_sol} = \text{None}$ else \texttt{OPTIMAL} with $(\text{best\_sol}, \text{best\_peak})$
-    \ENDIF
-    \STATE Decode schedule $(s, b)$ from model; compute actual peak $P \leftarrow \max_\tau W(\tau)$
-    \STATE $\text{best\_sol} \leftarrow (s, b)$, $\text{best\_peak} \leftarrow P$
-    \IF{$P \le LB$}
-        \RETURN \texttt{OPTIMAL} with $(\text{best\_sol}, \text{best\_peak})$
-    \ENDIF
-    \STATE $K \leftarrow P - 1$
-\ENDWHILE
-\RETURN \texttt{FEASIBLE} with $(\text{best\_sol}, \text{best\_peak})$ if $\text{best\_sol} \neq \text{None}$ else \texttt{UNKNOWN}
-\end{algorithmic}
-\end{algorithm}
+\begin{table}[t]
+\centering
+\caption{24-instance SAT encoding ablation: exact core CNF sizes (Median / Max across 24 instances) and 180\,s solving outcomes using in-process time. Common-13 aggregates the 13 instances proved \texttt{OPTIMAL} by all four configurations.}
+\label{tab:ablation_24}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Configuration & \multicolumn{2}{c}{Core Variables} & \multicolumn{2}{c}{Core Clauses} & OPT & FEAS & UNK & \multicolumn{2}{c}{Common-13 Time (s)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){9-10}
+ & Median & Max & Median & Max &  &  &  & Median & Mean \\
+\midrule
+Direct Iterative PB SAT & \textbf{3,456} & \textbf{17,842} & 358,014 & 7,890,290 & 13 & 8 & 3 & 2.732 & 21.779 \\
+Order-SAT (No-Win) & 6,583 & 44,956 & 35,218 & 314,293 & \textbf{15} & \textbf{9} & \textbf{0} & 0.252 & 1.190 \\
+Order-SAT (Non-Inc) & 4,541 & 21,474 & \textbf{26,834} & \textbf{197,376} & \textbf{15} & \textbf{9} & \textbf{0} & \textbf{0.232} & 0.980 \\
+\textbf{\texttt{Compact Order-SAT} (Full)} & 4,541 & 21,474 & \textbf{26,834} & \textbf{197,376} & \textbf{15} & \textbf{9} & \textbf{0} & 0.274 & \textbf{0.710} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
-\FloatBarrier
-\subsection{Unary MaxSAT Formulation}
-Our second optimization method (\texttt{build\_maxsat\_unary\_wcnf} and \texttt{solve\_maxsat\_unary} in \texttt{sat.py}) follows the Unary MaxSAT encoding of Zheng et al. \cite{zheng2024}. We introduce $UB$ auxiliary threshold variables $U_1, U_2, \dots, U_{UB}$, where $U_j = 1$ indicates that the peak power is at least $j$. Hard unit clauses fix the first $LB$ threshold variables to true, and binary hard clauses enforce unary ordering:
-\begin{align}
-(U_j), \qquad & \forall j \in \{1, \dots, \min(LB, UB)\}, \label{eq:unary_lb} \\
-(\neg U_j \vee U_{j-1}), \qquad & \forall j \in \{2, \dots, UB\}. \label{eq:unary_mono}
-\end{align}
-Under Eq.~\eqref{eq:unary_mono}, the integer peak level represented by the unary chain is $H = \sum_{j=1}^{UB} U_j$. Substituting $U_j = 1 - \neg U_j$ rewrites the power constraint $\sum_{i=1}^n w_i A_{i,\tau} \le \sum_{j=1}^{UB} U_j$ with a constant right-hand side $UB$:
-\begin{equation}
-\sum_{i=1}^n w_i A_{i,\tau} + \sum_{j=1}^{UB} 1 \cdot (\neg U_j) \le UB, \qquad \forall \tau \in \{0, \dots, c-1\}, \label{eq:unary_pb}
-\end{equation}
-which is compiled into hard CNF clauses via \texttt{PBEnc.leq} with binary-merge encoding \cite{manthey2014}. Finally, unit soft clauses $(\neg U_j)$ with weight $1$ are added for all $j \in \{1, \dots, UB\}$:
-\begin{equation}
-\text{Soft clause: } (\neg U_j), \quad \text{weight} = 1, \qquad \forall j \in \{1, \dots, UB\}. \label{eq:unary_soft}
-\end{equation}
-Because $(\neg U_j)$ is falsified whenever $U_j = 1$ (including the $LB$ fixed variables), the total soft-clause violation cost computed by the RC2 MaxSAT solver \cite{ignatiev2019rc2} equals $\sum_{j=1}^{UB} U_j = P_{\text{peak}}$ directly, which our implementation verifies via an explicit consistency check $\texttt{rc2\_cost} = \sum_j U_j = P_{\text{peak}}$.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/ablation_cactus.pdf}
+\caption{SAT ablation cactus plot (in-process solving time on log scale, 180\,s limit). Order encoding + disjunctive ordering accounts for the main speedup over Direct Iterative PB SAT, while station windows and assumption-based incremental search tighten the hardest solved instances.}
+\label{fig:ablation_cactus}
+\end{figure}
 
-\subsection{Compact Disjunctive Order-Encoded Incremental SAT (\texttt{sat\_compact.py})}
-Although Iterative PB SAT improves over Unary MaxSAT on Medium instances, Eq.~\eqref{eq:sat_nonoverlap} still emits $\binom{n}{2}mc$ clauses ($>2.7 \times 10^6$ clauses on 58-task \texttt{warnecke} instances), and rebuilding the solver at every iteration discards learned conflict clauses. To remove both bottlenecks while keeping the formulation compact, we introduce \texttt{Compact Order-SAT} (\texttt{src/salbpm/sat\_compact.py}), combining four exact techniques:
+Table~\ref{tab:ablation_24} and Figure~\ref{fig:ablation_cactus} reveal three findings:
 \begin{enumerate}
-    \item \textbf{Precedence Station Windows ($[E_i, L_i]$):} Using the transitive ancestors $\text{Anc}(i)$ and descendants $\text{Desc}(i)$ in the precedence DAG $G = (V, E)$ \cite{scholl1999balancing}, task $i$ cannot be placed before station $E_i$ or after station $L_i$:
-    \begin{equation}
-    E_i = \max\!\left(1, \, \left\lceil \frac{t_i + \sum_{p \in \text{Anc}(i)} t_p}{c} \right\rceil\right), \qquad
-    L_i = \min\!\left(m, \, m + 1 - \left\lceil \frac{t_i + \sum_{q \in \text{Desc}(i)} t_q}{c} \, \right\rceil\right),
-    \end{equation}
-    propagated monotonically along edges ($E_u \le E_v$, $L_u \le L_v$ for all $(u, v) \in E$). Variables are allocated only over $s \in [E_i, L_i]$, and any $E_i > L_i$ certifies \texttt{INFEASIBLE} at build time.
-    \item \textbf{Order Encoding for Stations and Start Times:} Adapting SAT order-encoding scheduling \cite{koshimura2010jssp}, we define staircase variables $G_{i,s} \Leftrightarrow (s_i \ge s)$ for $s \in [E_i + 1, L_i]$ and $S_{i,u} \Leftrightarrow (b_i \ge u)$ for $u \in [1, c - t_i]$, constrained by binary monotonicity clauses $(\neg G_{i,s} \vee G_{i,s-1})$ and $(\neg S_{i,u} \vee S_{i,u-1})$, with station indicators $X_{i,s} \leftrightarrow (G_{i,s} \wedge \neg G_{i,s+1})$. This yields three direct simplifications: (i) start times require no AMO clauses ($b_i = \max\{u : S_{i,u} = 1\}$), (ii) cross-station precedence C4 collapses from $O(|E|m^2)$ to $O(|E|m)$ binary clauses $(\neg G_{u,s} \vee G_{v,s})$, and (iii) active execution C2 collapses from $O(nc^2)$ to $O(nc)$ clauses:
-    \begin{equation}
-    A_{i,\tau} \leftrightarrow \big(S_{i,\tau - t_i + 1} \wedge \neg S_{i,\tau + 1}\big), \qquad \forall i \in V, \, \tau \in \{0, \dots, c-1\},
-    \end{equation}
-    with boundary truth values substituting out-of-range $S$ indices. Redundant PB station capacity constraints $\sum_{i : E_i \le s \le L_i} t_i X_{i,s} \le c$ prune station overloads early.
-    \item \textbf{Disjunctive Pairwise Ordering Replacing C3:} For each pair $i < j$ whose windows intersect on $W_{i,j} = [E_i, L_i] \cap [E_j, L_j] \neq \emptyset$, pairs with $t_i + t_j > c$ directly forbid sharing any $s \in W_{i,j}$ via $(\neg X_{i,s} \vee \neg X_{j,s})$. Otherwise, a Boolean guard $\text{same}_{i,j}$ is triggered via $(\neg X_{i,s} \vee \neg X_{j,s} \vee \text{same}_{i,j})$ and paired with ordering literals $\text{pr}_{i,j}, \text{pr}_{j,i}$ ($(\neg \text{same}_{i,j} \vee \text{pr}_{i,j} \vee \text{pr}_{j,i})$, reduced deterministically when $j \in \text{Desc}(i)$ or $i \in \text{Desc}(j)$) and order propagation \cite{koshimura2010jssp}:
-    \begin{equation}
-    (\neg \text{pr}_{i,j} \vee \neg S_{i,u} \vee S_{j, u + t_i}), \qquad \forall u \in \{0, \dots, c - t_i\}.
-    \end{equation}
-    This eliminates all $O(n^2 mc)$ time-slot clauses and shrinks core clause counts by up to $49\times$ on pilot graphs (Table~\ref{tab:compact_ablation}).
-    \item \textbf{Incremental Binary Search with Assumptions:} Rather than reconstructing the CNF formula on each bound tightening, a single persistent \texttt{CaDiCaL 1.9.5} instance retains all learnt conflict clauses. After solving the unconstrained core ($\text{peak } P_1$), binary search over $[LB, P_1 - 1]$ introduces one assumption literal $\text{act}_{\text{mid}}$ per midpoint, appending guarded PB clauses $(\neg \text{act}_{\text{mid}} \vee \text{cl})$ via \texttt{PBEnc.leq} and solving under $\text{assumptions} = [\text{act}_{\text{mid}}]$. On SAT, $[\text{act}_{\text{mid}}]$ is asserted permanently and every incumbent is checkpointed immediately; on UNSAT, $[\neg \text{act}_{\text{mid}}]$ disables the failed bound and shrinks search to at most $\lceil \log_2(P_1 - LB) \rceil$ solver calls.
+    \item \textbf{Disjunctive Order Encoding Drives the Core Speedup:} Replacing $O(n^2mc)$ slot clauses and $O(|E|mc^2)$ same-station precedence clauses with staircase order variables and disjunctive ordering (\texttt{Order-SAT (No-Win)}) drops median core clauses from $358{,}014$ to $35{,}218$ ($-90.2\%$), cuts max clauses from $7{,}890{,}290$ to $314{,}293$ ($-96.0\%$), raises optimal solves from $13$ to $15$, eliminates all $3$ timeouts (\texttt{UNKNOWN}), and reduces Common-13 mean time $18.3\times$ ($21.78\,\text{s} \to 1.19\,\text{s}$).
+    \item \textbf{Station Windows Prevent Variable Explosion on Wide Lines:} Without $[E_i, L_i]$ pruning, variables rise to $44{,}956$ and clauses to $314{,}293$ on 49-station \texttt{lutz2\_c11\_m49}; adding windows cuts \texttt{lutz2\_c11\_m49} variables by $66.4\%$ (to $15{,}126$), clauses by $78.3\%$ (to $68{,}327$), and solve time $2.23\times$ ($108.73\,\text{s} \to 48.80\,\text{s}$), reducing full 24-instance median/max clauses by $92.5\%$ / $97.5\%$ over Direct SAT and improving feasible peaks on 7 of 9 unsolved Medium/Large instances (e.g., $452 \to 378$ on \texttt{warnecke\_c111\_m14}).
+    \item \textbf{Incremental Search vs.\ Clean Solver Restarts:} Rebuilding the solver from scratch (\texttt{Order-SAT (Non-Inc)}) achieves a slightly lower median time ($0.232\,\text{s}$ vs.\ $0.274\,\text{s}$) on easy instances because it avoids carrying permanent assumption-guarded PB clauses. However, retaining learned clauses in \texttt{Compact Order-SAT} achieves the fastest Common-13 mean time (\textbf{0.710\,s} vs.\ $0.980\,\text{s}$, $30.7\times$ faster than Direct Iterative PB SAT), accelerates long-cycle proving $5.9\text{--}6.0\times$ on \texttt{buxey\_c47\_m7} ($1.17\,\text{s}$ vs.\ $6.93\,\text{s}$) and \texttt{sawyer\_c47\_m7} ($1.46\,\text{s}$ vs.\ $8.83\,\text{s}$), and improves the feasible incumbent on \texttt{warnecke\_c111\_m14} by 39 power units ($378$ vs.\ $417$).
 \end{enumerate}
 
-\begin{table}[pos=!ht]
+\subsection{Main 24-Instance Benchmark (Eight Solvers, 180\,s Limit)}
+\label{sec:main_results}
+
+\begin{table}[t]
 \centering
-\caption{Core Feasibility Formula Ablation: Direct Time-Indexed SAT (\texttt{sat.py}, SeqCounter) vs.\ Compact Order-SAT (\texttt{sat\_compact.py})}
-\label{tab:compact_ablation}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lcrrrrr@{}}
+\caption{Aggregate performance of eight exact solvers across 24 main instances (180\,s limit, 1 thread, in-process solving time). BK counts matches to the best objective found by any solver; C10 evaluates the 10 common instances proved optimal by all eight solvers; PAR-2 penalizes non-optimal runs at $2 \times 180 = 360$\,s.}
+\label{tab:main_summary}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
 \toprule
-Pilot Instance & $(n, m, c)$ & Direct SAT Vars & Direct SAT Clauses & Compact SAT Vars & Compact SAT Clauses & Clause Reduction \\ \midrule
-\texttt{mertens\_c7\_m5} & $(7, 5, 7)$ & 158 & $1{,}507$ & 184 & \textbf{376} & $-75.1\%$ \\
-\texttt{jackson\_c9\_m6} & $(11, 6, 9)$ & 337 & $6{,}026$ & 430 & \textbf{1{,}177} & $-80.5\%$ \\
-\texttt{mitchell\_c15\_m8} & $(21, 8, 15)$ & $1{,}071$ & $47{,}481$ & $1{,}282$ & \textbf{4{,}621} & $-90.3\%$ \\
-\texttt{sawyer\_c27\_m13} & $(30, 13, 27)$ & $2{,}562$ & $256{,}516$ & $4{,}330$ & \textbf{19{,}534} & $-92.4\%$ \\
-\texttt{buxey\_c30\_m12} & $(29, 12, 30)$ & $2{,}658$ & $287{,}821$ & $3{,}968$ & \textbf{19{,}218} & $-93.3\%$ \\
-\texttt{warnecke\_c56\_m29} & $(58, 29, 56)$ & $10{,}012$ & $4{,}281{,}466$ & $19{,}999$ & \textbf{87{,}600} & \textbf{$-98.0\%$} \\ \bottomrule
+Solver Configuration & OPT & FEAS & UNK & Valid & BK & Med.\ C10 (s) & Mean C10 (s) & PAR-2 (s) \\
+\midrule
+\textbf{\texttt{Compact Order-SAT}} & \textbf{15} & 9 & \textbf{0} & \textbf{24/24} & 16/24 & 0.074 & 0.406 & \textbf{137.48} \\
+\textbf{OR-Tools CP-SAT} & \textbf{15} & 9 & \textbf{0} & \textbf{24/24} & \textbf{22/24} & \textbf{0.042} & \textbf{0.092} & 138.89 \\
+IBM CPLEX CP Optimizer & 14 & 4 & 6 & 18/24 & 17/24 & 0.147 & 0.210 & 150.92 \\
+Iterative PB SAT & 13 & 8 & 3 & 21/24 & 14/24 & 0.260 & 7.132 & 176.80 \\
+IBM CPLEX MIP & 11 & 2 & 11 & 13/24 & 11/24 & 0.877 & 26.735 & 206.18 \\
+Gurobi MIP & 11 & 0 & 13 & 11/24 & 11/24 & 2.453 & 14.782 & 201.20 \\
+Unary MaxSAT (PW) & 10 & 0 & 14 & 10/24 & 10/24 & 0.590 & 5.282 & 212.20 \\
+Unary MaxSAT (Seq) & 10 & 0 & 14 & 10/24 & 10/24 & 0.586 & 7.106 & 212.96 \\
+\bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\FloatBarrier
-\section{Exact Baseline Formulations}
-
-To evaluate the SAT and MaxSAT approaches against established mathematical programming and constraint programming engines, Team Member 2 (Vu Minh Hoang) implemented four exact baseline solvers in the \texttt{salbpm.baselines} package: two time-indexed MIP solvers (\texttt{gurobi\_mip.py} and \texttt{cplex\_mip.py}) and two interval-based CP solvers (\texttt{cp\_sat.py} and \texttt{cplex\_cp.py}), sharing input validation and schedule decoding utilities in \texttt{common.py}. All four baselines run single-threaded (\texttt{Threads = 1} / \texttt{Workers = 1}) with zero optimality gap tolerances (\texttt{MIPGap = 0}, \texttt{MIPGapAbs = 0}) so that every reported \texttt{OPTIMAL} status is an exact integer optimum.
-
-\subsection{Time-Indexed Mixed Integer Linear Programming (Gurobi MIP and CPLEX MIP)}
-Both \texttt{GurobiMIPSolver} (\texttt{gurobipy} \cite{gurobi}) and \texttt{CplexMIPSolver} (\texttt{docplex.mp} \cite{cplex}) implement the same time-indexed linear formulation so that runtime differences reflect solver performance under a common model.
-
-\subsubsection{Decision Variables}
-For each task $i \in V$, workstation $s \in \{1, \dots, m\}$, valid start time $u \in T_i = \{0, \dots, c - t_i\}$, and time slot $\tau \in \{0, \dots, c-1\}$, the MIP model defines five variable groups:
-\begin{itemize}
-    \item $X_{i,s} \in \{0, 1\}$ (binary): $1$ iff task $i$ is assigned to workstation $s$.
-    \item $B_{i,u} \in \{0, 1\}$ (binary): $1$ iff task $i$ starts at time $u \in T_i$.
-    \item $A_{i,\tau} \in [0, 1]$ (continuous): activity state of task $i$ at time slot $\tau$. Because $A_{i,\tau}$ is equated to a sum of mutually exclusive binary start variables $B_{i,u}$, it automatically takes integer values in $\{0, 1\}$ at every integer-feasible node without requiring a binary variable declaration.
-    \item $Y_{i,s,\tau} \in \{0, 1\}$ (binary): auxiliary product variable representing $Y_{i,s,\tau} = X_{i,s} \cdot A_{i,\tau}$ ($1$ iff task $i$ is both assigned to station $s$ and active at time $\tau$).
-    \item $P \in [LB_0, UB] \cap \mathbb{Z}$ (integer): peak power variable initialized with $LB_0 = \max_{i \in V} w_i$ and $UB = \sum_{k=1}^{\min(m, n)} w_{(k)}$ from \texttt{power\_bounds}.
-\end{itemize}
-
-\subsubsection{Linear Constraints and Objective}
-The MIP model minimizes the integer peak variable:
-\begin{equation}
-\min P \label{eq:mip_obj}
-\end{equation}
-subject to the following linear constraints:
-\begin{align}
-& \sum_{s=1}^m X_{i,s} = 1, \qquad \forall i \in V, \label{eq:mip_station_one} \\
-& \sum_{u \in T_i} B_{i,u} = 1, \qquad \forall i \in V, \label{eq:mip_start_one} \\
-& \sum_{i=1}^n t_i X_{i,s} \le c, \qquad \forall s \in \{1, \dots, m\}, \label{eq:mip_capacity} \\
-& A_{i,\tau} = \sum_{u \in C_{i,\tau}} B_{i,u}, \qquad \forall i \in V, \, \tau \in \{0, \dots, c-1\}. \label{eq:mip_channeling}
-\end{align}
-To express precedence $(i, j) \in E$ compactly, we define the linear start-time expression $b_i = \sum_{u \in T_i} u B_{i,u}$ for each task $i \in V$. Cross-station ordering and same-station temporal ordering are enforced via:
-\begin{align}
-& \sum_{s=1}^m s X_{i,s} \le \sum_{s=1}^m s X_{j,s}, \qquad \forall (i, j) \in E, \label{eq:mip_prec_order} \\
-& b_i + t_i \le b_j + c(2 - X_{i,s} - X_{j,s}), \qquad \forall (i, j) \in E, \, s \in \{1, \dots, m\}. \label{eq:mip_prec_bigm}
-\end{align}
-In Eq.~\eqref{eq:mip_prec_bigm}, when tasks $i$ and $j$ are assigned to the same station $s$ ($X_{i,s} = X_{j,s} = 1$), the Big-$M$ term $c(2 - X_{i,s} - X_{j,s})$ vanishes and enforces $b_i + t_i \le b_j$. When $X_{i,s} + X_{j,s} \le 1$, the right-hand side is at least $b_j + c \ge c \ge b_i + t_i$, making the constraint non-binding.
-
-To prevent two tasks from overlapping on the same workstation $s$ at time $\tau$, the bilinear product $Y_{i,s,\tau} = X_{i,s} \cdot A_{i,\tau}$ is linearized via the standard McCormick inequalities:
-\begin{align}
-& Y_{i,s,\tau} \le X_{i,s}, \qquad \forall i \in V, \, s \in \{1, \dots, m\}, \, \tau \in \{0, \dots, c-1\}, \label{eq:mccormick1} \\
-& Y_{i,s,\tau} \le A_{i,\tau}, \qquad \forall i \in V, \, s \in \{1, \dots, m\}, \, \tau \in \{0, \dots, c-1\}, \label{eq:mccormick2} \\
-& Y_{i,s,\tau} \ge X_{i,s} + A_{i,\tau} - 1, \qquad \forall i \in V, \, s \in \{1, \dots, m\}, \, \tau \in \{0, \dots, c-1\}, \label{eq:mccormick3}
-\end{align}
-followed by the station slot capacity constraint and global peak power bound:
-\begin{align}
-& \sum_{i=1}^n Y_{i,s,\tau} \le 1, \qquad \forall s \in \{1, \dots, m\}, \, \tau \in \{0, \dots, c-1\}, \label{eq:mip_nonoverlap} \\
-& \sum_{i=1}^n w_i A_{i,\tau} \le P, \qquad \forall \tau \in \{0, \dots, c-1\}. \label{eq:mip_peak}
-\end{align}
-This formulation produces exactly $V_{\text{MIP}} = nm + \sum_{i=1}^n (c - t_i + 1) + nc + nmc + 1 = O(nmc)$ variables and $R_{\text{MIP}} = 2n + m + nc + |E|(m + 1) + 3nmc + mc + c = O(nmc + |E|m)$ linear constraints (verified by exact equality assertions in \texttt{tests/test\_baselines.py}).
-
-\subsection{Interval-Based Constraint Programming (CP-SAT and CPLEX CP Optimizer)}
-Unlike time-indexed MIP, interval-based CP models represent each task's execution window as a single interval variable, avoiding time-slot discretization.
-
-\subsubsection{Google OR-Tools CP-SAT Formulation (\texttt{cp\_sat.py})}
-In \texttt{CPSATSolver} (\texttt{ortools.sat.python.cp\_model} \cite{ortools}), each task $i \in V$ is modeled with:
-\begin{itemize}
-    \item An integer workstation variable $\text{station}_i \in [1, m]$ and an integer start variable $\text{start}_i \in [0, c - t_i]$.
-    \item A fixed-size interval variable $I_i = \text{NewFixedSizeIntervalVar}(\text{start}_i, t_i)$.
-    \item An integer peak objective variable $P \in [LB_0, UB]$.
-\end{itemize}
-For each precedence edge $(i, j) \in E$, we enforce $\text{station}_i \le \text{station}_j$ and introduce a reified Boolean variable $\text{same}_{i,j} \in \{0, 1\}$ channeled with station equality via \texttt{OnlyEnforceIf}:
-\begin{align}
-& \text{same}_{i,j} \implies (\text{station}_i = \text{station}_j), \qquad \neg\text{same}_{i,j} \implies (\text{station}_i \neq \text{station}_j), \label{eq:cpsat_same_chan} \\
-& \text{same}_{i,j} \implies (\text{start}_i + t_i \le \text{start}_j). \label{eq:cpsat_prec}
-\end{align}
-For each workstation $s \in \{1, \dots, m\}$ and task $i \in V$, a Boolean indicator $\text{in}_{i,s} \in \{0, 1\}$ is two-way channeled with $(\text{station}_i = s)$:
-\begin{equation}
-\text{in}_{i,s} \implies (\text{station}_i = s), \qquad \neg\text{in}_{i,s} \implies (\text{station}_i \neq s), \label{eq:cpsat_in_s}
-\end{equation}
-and guards an optional interval $I_{i,s} = \text{NewOptionalFixedSizeIntervalVar}(\text{start}_i, t_i, \text{in}_{i,s})$. Disjoint execution on each workstation and global peak minimization are then stated via two global scheduling constraints:
-\begin{align}
-& \text{AddNoOverlap}\Big(\{I_{i,s} \mid i \in V\}\Big), \qquad \forall s \in \{1, \dots, m\}, \label{eq:cpsat_nooverlap} \\
-& \text{AddCumulative}\Big(\{I_i\}_{i=1}^n, \, \{w_i\}_{i=1}^n, \, P\Big), \qquad \min P. \label{eq:cpsat_cumulative}
-\end{align}
-
-\subsubsection{IBM ILOG CPLEX CP Optimizer Formulation (\texttt{cplex\_cp.py})}
-In \texttt{CplexCPSolver} (\texttt{docplex.cp.model.CpoModel} \cite{laborie2018cplex, cplex}), scheduling is expressed using native interval variables and step-function pulse expressions:
-\begin{itemize}
-    \item A master interval variable $I_i = \text{interval\_var}(\text{size}=t_i, \text{start}=[0, c - t_i], \text{end}=[t_i, c])$ for each task $i \in V$.
-    \item Optional station interval variables $I_{i,s} = \text{interval\_var}(\text{optional}=\text{True}, \text{size}=t_i, \text{start}=[0, c - t_i], \text{end}=[t_i, c])$ for each $i \in V$ and $s \in \{1, \dots, m\}$.
-\end{itemize}
-The global \texttt{alternative} constraint synchronizes each master interval $I_i$ with exactly one present station interval $I_{i,s}$, while \texttt{no\_overlap} and explicit workload sums constrain each station $s$:
-\begin{align}
-& \text{alternative}\Big(I_i, \, \{I_{i,1}, \dots, I_{i,m}\}\Big), \qquad \forall i \in V, \label{eq:cplex_alt} \\
-& \text{no\_overlap}\Big(\{I_{i,s} \mid i \in V\}\Big), \qquad \forall s \in \{1, \dots, m\}, \label{eq:cplex_nooverlap} \\
-& \sum_{i=1}^n t_i \cdot \text{presence\_of}(I_{i,s}) \le c, \qquad \forall s \in \{1, \dots, m\}. \label{eq:cplex_cap}
-\end{align}
-Defining the station index expression $\text{station\_idx}_i = \sum_{s=1}^m s \cdot \text{presence\_of}(I_{i,s})$, each precedence edge $(i, j) \in E$ is modeled by:
-\begin{align}
-& \text{station\_idx}_i \le \text{station\_idx}_j, \qquad \forall (i, j) \in E, \label{eq:cplex_prec_st} \\
-& \text{end\_before\_start}(I_{i,s}, I_{j,s}), \qquad \forall (i, j) \in E, \, s \in \{1, \dots, m\}. \label{eq:cplex_prec_ebs}
-\end{align}
-In CP Optimizer semantics \cite{laborie2018cplex}, $\text{end\_before\_start}(I_{i,s}, I_{j,s})$ on optional intervals is automatically satisfied whenever either $I_{i,s}$ or $I_{j,s}$ is absent, and enforces $b_i + t_i \le b_j$ if and only if both tasks are assigned to station $s$. Finally, each task with $w_i > 0$ contributes a rectangular pulse $\text{pulse}(I_i, w_i)$ to the cumulative power profile, bounded by the integer variable $P \in [LB_0, UB]$:
-\begin{equation}
-\sum_{i \in V : w_i > 0} \text{pulse}(I_i, w_i) \le P, \qquad \min P. \label{eq:cplex_pulse}
-\end{equation}
-
-\subsection{Asymptotic Model Size Comparison}
-Table~\ref{tab:model_complexity} summarizes the decision variable and constraint scaling of all eight implemented configurations. While the direct time-indexed SAT, MaxSAT, and MIP models scale directly with $c$, \texttt{Compact Order-SAT} eliminates $O(n^2 mc)$ slot clauses, and the interval-based CP models (\texttt{CP-SAT} and \texttt{CPLEX CP}) have variable and constraint counts bounded by $O(nm + |E|m)$, independent of the cycle time $c$.
-
-\begin{table}[pos=!ht]
-\centering
-\caption{Asymptotic Model Complexity Comparison across Implemented Solvers}
-\label{tab:model_complexity}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}llll@{}}
-\toprule
-Approach / Configuration & Primary Variables & Auxiliary Variables & Constraint / Clause Scaling \\ \midrule
-Unary MaxSAT (Pairwise) & $O(n m + n c)$ Bool & $O(UB)$ unary + PB tree vars & $O(n^2 m c + |E| m c^2)$ clauses \\
-Unary MaxSAT (Sequential) & $O(n m + n c)$ Bool & $O(n m + n c + UB)$ + PB vars & $O(n^2 m c + |E| m c^2)$ clauses \\
-Iterative PB SAT (Seq) & $O(n m + n c)$ Bool & $O(n m + n c)$ + PB tree vars & $O(n^2 m c + |E| m c^2)$ clauses/iter \\
-Compact Order-SAT (Incremental) & $O(n m + n c)$ Bool & $O(n^2)$ disj.\ + $O(\log UB)$ acts & $O(n^2 c + |E|m)$ core + PB/mid \\
-Time-Indexed MIP (Gurobi/CPLEX) & $O(n m + n c)$ bin, $1$ int & $n c$ cont ($A_{i,\tau}$), $n m c$ bin ($Y_{i,s,\tau}$) & $O(n m c + |E| m)$ linear constraints \\
-Interval CP (OR-Tools CP-SAT) & $2n + 1$ int, $n$ interval & $n m$ opt.\ interval, $O(n m + |E|)$ Bool & $m$ \texttt{NoOverlap}, $1$ \texttt{Cumulative}, $O(nm+|E|)$ \\
-Interval CP (CPLEX CP) & $n$ master interval, $1$ int & $n m$ optional station intervals & $n$ \texttt{alternative}, $m$ \texttt{no\_overlap}, $O(|E|m)$ \\ \bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\FloatBarrier
-\section{Independent Validation and Software Architecture}
-
-To catch encoding bugs, decoder errors, or numerical tolerance issues independently of the solver backends, Team Member 3 (Nguyen Minh Khiem) implemented an independent verification and execution pipeline in \texttt{validation.py}, \texttt{exhaustive.py}, and \texttt{experiments.py}.
-
-\subsection{Independent Schedule Validator (\texttt{validation.py})}
-The schedule validator (\texttt{validate\_schedule}) imports only the Python standard library and \texttt{contracts.py} (enforced by a dedicated unit test running \texttt{python -S}). Given a problem instance and a candidate schedule mapping $(\text{station}, \text{start\_time})$, it verifies:
-\begin{enumerate}
-    \item \textbf{Domain and Type Integrity:} Every task $i \in \{1, \dots, n\}$ has an exact integer station $1 \le s_i \le m$ and integer start time $0 \le b_i \le c - t_i$ (rejecting booleans, floats, missing IDs, or tasks exceeding the cycle $[0, c)$).
-    \item \textbf{Same-Station Non-Overlapping:} For all $1 \le i < j \le n$ with $s_i = s_j$, $\max(b_i, b_j) \ge \min(b_i + t_i, b_j + t_j)$.
-    \item \textbf{Station-Dependent Precedence:} For every $(i, j) \in E$, $s_i \le s_j$, and if $s_i = s_j$, then $b_i + t_i \le b_j$.
-    \item \textbf{Difference-Array Power Profile Reconstruction:} Using Algorithm~\ref{alg:validator}, the validator reconstructs $W(\tau)$ for $\tau \in \{0, \dots, c-1\}$ in $O(n + c)$ time and checks that the recomputed peak $\max_\tau W(\tau)$ matches the solver's claimed objective and \texttt{peak\_power}.
-\end{enumerate}
-
-\begin{algorithm}[ht]
-\caption{Difference-Array Power Profile Reconstruction in $O(n + c)$ Time}
-\label{alg:validator}
-\begin{algorithmic}[1]
-\REQUIRE Validated start times $b_1, \dots, b_n$, durations $t_1, \dots, t_n$, power demands $w_1, \dots, w_n$, cycle time $c$
-\ENSURE Reconstructed power profile $W[0 \dots c-1]$ and peak power $P_{\text{calc}}$
-\STATE Initialize difference array $\Delta[0 \dots c] \leftarrow 0$
-\FOR{$i = 1$ \TO $n$}
-    \STATE $\Delta[b_i] \leftarrow \Delta[b_i] + w_i$
-    \STATE $\Delta[b_i + t_i] \leftarrow \Delta[b_i + t_i] - w_i$
-\ENDFOR
-\STATE $\text{running} \leftarrow 0$, $P_{\text{calc}} \leftarrow 0$
-\FOR{$\tau = 0$ \TO $c - 1$}
-    \STATE $\text{running} \leftarrow \text{running} + \Delta[\tau]$
-    \STATE $W[\tau] \leftarrow \text{running}$
-    \STATE $P_{\text{calc}} \leftarrow \max(P_{\text{calc}}, \text{running})$
-\ENDFOR
-\RETURN $W[0 \dots c-1], \, P_{\text{calc}}$
-\end{algorithmic}
-\end{algorithm}
-
-\subsection{Exhaustive Reference Solver for Small Instances (\texttt{exhaustive.py})}
-For small verification fixtures ($n \le 5, c \le 6, m \le 3$), \texttt{solve\_exhaustive} provides a solver-independent reference by recursively enumerating station and start-time assignments $(s_i, b_i)$ using an explicit occupied-slot table $\text{occupied}[s][\tau]$ and an incremental power array $\text{power}[\tau]$. Partial assignments that overlap on a station, violate precedence, or exceed the current best peak $P^*$ are pruned immediately. This reference solver certifies both exact optimal objectives and true infeasibility on all 10 verification fixtures.
-
-\subsection{Subprocess Execution Runner and Result Auditing (\texttt{experiments.py})}
-Every benchmark run is executed in a fresh OS subprocess (\texttt{python -m salbpm.worker}) with pinned environment variables (\texttt{PYTHONHASHSEED}, single-thread BLAS/OpenMP flags) and an atomic JSON output contract. If a subprocess exceeds the whole-process wall-clock deadline, the runner terminates the process tree and downgrades any checkpointed solution to \texttt{FEASIBLE} (or \texttt{UNKNOWN} if no incumbent exists), ensuring that a timeout is never mistaken for \texttt{OPTIMAL} or \texttt{INFEASIBLE}.
-
-\FloatBarrier
-\section{Experimental Results and Comparative Analysis}
-
-\subsection{Experimental Environment}
-All experiments were conducted on a 64-bit Windows 11 workstation (AMD64 architecture, 16 GB RAM) with single-threaded execution (\texttt{threads = 1}) and runner seed \texttt{seed = 2026} (fixing \texttt{PYTHONHASHSEED}, while each baseline solver uses its deterministic single-threaded default). The evaluated solver stack comprises:
-\begin{itemize}
-    \item \textbf{SAT and MaxSAT (\texttt{sat.py}, \texttt{sat\_compact.py}):} PySAT \texttt{1.9.dev15} \cite{ignatiev2018pysat} and \texttt{pypblib 0.0.4}, using RC2 \cite{ignatiev2019rc2} with Glucose 3 (\texttt{g3}) for Unary MaxSAT (Sequential Counter and Pairwise AMO), CaDiCaL 1.5.3 (\texttt{cadical153}) \cite{biere2020cadical} for Iterative PB SAT, and CaDiCaL 1.9.5 (\texttt{cadical195}) with assumption-based incremental binary search for Compact Order-SAT.
-    \item \textbf{Time-Indexed MIP (\texttt{gurobi\_mip.py}, \texttt{cplex\_mip.py}):} Gurobi Optimizer \texttt{13.0.3} \cite{gurobi} (Academic WLS license, unrestricted model size) and IBM ILOG CPLEX \texttt{22.1 / 22.2} via \texttt{cplex} and \texttt{docplex.mp} \cite{cplex} (under the unified Python 3.12 environment required for \texttt{pypblib} in the main benchmark, the PyPI \texttt{cplex 22.2} Community Edition limits models to $1{,}000$ variables or constraints, whereas the earlier Python 3.14 pilot run used unrestricted CPLEX Studio \texttt{22.1}).
-    \item \textbf{Interval-Based CP (\texttt{cp\_sat.py}, \texttt{cplex\_cp.py}):} Google OR-Tools CP-SAT \texttt{9.15.6755} \cite{ortools} and IBM ILOG CPLEX CP Optimizer \texttt{22.1} via \texttt{docplex.cp} \cite{laborie2018cplex, cplex}, both executing across all benchmark instances without model-size restrictions.
-\end{itemize}
-
-\subsection{Verification Suite Results}
-The verification suite in \texttt{instances/verification/} consists of 10 fixtures (7 feasible and 3 infeasible) designed to test specific scheduling semantics and edge cases:
-\begin{enumerate}
-    \item \texttt{01\_plan\_opt10} ($n=4, m=3, c=5, |E|=3$): Worked chain example from Section 2.4 with $P^* = 10$.
-    \item \texttt{02\_zheng\_opt9} ($n=4, m=3, c=5, |E|=4$): Diamond precedence example from Zheng et al. \cite{zheng2024} (Fig.~1) with $P^* = 9$.
-    \item \texttt{03\_single\_task} ($n=1, m=1, c=4, |E|=0$): Single-task boundary check with $P^* = 7$.
-    \item \texttt{04\_touching\_intervals} ($n=2, m=1, c=4, |E|=1$): Two tasks $[0, 2)$ and $[2, 4)$ touching at $\tau = 2$ on one station, verifying half-open interval semantics ($P^* = 5$).
-    \item \texttt{05\_cross\_station\_precedence} ($n=2, m=2, c=3, |E|=1$): Two full-cycle tasks ($t_1 = t_2 = 3$) with $1 \prec 2$ running simultaneously on Stations 1 and 2 ($P^* = 9$).
-    \item \texttt{06\_shift\_peak} ($n=2, m=2, c=4, |E|=0$): Two tasks ($t_i = 2, w_i = 8$) staggered in time to avoid overlap ($P^* = 8$).
-    \item \texttt{07\_reverse\_task\_ids} ($n=3, m=2, c=3, |E|=2$): Non-topological task numbering ($3 \prec 1 \prec 2$) testing that models do not assume $i < j$ for precedence ($P^* = 9$).
-    \item \texttt{08\_infeasible\_capacity} ($n=3, m=2, c=3, t=(2,2,2)$): Three tasks of duration 2 cannot fit into two stations of cycle time 3 (\texttt{INFEASIBLE}).
-    \item \texttt{09\_infeasible\_duration} ($n=1, m=2, c=3, t=(4)$): Single task duration exceeds cycle time $t_1 > c$ (\texttt{INFEASIBLE}).
-    \item \texttt{10\_infeasible\_cycle} ($n=2, m=2, c=3, E=\{(1,2),(2,1)\}$): Cyclic precedence graph $1 \prec 2 \prec 1$ (\texttt{INFEASIBLE}).
-\end{enumerate}
-
-Table~\ref{tab:verification_results} summarizes the cross-verification results produced by \texttt{scripts/verify\_suite.py}. All eight solver configurations achieve 100\% agreement (10/10) with the exhaustive reference solver (\texttt{exhaustive.py}) and pass all checks of the independent validator (\texttt{validation.py}).
-
-\begin{table}[pos=!ht]
-\centering
-\caption{Cross-Verification Results across All Eight Solver Configurations on the 10 Verification Fixtures}
-\label{tab:verification_results}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Solver Configuration & Feasible Optimal & Certified Infeasible & Timeouts / Errors & Disagreements & Validator Pass Rate \\ \midrule
-Unary MaxSAT (Sequential) & 7 & 3 & 0 & 0 & 100\% (10/10) \\
-Unary MaxSAT (Pairwise) & 7 & 3 & 0 & 0 & 100\% (10/10) \\
-Iterative PB SAT (Seq) & 7 & 3 & 0 & 0 & 100\% (10/10) \\
-Compact Order-SAT (\texttt{sat\_order\_inc}) & 7 & 3 & 0 & 0 & 100\% (10/10) \\
-Gurobi MIP & 7 & 3 & 0 & 0 & 100\% (10/10) \\
-IBM CPLEX MIP & 7 & 3 & 0 & 0 & 100\% (10/10) \\
-Google OR-Tools CP-SAT & 7 & 3 & 0 & 0 & 100\% (10/10) \\
-IBM CPLEX CP Optimizer & 7 & 3 & 0 & 0 & 100\% (10/10) \\ \bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\subsection{Pilot Calibration and Solver Diagnostics}
-Before executing the full 24-instance benchmark, we conducted a six-instance pilot calibration study on the \texttt{instances/pilot/} suite listed in Table~\ref{tab:amo_pilot} (\texttt{mertens} through \texttt{warnecke}, 7 to 58 tasks) under a strict 30-second whole-process deadline. This calibration phase yielded two diagnostic findings that guided the main experiment:
-\begin{enumerate}
-    \item \textbf{Runtime Divergence on 21-Task \texttt{mitchell\_c15\_m8} ($m=8, c=15, P^*=222$):} Under the Python 3.14 pilot environment with unrestricted CPLEX Studio \texttt{22.1}, all seven solvers proved optimality on \texttt{mertens\_c7\_m5} ($P^*=147$) and \texttt{jackson\_c9\_m6} ($P^*=166$, $2{,}063$ MIP constraints) with in-process solve times under $0.3$s (plus $\sim 0.6\text{--}1.9$s Windows subprocess startup), whereas a clear separation appeared at 21 tasks. Interval-based \texttt{OR-Tools CP-SAT} ($0.223$s in-process, $238$ variables, $642$ constraints), \texttt{CPLEX CP Optimizer} ($1.382$s in-process, $190$ variables, $282$ constraints), and \texttt{Iterative PB SAT} ($5.293$s across 13 iterations) proved optimality, whereas both \texttt{Unary MaxSAT} configurations (whose PB network over $UB=356$ unary variables and $c=15$ slots exceeded $172{,}000$ variables and $361{,}000$ clauses) and both time-indexed MIP models ($3{,}235$ variables and $8{,}303$ constraints with a loose McCormick/Big-$M$ LP relaxation) timed out at 30 seconds.
-    \item \textbf{Subprocess Startup Grace Margin:} Setting the internal solver time limit equal to the 30-second OS subprocess limit caused timed-out workers to be terminated before flushing their best incumbent schedules. Deducting a 2-second grace margin ($\texttt{timeout\_sec} - 2.0$) in \texttt{experiments.py} resolved this behavior for the main benchmark, allowing solvers to checkpoint validated \texttt{FEASIBLE} schedules cleanly upon timeout.
-\end{enumerate}
-
-\FloatBarrier
-\subsection{Main 24-Instance Benchmark Evaluation (Small, Medium, and Large)}
-To evaluate solver scalability across larger precedence graphs, we executed all eight configurations across the complete 24-instance main benchmark suite in \texttt{instances/main/} (192 runs total, 30-second whole-process deadline with a 2-second internal solver grace margin in \texttt{experiments.py}, \texttt{seed = 2026}, \texttt{threads = 1}, archived in \texttt{results/main-all-01/} and \texttt{results/main-sat-compact-01/} and merged in \texttt{results/main-all-02/}). The 24 instances are partitioned evenly into three size tiers from the Scholl SALBP-1 suite \cite{salbpdata}:
-\begin{itemize}
-    \item \textbf{Small (8 instances):} \texttt{mertens} ($n=7$), \texttt{jackson} ($n=11$), and \texttt{mitchell} ($n=21$).
-    \item \textbf{Medium (8 instances):} \texttt{buxey} ($n=29$), \texttt{sawyer} ($n=30$), and \texttt{gunther} ($n=35$).
-    \item \textbf{Large (8 instances):} \texttt{warnecke} ($n=58$, cycle time up to $c=111$) and \texttt{lutz2} ($n=89$, up to $m=49$ stations).
-\end{itemize}
-
-All 192 runs finished with \textbf{zero cross-solver conflicts} (\texttt{conflicts.json = []}) and 100\% schedule validation pass rate. Table~\ref{tab:main_24_results} reports the per-instance results across all 24 instances, Table~\ref{tab:main_24_summary} summarizes aggregate counts and median runtimes, and Figure~\ref{fig:main_benchmark} displays the stacked outcome distribution and 14-instance cactus curve generated with \texttt{cnsplots} \cite{cnsplots}.
-
-\begin{table}[pos=!t]
-\centering
-\caption{Main 24-Instance Benchmark Results across All Eight Solvers (30s Deadline; Subprocess Wall Time in Seconds for \texttt{OPTIMAL}, \texttt{F($P$)} for Validated \texttt{FEASIBLE} Incumbent)}
-\label{tab:main_24_results}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lcrrrrrrrrrr@{}}
-\toprule
-Instance & $(n, m, c)$ & $LB$ & Best $P$ & MaxSAT-Seq & MaxSAT-PW & Iter-PB-SAT & Order-SAT & Gurobi MIP & CPLEX MIP & CP-SAT & CPLEX CP \\ \midrule
-\multicolumn{12}{l}{\textbf{Small Group (8 instances)}} \\
-\texttt{mertens\_c6\_m6} & $(7,6,6)$ & 146 & 175 & 0.66 & 0.69 & 0.41 & \textbf{0.27} & 1.80 & 1.80 & 1.66 & 1.67 \\
-\texttt{mertens\_c8\_m5} & $(7,5,8)$ & 110 & 147 & 1.12 & 1.11 & 0.39 & \textbf{0.28} & 1.73 & 1.83 & 1.64 & 1.69 \\
-\texttt{mertens\_c15\_m2} & $(7,2,15)$ & 59 & 74 & 0.89 & 0.91 & 0.39 & \textbf{0.28} & 2.41 & 2.16 & 1.70 & 1.80 \\
-\texttt{jackson\_c7\_m8} & $(11,8,7)$ & 190 & 204 & 0.98 & 1.00 & 0.45 & \textbf{0.30} & 1.86 & Lic.$^\dagger$ & 1.52 & 1.38 \\
-\texttt{jackson\_c10\_m5} & $(11,5,10)$ & 133 & 146 & 0.92 & 0.92 & 0.50 & \textbf{0.31} & 1.67 & Lic.$^\dagger$ & 1.64 & 1.83 \\
-\texttt{jackson\_c14\_m4} & $(11,4,14)$ & 95 & 103 & 1.50 & 1.41 & 0.62 & \textbf{0.36} & 13.14 & Lic.$^\dagger$ & 1.73 & 1.81 \\
-\texttt{mitchell\_c14\_m8} & $(21,8,14)$ & 233 & 243 & TO & 22.17 & 3.08 & \textbf{0.53} & 5.77 & Lic.$^\dagger$ & 1.59 & 1.78 \\
-\texttt{mitchell\_c21\_m5} & $(21,5,21)$ & 155 & 169 & TO & TO & 2.97 & \textbf{0.49} & 2.47 & Lic.$^\dagger$ & 1.70 & 1.97 \\ \midrule
-\multicolumn{12}{l}{\textbf{Medium Group (8 instances)}} \\
-\texttt{buxey\_c27\_m13} & $(29,13,27)$ & 320 & 345 & 8.94 & 7.75 & 7.92 & \textbf{0.72} & 20.38 & Lic.$^\dagger$ & 1.86 & 1.84 \\
-\texttt{buxey\_c36\_m10} & $(29,10,36)$ & 240 & $\le 245$ & TO & TO & F(249) & \textbf{F(245)} & TO & Lic.$^\dagger$ & F(246) & \textbf{F(245)} \\
-\texttt{buxey\_c47\_m7} & $(29,7,47)$ & 184 & 193 & TO & TO & F(202) & \textbf{1.20} & TO & Lic.$^\dagger$ & 2.08 & 6.44 \\
-\texttt{sawyer\_c25\_m14} & $(30,14,25)$ & 377 & 397 & 11.42 & 13.95 & 10.11 & \textbf{0.86} & TO & Lic.$^\dagger$ & 1.81 & 1.86 \\
-\texttt{sawyer\_c33\_m11} & $(30,11,33)$ & 286 & $\le 288$ & TO & TO & F(295) & F(289) & TO & Lic.$^\dagger$ & F(290) & \textbf{F(288)} \\
-\texttt{sawyer\_c47\_m7} & $(30,7,47)$ & 201 & 216 & TO & TO & TO & \textbf{1.30} & TO & Lic.$^\dagger$ & 2.24 & 9.44 \\
-\texttt{gunther\_c41\_m14} & $(35,14,41)$ & 310 & 337 & 20.70 & 17.80 & 27.16 & 2.08 & TO & Lic.$^\dagger$ & \textbf{1.92} & 2.08 \\
-\texttt{gunther\_c54\_m9} & $(35,9,54)$ & 236 & 256 & TO & TO & TO & 3.50 & TO & Lic.$^\dagger$ & \textbf{2.03} & 4.61 \\ \midrule
-\multicolumn{12}{l}{\textbf{Large Group (8 instances)}} \\
-\texttt{warnecke\_c54\_m31} & $(58,31,54)$ & 700 & $\le 742$ & TO & TO & TO & F(761) & TO & Lic.$^\dagger$ & \textbf{F(742)} & TO \\
-\texttt{warnecke\_c65\_m25} & $(58,25,65)$ & 582 & $\le 597$ & TO & TO & TO & F(613) & TO & Lic.$^\dagger$ & \textbf{F(597)} & TO \\
-\texttt{warnecke\_c82\_m20} & $(58,20,82)$ & 461 & $\le 474$ & TO & TO & TO & F(505) & TO & Lic.$^\dagger$ & \textbf{F(474)} & F(493) \\
-\texttt{warnecke\_c111\_m14} & $(58,14,111)$ & 341 & $\le 417$ & TO & TO & TO & \textbf{F(417)} & TO & Lic.$^\dagger$ & TO & TO \\
-\texttt{lutz2\_c11\_m49} & $(89,49,11)$ & 1200 & $\le 1223$ & TO & TO & TO & \textbf{F(1223)} & TO & Lic.$^\dagger$ & \textbf{F(1223)} & TO \\
-\texttt{lutz2\_c14\_m37} & $(89,37,14)$ & 943 & $\le 946$ & TO & TO & TO & F(948) & TO & Lic.$^\dagger$ & \textbf{F(946)} & TO \\
-\texttt{lutz2\_c17\_m29} & $(89,29,17)$ & 777 & $\le 784$ & TO & TO & TO & F(785) & TO & Lic.$^\dagger$ & \textbf{F(784)} & TO \\
-\texttt{lutz2\_c21\_m24} & $(89,24,21)$ & 629 & $\le 632$ & TO & TO & TO & F(645) & TO & Lic.$^\dagger$ & \textbf{F(632)} & TO \\ \bottomrule
-\multicolumn{12}{l}{\footnotesize TO: Timed out without incumbent. F($P$): Validated \texttt{FEASIBLE} schedule with peak $P$. $^\dagger$CPLEX MIP reached Community Edition limit ($>1{,}000$ vars/constraints).}
-\end{tabular}%
-}
-\end{table}
-
-\begin{table}[pos=!t]
-\centering
-\caption{Aggregate Main 24-Instance Benchmark Summary across All Eight Solvers (30s Deadline, 0 Conflicts)}
-\label{tab:main_24_summary}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-Solver Configuration & Runs & Optimal & Feasible & Timeout & Lic.\ Limit & Validated Schedules & Median Wall / In-Proc.\ Solved (s) \\ \midrule
-Compact Order-SAT (\texttt{sat\_order\_inc}) & 24 & \textbf{14} & \textbf{10} & 0 & 0 & \textbf{24 / 24} & \textbf{0.51} / 0.193 \\
-Google OR-Tools CP-SAT & 24 & \textbf{14} & 9 & 1 & 0 & 23 / 24 & 1.72 / \textbf{0.058} \\
-IBM CPLEX CP Optimizer & 24 & \textbf{14} & 3 & 7 & 0 & 17 / 24 & 1.84 / 0.218 \\
-Iterative PB SAT (Seq) & 24 & 11 & 3 & 10 & 0 & 14 / 24 & 0.62 / 0.246 \\
-Unary MaxSAT (Pairwise) & 24 & 10 & 0 & 14 & 0 & 10 / 24 & 1.26 / 0.848 \\
-Unary MaxSAT (Sequential) & 24 & 9 & 0 & 15 & 0 & 9 / 24 & 1.12 / 0.723 \\
-Gurobi MIP (Academic WLS) & 24 & 9 & 0 & 15 & 0 & 9 / 24 & 2.41 / 0.652 \\
-IBM CPLEX MIP & 24 & 3 & 0 & 0 & 21$^\dagger$ & 3 / 24 & 1.83 / 0.082 \\ \bottomrule
-\multicolumn{8}{l}{\footnotesize $^\dagger$IBM CPLEX MIP reached the Community Edition model size cap ($>1{,}000$ variables/constraints) on 21 of 24 instances.}
-\end{tabular}%
-}
-\end{table}
-
-\FloatBarrier
-\begin{figure}[pos=!t,align=\centering]
+\begin{figure}[t]
 \centering
 \begin{minipage}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\linewidth]{figures/main_status_counts.pdf}
     \par\vspace{2pt}
-    {\footnotesize (a) Solver outcomes across the 24 main benchmark instances.}
+    {\footnotesize (a) Termination outcome distribution (180\,s limit).}
 \end{minipage}
 \hfill
 \begin{minipage}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\linewidth]{figures/main_cactus.pdf}
     \par\vspace{2pt}
-    {\footnotesize (b) Cactus plot: solved \texttt{OPTIMAL} instances ($x \in [1, 14]$) vs.\ wall time.}
+    {\footnotesize (b) Proved \texttt{OPTIMAL} cactus plot (in-process time, log scale).}
 \end{minipage}
-\caption{Main 24-instance benchmark comparison across all eight exact configurations (30-second deadline). \texttt{Compact Order-SAT}, \texttt{OR-Tools CP-SAT}, and \texttt{CPLEX CP} each solve 14 instances to optimality, with \texttt{Compact Order-SAT} reaching 24/24 validated schedules and the lowest proved median wall time ($0.51$s).}
-\label{fig:main_benchmark}
+\caption{Main 24-instance benchmark comparison across all eight configurations (192 runs, zero conflicts).}
+\label{fig:main_overview}
 \end{figure}
 
-Four empirical findings stand out from Tables~\ref{tab:main_24_results}--\ref{tab:main_24_summary} and Figure~\ref{fig:main_benchmark}:
-\begin{enumerate}
-    \item \textbf{Compact Order-SAT Matches CP Optima and Achieves Full 24/24 Coverage:} Compressing C3 and linearizing C2/C4 with order variables and persistent binary search raises proved optima from 11 (\texttt{Iterative PB SAT}) to \textbf{14/24} and validated schedules from 14 to \textbf{24/24} ($0.51$s median wall time on optimal runs and $1.69$s across all 24 runs). On 12 Small and Medium instances through \texttt{sawyer}, \texttt{Compact Order-SAT} is the fastest configuration overall ($0.27$--$1.30$s wall time), matches \texttt{CPLEX CP} at $245$ on \texttt{buxey\_c36\_m10} (better than \texttt{CP-SAT}'s $246$) and \texttt{CP-SAT} at $1{,}223$ on \texttt{lutz2\_c11\_m49}, and is the only tested solver to return a validated feasible schedule ($417$) on \texttt{warnecke\_c111\_m14} within 30s.
-    \item \textbf{Interval-Based CP Leads on In-Process Medians and Large Objective Tightness:} Both \texttt{OR-Tools CP-SAT} and \texttt{CPLEX CP Optimizer} also prove optimality on all 8 Small and 6 of 8 Medium instances ($14/24$ optima), with \texttt{CP-SAT} achieving the lowest in-process median ($0.058$s) and finding tighter Large incumbents ($946$ vs.\ $LB=943$ on \texttt{lutz2\_c14\_m37}; $632$ vs.\ $LB=629$ on \texttt{lutz2\_c21\_m24}; $742, 597, 474$ on \texttt{warnecke}), while \texttt{CPLEX CP} finds the tightest peak ($288$) on \texttt{sawyer\_c33\_m11}.
-    \item \textbf{Direct Time-Indexed SAT/MaxSAT vs.\ Gurobi MIP on Medium Instances:} Uncompressed \texttt{Iterative PB SAT} proves 11 optima (plus 3 \texttt{FEASIBLE} schedules), and both \texttt{Iterative PB SAT} and \texttt{Unary MaxSAT} solve 30-task \texttt{sawyer\_c25\_m14} ($P^*=397$) and 35-task \texttt{gunther\_c41\_m14} ($P^*=337$) in 10--27s, whereas \texttt{Gurobi MIP} times out at 30s because its $O(nmc)$ McCormick model creates $>12{,}000$ variables and $>33{,}000$ linear constraints with a loose LP relaxation.
-    \item \textbf{Impact of Commercial License Caps on CPLEX MIP:} Under the local Community Edition threshold ($1{,}000$ variables/constraints), \texttt{CPLEX MIP} solves all three \texttt{mertens} instances ($357$--$413$ variables and $814$--$999$ constraints) to optimality in under $2.2$s but hits the model-size cap on the remaining 21 instances, whereas \texttt{CPLEX CP Optimizer} and \texttt{Gurobi MIP} (Academic WLS) execute across all 24 instances without size restrictions.
-\end{enumerate}
+Table~\ref{tab:main_summary} and Figure~\ref{fig:main_overview} summarize aggregate solver performance on matched subsets and full-suite PAR-2, while Table~\ref{tab:main_detail} reports per-instance objectives and in-process solving times across all 24 instances:
+\begin{itemize}
+    \item \textbf{Top Tier: SAT and Interval CP Parity on Coverage.} Within 180\,s, both \texttt{Compact Order-SAT} ($48.80\,\text{s}$) and OR-Tools CP-SAT ($90.93\,\text{s}$) prove global optimality on the 89-task, 49-station \texttt{lutz2\_c11\_m49} instance ($P^* = 1223$), achieving \textbf{15/24 optimal} and \textbf{24/24 valid schedules}. Their performance profiles complement one another: OR-Tools CP-SAT attains the lowest common-instance median ($0.042\,\text{s}$) and mean ($0.092\,\text{s}$) times and matches 22/24 best-known objectives (leading on \texttt{warnecke\_c54\_m31}, \texttt{warnecke\_c65\_m25}, \texttt{warnecke\_c111\_m14}, \texttt{lutz2\_c17\_m29}, and \texttt{lutz2\_c21\_m24}), whereas \texttt{Compact Order-SAT} attains the lowest overall PAR-2 score ($137.48\,\text{s}$ vs.\ $138.89\,\text{s}$) and a lower mean time across their shared 15 solved optima ($3.97\,\text{s}$ vs.\ $6.23\,\text{s}$) by solving \texttt{lutz2\_c11\_m49} $1.86\times$ faster. IBM CPLEX CP proves 14/24 optima and finds the uniquely tightest feasible peaks on \texttt{sawyer\_c33\_m11} ($288$) and \texttt{warnecke\_c82\_m20} ($473$), though it times out without an incumbent on 6 Large instances.
+    \item \textbf{Direct SAT and MaxSAT Baselines:} \texttt{Iterative PB SAT} proves 13/24 optima (\texttt{gunther\_c54\_m9} in $39.29\,\text{s}$, \texttt{buxey\_c47\_m7} in $168.87\,\text{s}$), though it times out without a solution on 3 Large instances (such as \texttt{warnecke\_c65\_m25} and \texttt{warnecke\_c111\_m14}), where \texttt{Compact Order-SAT} finds feasible peaks of $597$ and $378$. Both Unary MaxSAT configurations remain capped at 10/24 optimal due to the $O(n^2mc + |E|mc^2)$ core combined with $O(UB)$ PB threshold clauses.
+    \item \textbf{Time-Indexed MIP Behavior:} Both Gurobi MIP and CPLEX MIP prove 11/24 optima (including Medium graphs \texttt{buxey\_c27\_m13}, \texttt{gunther\_c41\_m14}, and \texttt{sawyer\_c25\_m14}), and CPLEX MIP additionally returns valid feasible schedules on \texttt{buxey\_c36\_m10} ($286$) and \texttt{sawyer\_c33\_m11} ($300$). Both MIP solvers stall on Large graphs because McCormick linearization produces $O(nmc)$ binary variables and weak LP relaxations (fractional start indicators $B_{iu}$ dilute instantaneous task power across multiple slots, keeping root lower bounds below integer peaks).
+\end{itemize}
 
-\FloatBarrier
-\subsection{Peak Shaving and Convergence Case Study on \texttt{mitchell\_c14\_m8}}
-To illustrate the effect of SALBP-3PM peak minimization on a medium-sized benchmark graph beyond the 4-task worked example, Figure~\ref{fig:peak_shaving} examines the 21-task \texttt{mitchell\_c14\_m8} instance ($m=8, c=14, LB=233$). Figure~\ref{fig:peak_shaving}(a) compares the instantaneous power profile $W(\tau)$ of the initial unconstrained feasible schedule from Iteration 1 of \texttt{Iterative PB SAT} (which ignores electrical demand) against the certified optimal schedule ($P^* = 243$). Without peak minimization, concurrent heavy operations create a demand spike of $279$ during the first half of the cycle ($\tau \in \{2, \dots, 7\}$) while leaving the final five slots ($\tau \in \{9, \dots, 13\}$) underutilized ($169\text{--}192$). Peak-shaving optimization redistributes task start times across the cycle without changing workstation count or throughput, flattening $W(\tau)$ into the narrow band $[203, 243]$ and cutting peak demand by \textbf{12.9\%} ($-36$ power units, only $10$ units above the theoretical lower bound $LB = 233$). Figure~\ref{fig:peak_shaving}(b) traces the corresponding 13-iteration bound-tightening sequence of Algorithm~\ref{alg:iterative_sat}, showing monotonic peak reduction from $279$ down to $243$ over Iterations 1--12 followed by the \texttt{UNSAT} optimality certificate at $K = 242$ on Iteration 13.
+\begin{table}[t]
+\centering
+\caption{Detailed 24-instance benchmark results (180\,s limit, 1 thread). Optimal entries show \textbf{objective} (in-process time in s); non-optimal feasible entries show objective ($^{\dagger}$ marks best-known feasible peak); ``--'' marks \texttt{UNKNOWN} (no schedule within 180\,s). $^*$ in BK denotes proved optimality by at least one solver.}
+\label{tab:main_detail}
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{1.04}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrcccccccc}
+\toprule
+Instance & $n$ & $m$ & $c$ & LB & BK & \texttt{Order-SAT} & \texttt{CP-SAT} & \texttt{CPLEX-CP} & \texttt{Iter-PB} & \texttt{CPLEX-MIP} & \texttt{Gurobi-MIP} & \texttt{MaxSAT-PW} & \texttt{MaxSAT-Seq} \\
+\midrule
+\texttt{mertens\_c6\_m6} & 7 & 6 & 6 & 146 & 175$^*$ & \textbf{175} (0.01) & \textbf{175} (0.02) & \textbf{175} (0.06) & \textbf{175} (0.02) & \textbf{175} (0.06) & \textbf{175} (0.05) & \textbf{175} (0.21) & \textbf{175} (0.19) \\
+\texttt{mertens\_c8\_m5} & 7 & 5 & 8 & 110 & 147$^*$ & \textbf{147} (0.03) & \textbf{147} (0.03) & \textbf{147} (0.06) & \textbf{147} (0.03) & \textbf{147} (0.08) & \textbf{147} (0.07) & \textbf{147} (0.50) & \textbf{147} (0.54) \\
+\texttt{mertens\_c15\_m2} & 7 & 2 & 15 & 59 & 74$^*$ & \textbf{74} (0.05) & \textbf{74} (0.01) & \textbf{74} (0.05) & \textbf{74} (0.02) & \textbf{74} (0.28) & \textbf{74} (0.09) & \textbf{74} (0.35) & \textbf{74} (0.40) \\
+\texttt{jackson\_c7\_m8} & 11 & 8 & 7 & 190 & 204$^*$ & \textbf{204} (0.04) & \textbf{204} (0.04) & \textbf{204} (0.08) & \textbf{204} (0.09) & \textbf{204} (0.17) & \textbf{204} (0.11) & \textbf{204} (0.37) & \textbf{204} (0.34) \\
+\texttt{jackson\_c10\_m5} & 11 & 5 & 10 & 133 & 146$^*$ & \textbf{146} (0.04) & \textbf{146} (0.02) & \textbf{146} (0.11) & \textbf{146} (0.11) & \textbf{146} (0.14) & \textbf{146} (0.09) & \textbf{146} (0.32) & \textbf{146} (0.34) \\
+\texttt{jackson\_c14\_m4} & 11 & 4 & 14 & 95 & 103$^*$ & \textbf{103} (0.10) & \textbf{103} (0.05) & \textbf{103} (0.26) & \textbf{103} (0.41) & \textbf{103} (1.75) & \textbf{103} (13.0) & \textbf{103} (0.68) & \textbf{103} (0.63) \\
+\texttt{mitchell\_c14\_m8} & 21 & 8 & 14 & 233 & 243$^*$ & \textbf{243} (0.33) & \textbf{243} (0.08) & \textbf{243} (0.37) & \textbf{243} (2.73) & \textbf{243} (1.47) & \textbf{243} (4.80) & \textbf{243} (19.0) & \textbf{243} (33.1) \\
+\texttt{mitchell\_c21\_m5} & 21 & 5 & 21 & 155 & 169$^*$ & \textbf{169} (0.27) & \textbf{169} (0.04) & \textbf{169} (0.40) & \textbf{169} (3.64) & \textbf{169} (1.09) & \textbf{169} (1.03) & -- & -- \\
+\midrule
+\texttt{buxey\_c27\_m13} & 29 & 13 & 27 & 320 & 345$^*$ & \textbf{345} (0.57) & \textbf{345} (0.20) & \textbf{345} (0.28) & \textbf{345} (14.6) & \textbf{345} (61.7) & \textbf{345} (21.0) & \textbf{345} (8.59) & \textbf{345} (5.92) \\
+\texttt{buxey\_c36\_m10} & 29 & 10 & 36 & 240 & 244 & 245 & 244$^{\dagger}$ & 244$^{\dagger}$ & 246 & 286 & -- & -- & -- \\
+\texttt{buxey\_c47\_m7} & 29 & 7 & 47 & 184 & 193$^*$ & \textbf{193} (1.17) & \textbf{193} (0.49) & \textbf{193} (6.40) & \textbf{193} (168.9) & -- & -- & -- & -- \\
+\texttt{sawyer\_c25\_m14} & 30 & 14 & 25 & 377 & 397$^*$ & \textbf{397} (0.72) & \textbf{397} (0.23) & \textbf{397} (0.18) & \textbf{397} (13.5) & \textbf{397} (90.9) & \textbf{397} (74.8) & \textbf{397} (9.36) & \textbf{397} (11.0) \\
+\texttt{sawyer\_c33\_m11} & 30 & 11 & 33 & 286 & 288 & 289 & 290 & 288$^{\dagger}$ & 291 & 300 & -- & -- & -- \\
+\texttt{sawyer\_c47\_m7} & 30 & 7 & 47 & 201 & 216$^*$ & \textbf{216} (1.46) & \textbf{216} (0.73) & \textbf{216} (9.75) & 216$^{\dagger}$ & -- & -- & -- & -- \\
+\texttt{gunther\_c41\_m14} & 35 & 14 & 41 & 310 & 337$^*$ & \textbf{337} (2.19) & \textbf{337} (0.24) & \textbf{337} (0.63) & \textbf{337} (39.8) & \textbf{337} (110.7) & \textbf{337} (33.9) & \textbf{337} (13.5) & \textbf{337} (18.5) \\
+\texttt{gunther\_c54\_m9} & 35 & 9 & 54 & 236 & 256$^*$ & \textbf{256} (3.72) & \textbf{256} (0.31) & \textbf{256} (3.33) & \textbf{256} (39.3) & -- & -- & -- & -- \\
+\midrule
+\texttt{warnecke\_c54\_m31} & 58 & 31 & 54 & 700 & 742 & 761 & 742$^{\dagger}$ & -- & 768 & -- & -- & -- & -- \\
+\texttt{warnecke\_c65\_m25} & 58 & 25 & 65 & 582 & 595 & 597 & 595$^{\dagger}$ & -- & -- & -- & -- & -- & -- \\
+\texttt{warnecke\_c82\_m20} & 58 & 20 & 82 & 461 & 473 & 482 & 474 & 473$^{\dagger}$ & 535 & -- & -- & -- & -- \\
+\texttt{warnecke\_c111\_m14} & 58 & 14 & 111 & 341 & 353 & 378 & 353$^{\dagger}$ & -- & -- & -- & -- & -- & -- \\
+\texttt{lutz2\_c11\_m49} & 89 & 49 & 11 & 1200 & 1223$^*$ & \textbf{1223} (48.8) & \textbf{1223} (90.9) & -- & -- & -- & -- & -- & -- \\
+\texttt{lutz2\_c14\_m37} & 89 & 37 & 14 & 943 & 945 & 945$^{\dagger}$ & 945$^{\dagger}$ & -- & 978 & -- & -- & -- & -- \\
+\texttt{lutz2\_c17\_m29} & 89 & 29 & 17 & 777 & 782 & 785 & 782$^{\dagger}$ & -- & 838 & -- & -- & -- & -- \\
+\texttt{lutz2\_c21\_m24} & 89 & 24 & 21 & 629 & 632 & 636 & 632$^{\dagger}$ & 641 & 698 & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
-\begin{figure}[pos=!t,align=\centering]
+\subsection{Peak-Power Shaving Case Study}
+
+\begin{figure}[t]
 \centering
 \begin{minipage}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\linewidth]{figures/peak_shaving_profile.pdf}
     \par\vspace{2pt}
-    {\footnotesize (a) Power profile before vs.\ after peak shaving ($279 \to 243$, $-12.9\%$).}
+    {\footnotesize (a) Initial vs.\ optimal power demand profile ($279 \to 243$, $-12.9\%$).}
 \end{minipage}
 \hfill
 \begin{minipage}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\linewidth]{figures/peak_shaving_convergence.pdf}
     \par\vspace{2pt}
-    {\footnotesize (b) Iterative PB SAT convergence across 13 iterations.}
+    {\footnotesize (b) 10-iteration Iterative PB SAT convergence trajectory.}
 \end{minipage}
-\caption{Peak-shaving case study on \texttt{mitchell\_c14\_m8} ($n=21, m=8, c=14, LB=233$). Optimizing intra-cycle start times and station assignments shaves $36$ units ($12.9\%$) off the unconstrained feasible peak without altering line throughput.}
+\caption{Peak-shaving case study on 21-task \texttt{mitchell\_c14\_m8} ($m=8, c=14, LB=233$). Flattening concurrent power-intensive operations lowers peak power demand by 36 units without modifying station count or cycle time.}
 \label{fig:peak_shaving}
 \end{figure}
 
-\FloatBarrier
-\section{Discussion and Limitations}
+Figure~\ref{fig:peak_shaving} demonstrates operational peak shaving on \texttt{mitchell\_c14\_m8} ($n=21, m=8, c=14, LB=233$). Without electrical load constraints, an unconstrained feasible schedule peaks at $279$ over $\tau \in [2, 8)$ while leaving $\tau \ge 9$ at $169\text{--}192$. Over nine feasible tightening steps ($279 \to 274 \to 266 \to 258 \to 257 \to 249 \to 248 \to 245 \to 243$) and one final \texttt{UNSAT} optimality certificate at $K = 242$ on Iteration~10, the optimal schedule stabilizes $W(\tau)$ near $[193, 243]$, achieving a \textbf{12.9\% peak reduction} ($-36$ units), within 10 units of the analytical lower bound $233$ while maintaining identical line throughput.
 
-Our experimental study highlights three practical lessons for modeling SALBP-3PM:
-\begin{enumerate}
-    \item \textbf{Disjunctive Order Encoding vs.\ Direct Cycle Discretization:} Direct time-indexed SAT, MaxSAT, and MIP models scale with $O(n^2 mc)$ or $O(nmc)$, pushing the direct SAT core above $4.28 \times 10^6$ clauses and the MIP model to $100{,}881$ variables on \texttt{warnecke\_c56\_m29}. Replacing slot-wise C3 clauses with precedence station windows and disjunctive order propagation (\texttt{Compact Order-SAT}) cuts the core to $87{,}600$ clauses ($-98.0\%$) and bridges the gap to interval CP ($14$ optima and $24/24$ validated schedules). Only the Pseudo-Boolean peak inequalities remain linear in $c$ during binary search.
-    \item \textbf{LP Relaxation Strength vs.\ Primal Heuristics in MIP:} Although commercial MIP solvers apply built-in presolve, cutting planes, and primal heuristics, the McCormick linearization of $Y_{i,s,\tau} = X_{i,s} A_{i,\tau}$ and Big-$M$ precedence constraints yield a weak LP relaxation: fractional start variables $B_{i,u}$ can split a task's power demand $w_i$ across multiple time slots, keeping the LP lower bound well below the integer peak. By contrast, CP cumulative propagation reasons directly over intact task intervals \cite{laborie2018cplex}.
-    \item \textbf{Whole-Process Deadline vs.\ Incumbent Checkpointing:} In our initial pilot runs (\texttt{pilot-baselines-01}), enforcing the identical 30-second budget on both the OS parent timer (\texttt{process.wait(timeout=30.0)}) and the solver's internal limit caused worker termination before timed-out solvers could return their best incumbent. Deducting a 2-second startup grace margin ($\texttt{timeout\_sec} - 2.0$) in \texttt{experiments.py} and calling \texttt{report\_incumbent} immediately after each binary-search improvement in \texttt{sat\_compact.py} recovered 25 validated \texttt{FEASIBLE} schedules across all solvers (including all 10 non-optimal Medium/Large runs of \texttt{Compact Order-SAT}).
-\end{enumerate}
-
-\FloatBarrier
 \section{Conclusion and Future Work}
 
-This paper presented a comparative study of eight exact solver configurations across SAT/MaxSAT, Mixed Integer Linear Programming, and Constraint Programming for SALBP-3PM. We evaluated four PySAT At-Most-One encodings, implemented a baseline Unary MaxSAT and Iterative PB SAT pair alongside an improved Compact Disjunctive Order-Encoded Incremental SAT model (\texttt{Compact Order-SAT}), benchmarked them against four exact mathematical baselines (Gurobi MIP, CPLEX MIP, OR-Tools CP-SAT, and CPLEX CP Optimizer), and verified every schedule through an independent $O(n+c)$ difference-array validator and an exhaustive small-instance reference solver. All eight configurations achieved 100\% agreement across the 10 verification fixtures, and all 192 runs on the 24-instance main benchmark suite completed with zero cross-solver conflicts. Compressing the SAT core via precedence windows, order variables, disjunctive non-overlap, and persistent binary search boosted SAT performance from 11/24 to 14/24 proved optima and 24/24 validated schedules (including \texttt{warnecke\_c111\_m14} and the lowest proved median wall time of $0.51$s), matching interval-based CP in optimal count while a case study on \texttt{mitchell\_c14\_m8} confirmed a 12.9\% peak power reduction without reducing line throughput.
+This paper evaluated eight exact solver configurations spanning SAT/MaxSAT, Mixed-Integer Linear Programming, and Constraint Programming for SALBP-3PM under a single-threaded 180\,s limit and independent $O(n+c)$ verification. Reformulating the time-indexed SAT core through transitive station windows, staircase order variables, guarded disjunctive ordering, and assumption-based incremental binary search (\texttt{Compact Order-SAT}) eliminated 97.9\% of core clauses on \texttt{warnecke\_c54\_m31} ($4.26 \times 10^6$ to $8.78 \times 10^4$), cut Common-13 mean solving time by $30.7\times$, achieved the lowest PAR-2 score (137.48\,s), and solved 15/24 instances to proved optimality (including 89-task \texttt{lutz2\_c11\_m49} in $48.80\,\text{s}$) with 24/24 valid schedules, matching OR-Tools CP-SAT in optimal and feasible coverage while proving faster on large multi-station topologies.
 
-Directions for future work include:
-\begin{itemize}
-    \item \textbf{Binary and Stratified MaxSAT Encodings:} Replacing the $O(UB)$ unary threshold variables $U_1, \dots, U_{UB}$ with a binary bit-representation of the peak objective \cite{zheng2024} to avoid large PB networks when task power weights are large.
-    \item \textbf{Sequential-Counter Precedence Encoding and Symmetry Breaking:} Combining the $O(m)$ sequential-counter cross-station transitive encoding of Kieu et al.\ \cite{kieu2025compact} with task-level symmetry breaking on identical stations to reduce search depth on Large instances.
-    \item \textbf{Hybrid SAT/CP Peak Decomposition:} Coupling \texttt{Compact Order-SAT}'s fast station-window feasibility pruning with interval CP cumulative propagation on 89-task \texttt{lutz2} instances to tighten gaps further toward $LB$.
-\end{itemize}
+Three concrete avenues remain open for future work:
+\begin{enumerate}
+    \item \textbf{Binary and Stratified MaxSAT Objective Encodings:} Pairing the compact order-encoded core with binary or stratified MaxSAT thresholds \cite{zheng2024} to reduce PB network size when task powers span wide integer ranges.
+    \item \textbf{Station Symmetry Breaking and Sequential-Counter Precedence:} Integrating $O(m)$ sequential-counter transitive chains \cite{kieu2025compact} with tie-breaking constraints across symmetric workstation configurations on \texttt{warnecke} and \texttt{lutz2}.
+    \item \textbf{Hybrid SAT/CP Peak Decomposition:} Combining \texttt{Compact Order-SAT} station-window pruning with interval CP cumulative propagation to tighten optimality gaps on the nine remaining Large/Medium instances.
+\end{enumerate}
 
 \section*{CRediT Authorship Contribution Statement}
-\textbf{Vu Minh Hoang:} Conceptualization, Methodology, Software (MIP and CP Exact Baselines: Gurobi MIP, CPLEX MIP, OR-Tools CP-SAT, CPLEX CP Optimizer; shared baseline utilities; and \texttt{Compact Order-SAT} in \texttt{sat\_compact.py}), Formal Analysis, Investigation, Benchmark Execution, Writing -- Original Draft, Writing -- Review \& Editing, Visualization. \\
-\textbf{Doan Minh Hai:} Conceptualization, Methodology, Software (SAT and MaxSAT Encodings: Core CNF, four PySAT AMO encodings, Unary MaxSAT, and Iterative PB SAT Search), Formal Analysis. \\
-\textbf{Nguyen Minh Khiem:} Methodology, Software (Independent Difference-Array Schedule Validator, Exhaustive Small-Instance Reference Solver, Subprocess Benchmark Runner, and Data Contracts), Validation, Quality Assurance.
+\textbf{Vu Minh Hoang:} Conceptualization, Methodology, Software (MIP and CP exact baselines; \texttt{Compact Order-SAT} formulation and solver), Formal Analysis, Experimental Execution, Writing -- Original Draft, Review \& Editing, Visualization. \\
+\textbf{Doan Minh Hai:} Conceptualization, Methodology, Software (Direct SAT/MaxSAT core, AMO encodings, Unary MaxSAT, Iterative PB SAT). \\
+\textbf{Nguyen Minh Khiem:} Methodology, Software (Independent $O(n+c)$ schedule validator, exhaustive small-instance reference solver, experiment runner, data contracts), Validation.
 
 \section*{Declaration of Competing Interest}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
-\section*{Declaration of Generative AI and AI-Assisted Technologies}
-During the preparation of this manuscript, the authors used generative AI tools to assist with language polishing, plotting script refinement, and LaTeX formatting. The authors reviewed, verified, and edited all content and take full responsibility for the integrity and accuracy of this report.
-
 \section*{Data Availability Statement}
-The complete source code, mathematical models, verification fixtures, pilot and 24 main benchmark instances, and experimental logs are publicly available at \url{https://github.com/Ohhalo02/assembly-line-power-optimization}.
+All source code, benchmark instances, verification fixtures, and aggregated 180\,s experimental results are available at \url{https://github.com/Ohhalo02/assembly-line-power-optimization}.
+
+\appendix
+\section{Correctness Proofs for \texttt{Compact Order-SAT}}
+\label{app:proofs}
+
+This appendix establishes that every constraint transformation and incremental search step in \texttt{Compact Order-SAT} preserves exact equivalence with the SALBP-3PM specification~\eqref{eq:def_cap}--\eqref{eq:obj}.
+
+\begin{lemma}[Station-Window Soundness]
+\label{lem:windows}
+Let $(s, b)$ be any feasible schedule of $(V, E, m, c, t, w)$. After transitive closure computation and monotone topological sweeps~\eqref{eq:station_windows}, every task $i \in V$ satisfies $E_i \le s_i \le L_i$. Moreover, if $E_i > L_i$ for some $i \in V$, then no feasible schedule exists.
+\end{lemma}
+\begin{proof}
+Fix any task $i \in V$. By transitive application of~\eqref{eq:def_prec_st}, every ancestor $p \in \mathrm{anc}(i)$ satisfies $s_p \le s_i$, so all tasks in $\{i\} \cup \mathrm{anc}(i)$ are assigned to stations $\{1, \dots, s_i\}$. Summing station workload capacities~\eqref{eq:def_cap} over stations $1, \dots, s_i$ gives
+\[
+t_i + \sum_{p \in \mathrm{anc}(i)} t_p \le \sum_{s=1}^{s_i} \sum_{k : s_k = s} t_k \le s_i \, c
+\implies s_i \ge \left\lceil \frac{t_i + \sum_{p \in \mathrm{anc}(i)} t_p}{c} \right\rceil.
+\]
+Since $s_i \ge 1$, the initial lower bound $E_i$ satisfies $E_i \le s_i$. Symmetrically, every descendant $q \in \mathrm{desc}(i)$ satisfies $s_q \ge s_i$, so all tasks in $\{i\} \cup \mathrm{desc}(i)$ reside in stations $\{s_i, \dots, m\}$ ($m - s_i + 1$ stations), giving
+\[
+t_i + \sum_{q \in \mathrm{desc}(i)} t_q \le (m - s_i + 1)c
+\implies s_i \le m + 1 - \left\lceil \frac{t_i + \sum_{q \in \mathrm{desc}(i)} t_q}{c} \right\rceil,
+\]
+so $s_i \le L_i$. During the forward topological sweep over $(u, v) \in E$, $s_v \ge s_u \ge E_u$ preserves $E_v' = \max(E_v, E_u) \le s_v$; symmetrically, the backward sweep preserves $L_u' = \min(L_u, L_v) \ge s_u$. By induction, $E_i \le s_i \le L_i$ holds for every feasible schedule, so $E_i > L_i$ certifies infeasibility.
+\end{proof}
+
+\begin{lemma}[Order-Encoding Equivalence and Non-Overlap Completeness]
+\label{lem:order_disj}
+Under monotonicity clauses~\eqref{eq:monotone} and channeling clauses~\eqref{eq:channel}, truth assignments to $\{\mathrm{ge}_{i,s}, \mathrm{sa}_{i,u}\}$ are in one-to-one correspondence with $(s_i, b_i) \in [E_i, L_i] \times T_i$. Furthermore, constraints~\eqref{eq:compact_prec_st} and~\eqref{eq:disj_shift} hold if and only if~\eqref{eq:def_disj}--\eqref{eq:def_prec_in} hold.
+\end{lemma}
+\begin{proof}
+Since $\mathrm{ge}_{i,E_i} \equiv \top$, $\mathrm{ge}_{i,L_i+1} \equiv \bot$, and $\neg \mathrm{ge}_{i,s} \vee \mathrm{ge}_{i,s-1}$ enforces non-increasing truth values over $s \in [E_i, L_i+1]$, there exists a unique index $s_i \in [E_i, L_i]$ where $\mathrm{ge}_{i,s_i} = \top$ and $\mathrm{ge}_{i,s_i+1} = \bot$. By~\eqref{eq:channel}, $X_{i,s} = \top \iff s = s_i$. The identical staircase argument on $\mathrm{sa}_{i,u}$ ($u \in \{1, \dots, c - t_i\}$) uniquely fixes $b_i \in T_i$.
+
+For cross-station precedence $(u,v) \in E$: $s_u \le s_v$ holds iff for every $s \in S$, $(s_u \ge s) \implies (s_v \ge s)$, which is equivalent to $\neg \mathrm{ge}_{u,s} \vee \mathrm{ge}_{v,s}$ in~\eqref{eq:compact_prec_st} (trivially satisfied whenever $s \le E_v$ or $s > L_u$).
+
+For any pair $i < j$ with intersecting windows $[l_o, h_i]$: if $t_i + t_j > c$, sharing any station violates~\eqref{eq:def_cap}, so $\neg X_{i,s} \vee \neg X_{j,s}$ eliminates no feasible schedules. When $t_i + t_j \le c$, clauses $X_{i,s} \wedge X_{j,s} \rightarrow \mathrm{same}_{i,j}$ force $\mathrm{same}_{i,j} = \top$ iff $s_i = s_j$. Under $\ell = \top$, clauses~\eqref{eq:disj_shift} state that for every $u \in \{0,\dots,c-t_\alpha\}$, $b_\alpha \ge u \implies b_\beta \ge u + t_\alpha$. Taking $u = b_\alpha$ yields $b_\beta \ge b_\alpha + t_\alpha$, i.e., $b_\alpha + t_\alpha \le b_\beta$; conversely, if $b_\beta \ge b_\alpha + t_\alpha$, then any $u \le b_\alpha$ implies $b_\beta \ge u + t_\alpha$, satisfying~\eqref{eq:disj_shift}. Thus:
+\begin{itemize}
+    \item If $(i,j)$ is transitively ordered ($j \in \mathrm{desc}(i)$), setting $\ell = \mathrm{same}_{i,j}$ enforces~\eqref{eq:def_prec_in} directly.
+    \item Otherwise, $(\neg \mathrm{same}_{i,j} \vee \mathrm{pr}_{i,j} \vee \mathrm{pr}_{j,i})$ enforces $(b_i + t_i \le b_j) \vee (b_j + t_j \le b_i)$ whenever $s_i = s_j$, which is identical to~\eqref{eq:def_disj}.
+\end{itemize}
+Combining both cases establishes the exact equivalence with~\eqref{eq:def_disj}--\eqref{eq:def_prec_in}.
+\end{proof}
+
+\begin{lemma}[Power-Activity and Peak-Cap Equivalence]
+\label{lem:power}
+For every task $i \in V$ and time slot $\tau \in \mathcal{T}$, clauses~\eqref{eq:channel} enforce $A_{i,\tau} = \top \iff b_i \le \tau < b_i + t_i$. Consequently, $\mathrm{PB}_{\mathrm{leq}}(\sum_{i=1}^n w_i A_{i,\tau} \le K)$ holds for all $\tau \in \mathcal{T}$ if and only if $P_{\mathrm{peak}}(s, b) \le K$.
+\end{lemma}
+\begin{proof}
+Using the unique start time $b_i \in T_i$ established by Lemma~\ref{lem:order_disj}, $\mathrm{sa}_{i,\tau - t_i + 1} = \top \iff b_i \ge \tau - t_i + 1 \iff \tau < b_i + t_i$, and $\neg \mathrm{sa}_{i,\tau + 1} = \top \iff \neg(b_i \ge \tau + 1) \iff b_i \le \tau$. Their conjunction holds if and only if $b_i \le \tau < b_i + t_i$. By soundness of Binary-Merger PB encoding, $\sum_{i=1}^n w_i A_{i,\tau} = W(\tau) \le K$ for all $\tau \in \mathcal{T}$, which by~\eqref{eq:obj} holds iff $P_{\mathrm{peak}}(s, b) \le K$.
+\end{proof}
+
+\begin{proposition}[Global Optimality of Incremental Binary Search]
+\label{prop:incremental}
+Suppose Algorithm~\ref{alg:compact_inc} completes without exhausting $T_{\max}$. Then it returns \texttt{INFEASIBLE} if no feasible schedule exists, and otherwise returns an \texttt{OPTIMAL} schedule $(s^*, b^*)$ attaining the global minimum peak power $P^*$ in~\eqref{eq:obj}.
+\end{proposition}
+\begin{proof}
+By Lemmas~\ref{lem:windows}--\ref{lem:power}, $\Phi_{\mathrm{core}}$ is satisfiable iff a feasible SALBP-3PM schedule exists; thus initial \texttt{UNSAT} (or empty windows) certifies global infeasibility. Otherwise, Round~1 produces a valid schedule with peak $P_1 \ge LB$. If $P_1 \le LB$, then $P_1 = LB$ is globally optimal by~\eqref{eq:bounds}.
+
+In the binary-search invariant over $[lo, hi]$, let $\mathcal{F}(K)$ denote the set of feasible schedules with peak $\le K$. At each probe $mid \in [lo, hi]$:
+\begin{itemize}
+    \item Solving under $\mathrm{assumptions}=[\alpha_{mid}]$ activates the guarded constraints $\sum_i w_i A_{i,\tau} \le mid$. By Lemma~\ref{lem:power}, $\mathcal{S}$ has a satisfying model under $\alpha_{mid}$ iff $\mathcal{F}(mid) \neq \emptyset$.
+    \item If \texttt{SAT}, a witness with peak $P_{\mathrm{new}} \le mid$ is extracted, and permanently adding unit clause $[\alpha_{mid}]$ restricts $\mathcal{S}$ to $\mathcal{F}(mid)$, which still contains every schedule in $\mathcal{F}(K)$ for all future thresholds $K \le P_{\mathrm{new}} - 1 < mid$.
+    \item If \texttt{UNSAT}, $\mathcal{F}(mid) = \emptyset$, so $P^* \ge mid + 1$. Adding unit clause $[\neg \alpha_{mid}]$ sets every guarded clause $(\neg \alpha_{mid} \vee C)$ permanently to $\top$, removing all constraints tied to $mid$ without excluding any schedule in $\mathcal{F}(K)$ for $K \ge mid + 1$.
+\end{itemize}
+Because $[lo, hi]$ strictly shrinks at each iteration ($hi \leftarrow P_{\mathrm{new}} - 1$ or $lo \leftarrow mid + 1$), the loop terminates in at most $\lceil \log_2(P_1 - LB + 1) \rceil$ iterations with $lo = hi + 1$. At termination, a valid schedule of peak $P^* = hi + 1$ has been verified and $\mathcal{F}(P^* - 1) = \emptyset$ has been proved (either via $P^* = LB$ or \texttt{UNSAT} at $mid = P^* - 1$), proving $P^*$ globally optimal.
+\end{proof}
 
 \bibliographystyle{cas-model2-names}
 \bibliography{references}
