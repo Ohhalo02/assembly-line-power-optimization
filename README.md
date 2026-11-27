@@ -101,7 +101,7 @@ python scripts/generate_report_figures.py --output report/figures
 
 | Thành viên | Trách nhiệm chính |
 |---|---|
-| **TV1 — Đoàn Minh Hải** | Lõi SAT/MaxSAT (`sat.py`), 4 mã hóa AMO PySAT, Unary MaxSAT, SAT lặp PB và kiểm thử SAT |
+| **TV1 — Doãn Minh Hải** | Lõi SAT/MaxSAT (`sat.py`), 4 mã hóa AMO PySAT, Unary MaxSAT, SAT lặp PB và kiểm thử SAT |
 | **TV2 — Vũ Minh Hoàng** | Bốn bộ baseline (`gurobi_mip.py`, `cplex_mip.py`, `cp_sat.py`, `cplex_cp.py`, `common.py`), cải tiến SAT thu gọn (`sat_compact.py`), unit test, chạy thực nghiệm, viết báo cáo LaTeX và trực quan hóa |
 | **TV3 — Nguyễn Minh Khiêm** | Validator độc lập (`validation.py`), bộ vét cạn (`exhaustive.py`), data contracts (`contracts.py`), subprocess runner (`experiments.py`) và bộ tổng hợp kết quả (`summary.py`) |
 
