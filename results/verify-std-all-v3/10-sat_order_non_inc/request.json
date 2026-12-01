@@ -1,0 +1,16 @@
+{
+  "instance_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-std-all-v3\\10-sat_order_non_inc\\instance.json",
+  "config": {
+    "name": "sat_order_non_inc",
+    "adapter": "generic",
+    "callable": "salbpm.sat_compact:solve",
+    "params": {
+      "incremental": false
+    }
+  },
+  "timeout_sec": 28.0,
+  "seed": 2026,
+  "threads": 1,
+  "output_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-std-all-v3\\10-sat_order_non_inc\\solver-result.json",
+  "checkpoint_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-std-all-v3\\10-sat_order_non_inc\\incumbent.json"
+}

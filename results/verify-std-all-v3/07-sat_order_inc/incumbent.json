@@ -1,0 +1,29 @@
+{
+  "status": "FEASIBLE",
+  "stop_reason": "timeout",
+  "objective": 9,
+  "lower_bound": 9,
+  "upper_bound": 9,
+  "solution": {
+    "station": [
+      2,
+      2,
+      1
+    ],
+    "start_time": [
+      0,
+      2,
+      0
+    ],
+    "peak_power": 9
+  },
+  "num_vars": 56,
+  "num_clauses": 85,
+  "build_time_sec": 0.0007293999951798469,
+  "solve_time_sec": 9.690001024864614e-05,
+  "total_time_sec": 0.000826300005428493,
+  "wall_time_sec": 0.0031743000145070255,
+  "config_name": "sat_order_inc",
+  "iterations": 2,
+  "solver_name": "cadical195"
+}

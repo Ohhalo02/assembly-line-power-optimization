@@ -58,4 +58,10 @@ results/main-all-01/runs/
 results/main-all-01/inputs/
 results/*/runs/
 results/*/inputs/
+results/std-60s/
+results/std-60s-sawyer2/
+results/std-all-60s/summary/
+results/std-ablation-60s/summary/
+results/verify-std-all/
+results/verify-std-all-v2/
 

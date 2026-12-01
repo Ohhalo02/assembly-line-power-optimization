@@ -1,0 +1,79 @@
+{
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "rc2_optimal",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      8,
+      8,
+      10,
+      10,
+      10
+    ],
+    "peak_power": 10,
+    "energy": 46
+  },
+  "audit_errors": [],
+  "solver_result": {
+    "status": "OPTIMAL",
+    "stop_reason": "rc2_optimal",
+    "objective": 10,
+    "lower_bound": 10,
+    "upper_bound": 12,
+    "solution": {
+      "station": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "start_time": [
+        0,
+        0,
+        2,
+        2
+      ],
+      "peak_power": 10
+    },
+    "num_vars": 159,
+    "num_clauses": 465,
+    "build_time_sec": 0.001796900003682822,
+    "solve_time_sec": 0.00206540001090616,
+    "total_time_sec": 0.003862300014588982,
+    "wall_time_sec": 0.003946100012399256,
+    "config_name": "maxsat_bin_direct",
+    "iterations": 1,
+    "solver_name": "g3",
+    "metadata": {
+      "rc2_cost": 10,
+      "binary_sum": 10,
+      "num_bits": 4,
+      "rc2_oracle": "g3"
+    },
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 0.35999999998603016,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "maxsat_bin_direct",
+    "adapter": "generic",
+    "callable": "salbpm.maxsat_binary:solve_direct_binary_maxsat",
+    "params": {
+      "amo_encoding": "seqcounter"
+    }
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "01_plan_opt10"
+}

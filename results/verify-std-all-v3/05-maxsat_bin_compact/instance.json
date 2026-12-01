@@ -1,0 +1,20 @@
+{
+  "name": "05_cross_station_precedence",
+  "n": 2,
+  "m": 2,
+  "c": 3,
+  "durations": [
+    3,
+    3
+  ],
+  "weights": [
+    4,
+    5
+  ],
+  "precedences": [
+    [
+      1,
+      2
+    ]
+  ]
+}

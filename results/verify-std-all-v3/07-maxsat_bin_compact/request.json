@@ -1,0 +1,13 @@
+{
+  "instance_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-std-all-v3\\07-maxsat_bin_compact\\instance.json",
+  "config": {
+    "name": "maxsat_bin_compact",
+    "adapter": "generic",
+    "callable": "salbpm.maxsat_binary:solve_compact_binary_maxsat"
+  },
+  "timeout_sec": 28.0,
+  "seed": 2026,
+  "threads": 1,
+  "output_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-std-all-v3\\07-maxsat_bin_compact\\solver-result.json",
+  "checkpoint_path": "C:\\Users\\Phuc Minh Hoang\\Downloads\\Các vấn đề hiện đại trong khmt\\assembly-line-power-optimization\\results\\verify-std-all-v3\\07-maxsat_bin_compact\\incumbent.json"
+}

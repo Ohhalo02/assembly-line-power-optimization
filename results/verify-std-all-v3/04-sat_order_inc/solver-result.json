@@ -1,0 +1,35 @@
+{
+  "status": "OPTIMAL",
+  "stop_reason": "lower_bound_reached",
+  "objective": 5,
+  "lower_bound": 5,
+  "upper_bound": 5,
+  "solution": {
+    "station": [
+      1,
+      1
+    ],
+    "start_time": [
+      0,
+      2
+    ],
+    "peak_power": 5
+  },
+  "num_vars": 15,
+  "num_clauses": 24,
+  "build_time_sec": 0.00018709999858401716,
+  "solve_time_sec": 3.169997944496572e-05,
+  "total_time_sec": 0.00021879997802898288,
+  "wall_time_sec": 0.0025178000214509666,
+  "config_name": "sat_order_inc",
+  "iterations": 1,
+  "solver_name": "cadical195",
+  "dependency_versions": {
+    "python-sat": "1.9.dev15",
+    "pypblib": "0.0.4",
+    "ortools": "9.15.6755",
+    "gurobipy": "13.0.3",
+    "cplex": "22.2.0.1",
+    "docplex": "2.32.264"
+  }
+}

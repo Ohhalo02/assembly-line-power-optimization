@@ -1,0 +1,73 @@
+{
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "lower_bound_reached",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      8,
+      8,
+      10,
+      10,
+      10
+    ],
+    "peak_power": 10,
+    "energy": 46
+  },
+  "audit_errors": [],
+  "solver_result": {
+    "status": "OPTIMAL",
+    "stop_reason": "lower_bound_reached",
+    "objective": 10,
+    "lower_bound": 10,
+    "upper_bound": 10,
+    "solution": {
+      "station": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "start_time": [
+        0,
+        0,
+        2,
+        2
+      ],
+      "peak_power": 10
+    },
+    "num_vars": 32,
+    "num_clauses": 47,
+    "build_time_sec": 0.00026309999520890415,
+    "solve_time_sec": 0.0007613000052515417,
+    "total_time_sec": 0.0010244000004604459,
+    "wall_time_sec": 0.0038754999986849725,
+    "config_name": "sat_order_non_inc",
+    "iterations": 1,
+    "solver_name": "cadical195",
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 0.375,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "sat_order_non_inc",
+    "adapter": "generic",
+    "callable": "salbpm.sat_compact:solve",
+    "params": {
+      "incremental": false
+    }
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "01_plan_opt10"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "04_touching_intervals",
+  "n": 2,
+  "m": 1,
+  "c": 4,
+  "durations": [
+    2,
+    2
+  ],
+  "weights": [
+    3,
+    5
+  ],
+  "precedences": [
+    [
+      1,
+      2
+    ]
+  ]
+}

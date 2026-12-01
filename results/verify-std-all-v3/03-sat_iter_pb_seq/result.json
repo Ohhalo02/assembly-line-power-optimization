@@ -1,0 +1,82 @@
+{
+  "claimed_status": "OPTIMAL",
+  "status": "OPTIMAL",
+  "stop_reason": "reached_lower_bound",
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "power_profile": [
+      7,
+      7,
+      0,
+      0
+    ],
+    "peak_power": 7,
+    "energy": 14
+  },
+  "audit_errors": [],
+  "solver_result": {
+    "status": "OPTIMAL",
+    "stop_reason": "reached_lower_bound",
+    "objective": 7,
+    "lower_bound": 7,
+    "upper_bound": 7,
+    "solution": {
+      "station": {
+        "1": 1
+      },
+      "start_time": {
+        "1": 0
+      },
+      "power_profile": [
+        7,
+        7,
+        0,
+        0
+      ],
+      "peak_power": 7
+    },
+    "build_time_sec": 0.00021830000332556665,
+    "solve_time_sec": 0.0007721000001765788,
+    "total_time_sec": 0.0011229999945499003,
+    "config_name": "sat_iter_pb_seq",
+    "num_vars": 10,
+    "num_clauses": 17,
+    "iterations": 1,
+    "metadata": {
+      "history": [
+        {
+          "iter": 1,
+          "bound": null,
+          "build_sec": 0.000218,
+          "solve_sec": 0.000772,
+          "result": "SAT",
+          "peak": 7
+        }
+      ]
+    },
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 0.375,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "sat_iter_pb_seq",
+    "adapter": "tv1",
+    "callable": "salbpm.sat:solve_iterative_sat_pb",
+    "params": {
+      "amo_encoding": "seqcounter"
+    }
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "03_single_task"
+}

@@ -1,0 +1,44 @@
+{
+  "claimed_status": "INFEASIBLE",
+  "status": "INFEASIBLE",
+  "stop_reason": "rc2_unsat",
+  "validation": null,
+  "audit_errors": [],
+  "solver_result": {
+    "status": "INFEASIBLE",
+    "stop_reason": "rc2_unsat",
+    "objective": null,
+    "lower_bound": 4,
+    "upper_bound": 5,
+    "solution": null,
+    "num_vars": 78,
+    "num_clauses": 147,
+    "build_time_sec": 0.000808400014648214,
+    "solve_time_sec": 0.0013160000089555979,
+    "total_time_sec": 0.002124400023603812,
+    "wall_time_sec": 0.0021280000219121575,
+    "config_name": "maxsat_bin_compact",
+    "iterations": 1,
+    "solver_name": "g3",
+    "dependency_versions": {
+      "python-sat": "1.9.dev15",
+      "pypblib": "0.0.4",
+      "ortools": "9.15.6755",
+      "gurobipy": "13.0.3",
+      "cplex": "22.2.0.1",
+      "docplex": "2.32.264"
+    }
+  },
+  "wall_time_sec": 0.42199999999138527,
+  "timed_out": false,
+  "exit_code": 0,
+  "config": {
+    "name": "maxsat_bin_compact",
+    "adapter": "generic",
+    "callable": "salbpm.maxsat_binary:solve_compact_binary_maxsat"
+  },
+  "seed": 2026,
+  "threads": 1,
+  "timeout_sec": 30,
+  "instance": "08_infeasible_capacity"
+}

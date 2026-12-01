@@ -1,0 +1,41 @@
+{
+  "status": "OPTIMAL",
+  "stop_reason": "rc2_optimal",
+  "objective": 5,
+  "lower_bound": 5,
+  "upper_bound": 5,
+  "solution": {
+    "station": [
+      1,
+      1
+    ],
+    "start_time": [
+      0,
+      2
+    ],
+    "peak_power": 5
+  },
+  "num_vars": 75,
+  "num_clauses": 137,
+  "build_time_sec": 0.0006325999856926501,
+  "solve_time_sec": 0.001740099978633225,
+  "total_time_sec": 0.002372699964325875,
+  "wall_time_sec": 0.0024221999919973314,
+  "config_name": "maxsat_bin_compact",
+  "iterations": 1,
+  "solver_name": "g3",
+  "metadata": {
+    "rc2_cost": 5,
+    "binary_sum": 5,
+    "num_bits": 3,
+    "rc2_oracle": "g3"
+  },
+  "dependency_versions": {
+    "python-sat": "1.9.dev15",
+    "pypblib": "0.0.4",
+    "ortools": "9.15.6755",
+    "gurobipy": "13.0.3",
+    "cplex": "22.2.0.1",
+    "docplex": "2.32.264"
+  }
+}

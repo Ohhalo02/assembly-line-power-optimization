@@ -1,0 +1,25 @@
+{
+  "status": "INFEASIBLE",
+  "stop_reason": "rc2_unsat",
+  "objective": null,
+  "lower_bound": 4,
+  "upper_bound": 5,
+  "solution": null,
+  "num_vars": 68,
+  "num_clauses": 147,
+  "build_time_sec": 0.0008885000133886933,
+  "solve_time_sec": 0.0023573999933432788,
+  "total_time_sec": 0.003245900006731972,
+  "wall_time_sec": 0.0032518000225536525,
+  "config_name": "maxsat_bin_direct",
+  "iterations": 1,
+  "solver_name": "g3",
+  "dependency_versions": {
+    "python-sat": "1.9.dev15",
+    "pypblib": "0.0.4",
+    "ortools": "9.15.6755",
+    "gurobipy": "13.0.3",
+    "cplex": "22.2.0.1",
+    "docplex": "2.32.264"
+  }
+}

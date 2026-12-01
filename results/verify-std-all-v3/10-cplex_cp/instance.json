@@ -1,0 +1,24 @@
+{
+  "name": "10_infeasible_cycle",
+  "n": 2,
+  "m": 2,
+  "c": 3,
+  "durations": [
+    1,
+    1
+  ],
+  "weights": [
+    2,
+    3
+  ],
+  "precedences": [
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      1
+    ]
+  ]
+}
