@@ -30,18 +30,18 @@ Lưu ý rằng quan hệ tiền thứ tự không áp đặt thứ tự thời g
 
 ## Các cấu hình đã cài đặt
 
-| Cấu hình (`configs/std_all_solvers.json`) | Nhóm phương pháp | Mô tả |
-|---|---|---|
-| `maxsat_unary_seq` | MaxSAT Unary | Mã hóa Unary + Binary Merger PB + AMO Sequential Counter (RC2 / Glucose 3) |
-| `maxsat_bin_direct` | MaxSAT Binary (Direct) | Mã hóa nhị phân Zheng et al. (2024) trên lõi $\Phi_{\text{base}}$ + Binary Merger PB (RC2 / Glucose 3) |
-| `maxsat_bin_compact` | MaxSAT Binary (Compact) | Mã hóa nhị phân kết hợp lõi Order-SAT thu gọn có cửa sổ trạm (RC2 / Glucose 3) |
-| `sat_iter_pb_seq` | SAT lặp PB | Siết cận công suất $K \leftarrow P - 1$ qua `PBEnc.leq` (CaDiCaL 1.5.3) |
-| `sat_order_inc` | Compact Order-SAT (Inc) | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Incremental binary search (`CaDiCaL 1.9.5`) |
-| `sat_order_non_inc` | Order-SAT (Non-Inc) | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Binary search khởi động sạch (`CaDiCaL 1.9.5`) |
-| `gurobi_mip` | Time-indexed MIP | Mô hình tuyến tính hóa McCormick + Big-$M$ chạy trên Gurobi Optimizer |
-| `cplex_mip` | Time-indexed MIP | Cùng mô hình MIP với Gurobi; dùng IBM CPLEX Community/Studio (`cplex.exe` khi vượt ngưỡng CE) |
-| `cp_sat` | Interval CP | Biến khoảng + `AddNoOverlap` + `AddCumulative` (Google OR-Tools CP-SAT) |
-| `cplex_cp` | Interval CP | Biến khoảng + `alternative` + `no_overlap` + `pulse` (IBM CPLEX CP Optimizer) |
+| Cấu hình (`configs/std_all_solvers.json`) | Nhóm phương pháp | Mục báo cáo | Mô tả |
+|---|---|---|---|
+| `maxsat_unary_seq` | MaxSAT Unary | Mục 4.2 | Mã hóa Unary + Binary Merger PB + AMO Sequential Counter (RC2 / Glucose 3) |
+| `maxsat_bin_direct` | MaxSAT Binary (Direct) | Mục 4.2 | Mã hóa nhị phân Zheng et al. (2024) trên lõi $\Phi_{\text{base}}$ + Binary Merger PB (RC2 / Glucose 3) |
+| `maxsat_bin_compact` | MaxSAT Binary (Compact) | Mục 5.4 | Mã hóa nhị phân kết hợp lõi Order-SAT thu gọn có cửa sổ trạm (RC2 / Glucose 3) |
+| `sat_iter_pb_seq` | SAT lặp PB | Mục 4.2 | Siết cận công suất $K \leftarrow P - 1$ qua `PBEnc.leq` (CaDiCaL 1.5.3) |
+| `sat_order_inc` | Compact Order-SAT (Inc) | Mục 5.4 | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Incremental binary search (`CaDiCaL 1.9.5`) |
+| `sat_order_non_inc` | Order-SAT (Non-Inc) | Mục 5.4 | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Binary search khởi động sạch (`CaDiCaL 1.9.5`) |
+| `gurobi_mip` | Time-indexed MIP | Mục 6.1 | Mô hình tuyến tính hóa McCormick + Big-$M$ chạy trên Gurobi Optimizer |
+| `cplex_mip` | Time-indexed MIP | Mục 6.1 | Cùng mô hình MIP với Gurobi; dùng IBM CPLEX Community/Studio (`cplex.exe` khi vượt ngưỡng CE) |
+| `cp_sat` | Interval CP | Mục 6.2 | Biến khoảng + `AddNoOverlap` + `AddCumulative` (Google OR-Tools CP-SAT) |
+| `cplex_cp` | Interval CP | Mục 6.2 | Biến khoảng + `alternative` + `no_overlap` + `pulse` (IBM CPLEX CP Optimizer) |
 
 ## Cấu trúc thư mục
 
@@ -59,7 +59,7 @@ assembly-line-power-optimization/
 │   ├── pilot/                # 6 bộ dữ liệu pilot mở rộng
 │   └── main/                 # 24 bộ dữ liệu đối sánh bổ sung
 ├── results/                  # Raw logs, CSV/JSON tổng hợp (std-all-60s, std-ablation-60s) và biểu đồ kết quả
-├── report/                   # Mã nguồn LaTeX (cas-sc), BibTeX, main.pdf (17 trang) và biểu đồ cnsplots
+├── report/                   # Mã nguồn LaTeX (cas-sc), BibTeX, main.pdf (20 trang) và biểu đồ cnsplots
 └── scripts/                  # Script tải chuẩn 89 bài, chạy kiểm chứng, thực nghiệm, tổng hợp và vẽ hình
 ```
 
