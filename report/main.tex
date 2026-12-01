@@ -47,10 +47,10 @@
 \ead{24021494@vnu.edu.vn}
 
 \author[1]{Doan Minh Hai}
-\ead{doanminhhaik6@gmail.com}
+\ead{24021454@vnu.edu.vn}
 
 \author[1]{Nguyen Minh Khiem}
-\ead{minhkhiem2k6@gmail.com}
+\ead{24021534@vnu.edu.vn}
 
 \address[1]{Faculty of Information Technology, VNU University of Engineering and Technology (VNU-UET), Vietnam National University, Hanoi, Vietnam}
 
@@ -105,7 +105,7 @@ In summary, existing SALBP-3PM literature either relies on large $O(n^2mc + |E|m
 
 An instance of SALBP-3PM is defined by a tuple $(V, E, m, c, t, w)$. Table~\ref{tab:notation} lists all input parameters and schedule variables used throughout the formulations.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Input parameters and decision quantities for SALBP-3PM.}
 \label{tab:notation}
@@ -276,7 +276,7 @@ For each precedence arc $(i,j) \in E$, shared station $s \in S$, and incompatibl
 \paragraph{Core size bottleneck.}
 Table~\ref{tab:direct_size_groups} breaks down variable and clause counts of $\Phi_{\mathrm{base}}$ (with \texttt{SeqCounter}) by constraint group across representative scales. While (C1) and (C4) contribute little, groups (C3) and (C5) grow as $O(n^2mc + |E|mc^2)$ and account for 98.2\% of the 4,261,708 clauses on \texttt{warnecke\_c54\_m31} and 96.5\% of the 8,510,204 clauses on long-cycle \texttt{heskia\_c324\_m4}.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Variable and clause distribution of the direct feasibility core $\Phi_{\mathrm{base}}$ (\texttt{SeqCounter} AMO) by constraint group.}
 \label{tab:direct_size_groups}
@@ -302,6 +302,7 @@ Share of (C3)+(C5) & $-$ & 75.5\% & 93.1\% & 98.2\% & 96.5\% \\
 }
 \end{table}
 
+\FloatBarrier
 \subsection{Direct Peak-Power Optimization}
 \label{sec:direct_opt}
 
@@ -568,7 +569,12 @@ Table~\ref{tab:model_sizes} contrasts raw model dimensions before objective atta
 \paragraph{Standard 89-instance suite.}
 All experiments use the 89 standard SALBP-3PM instances built from Scholl's SALBP-1 precedence graphs \cite{scholl1999balancing,salbpdata} paired with the public integer power profiles in \texttt{salbp-3pm/cse} \cite{kieu2025compact}, following the standard \texttt{ORG\_Eval} split \cite{zheng2024,kieu2025compact} summarized in Table~\ref{tab:benchmark_sets}. Across 12 of the 13 families (82 instances, using \texttt{SAWYER2.txt} SHA-256 \texttt{fc19fadc...}, \texttt{WARNECKER.txt}, and \texttt{Lutz2.txt}), all task weights match the published \texttt{ORG\_Eval} and \texttt{CSE\_INC} spreadsheets identically. For the seven \texttt{Gunther} instances, where internal weights are unpublished, we use the public repository profile (SHA-256 \texttt{28573598...}) for full reproducibility. Six instances (\texttt{mertens\_c7\_m5}, \texttt{jackson\_c9\_m6}, \texttt{mitchell\_c15\_m8}, \texttt{sawyer\_c27\_m13}, \texttt{buxey\_c30\_m12}, \texttt{warnecke\_c56\_m29}) additionally serve to profile pure EXO/AMO encoding scaling.
 
-\begin{table}[t]
+\paragraph{Environment, verification, and metrics.}
+All ten main configurations and the unwindowed ablation \texttt{Order-SAT (No-Win)} execute sequentially in isolated single-threaded subprocesses (1 thread, seed 2026, optimality gap 0) on a Windows~11 workstation (16\,GB RAM) using Python~3.12 with PySAT~1.9.dev15, Google OR-Tools~9.15, Gurobi~13.0.3, and IBM ILOG CPLEX Studio~22.2 (calling the licensed CPLEX Studio CLI whenever models exceed the 950-entity Community Edition cap). Every run receives a strict 60\,s in-process deadline (with a 2\,s checkpoint grace margin in the parent process), and reported times measure in-process construction plus solving ($t_{\mathrm{build}} + t_{\mathrm{solve}}$) excluding interpreter startup. All solvers passed pre-verification on 10 small fixtures (7 feasible, 3 infeasible) against an independent exhaustive enumeration oracle ($n \le 5, c \le 6, m \le 3$; 100/100 agreement across all 10 main solvers), and every schedule in all 979 benchmark runs (890 main plus 89 ablation runs) passed an independent $O(n^2 + |E| + c)$ schedule validator (combining $O(n^2)$ same-station overlap checks, $O(|E|)$ precedence checks, and $O(n + c)$ difference-array power reconstruction) with 0 errors and 0 cross-solver conflicts.
+
+Metrics report proved \texttt{OPTIMAL} counts (\texttt{OPT}), non-optimal \texttt{FEASIBLE} counts (\texttt{FEAS}), \texttt{UNKNOWN} counts (\texttt{UNK}), total valid schedules (\texttt{Valid = OPT + FEAS}), best-known matches among the 10 main solvers (\texttt{BK}), relative gap $\mathrm{Gap} = (P - LB^*)/LB^* \times 100\%$ averaged over instances where the solver finds a valid schedule ($LB^*$ equals the proved optimum when known and analytical $LB$ otherwise), penalized average runtime \texttt{PAR-2} (counting non-optimal runs as $2 \times 60 = 120$\,s), and matched-subset times (\texttt{Common-N}) over instances proved optimal by every solver in a group.
+
+\begin{table}[!htbp]
 \centering
 \caption{Summary of the 89 standard Scholl/SALBP-3PM benchmark instances (39 Easy across 8 families, 50 Hard across 5 families).}
 \label{tab:benchmark_sets}
@@ -597,11 +603,7 @@ Hard & \texttt{Lutz2} & 11 & 89 & 118 & 24--49 & 11--21 & 598--1142 & 1.56--1.71
 \end{tabular}
 \end{table}
 
-\paragraph{Environment, verification, and metrics.}
-All ten main configurations and the unwindowed ablation \texttt{Order-SAT (No-Win)} execute sequentially in isolated single-threaded subprocesses (1 thread, seed 2026, optimality gap 0) on a Windows~11 workstation (16\,GB RAM) using Python~3.12 with PySAT~1.9.dev15, Google OR-Tools~9.15, Gurobi~13.0.3, and IBM ILOG CPLEX Studio~22.2 (calling the licensed CPLEX Studio CLI whenever models exceed the 950-entity Community Edition cap). Every run receives a strict 60\,s in-process deadline (with a 2\,s checkpoint grace margin in the parent process), and reported times measure in-process construction plus solving ($t_{\mathrm{build}} + t_{\mathrm{solve}}$) excluding interpreter startup. All solvers passed pre-verification on 10 small fixtures (7 feasible, 3 infeasible) against an independent exhaustive enumeration oracle ($n \le 5, c \le 6, m \le 3$; 100/100 agreement across all 10 main solvers), and every schedule in all 979 benchmark runs (890 main plus 89 ablation runs) passed an independent $O(n^2 + |E| + c)$ schedule validator (combining $O(n^2)$ same-station overlap checks, $O(|E|)$ precedence checks, and $O(n + c)$ difference-array power reconstruction) with 0 errors and 0 cross-solver conflicts.
-
-Metrics report proved \texttt{OPTIMAL} counts (\texttt{OPT}), non-optimal \texttt{FEASIBLE} counts (\texttt{FEAS}), \texttt{UNKNOWN} counts (\texttt{UNK}), total valid schedules (\texttt{Valid = OPT + FEAS}), best-known matches among the 10 main solvers (\texttt{BK}), relative gap $\mathrm{Gap} = (P - LB^*)/LB^* \times 100\%$ averaged over instances where the solver finds a valid schedule ($LB^*$ equals the proved optimum when known and analytical $LB$ otherwise), penalized average runtime \texttt{PAR-2} (counting non-optimal runs as $2 \times 60 = 120$\,s), and matched-subset times (\texttt{Common-N}) over instances proved optimal by every solver in a group.
-
+\FloatBarrier
 \subsection{Encoding Size and AMO Scaling}
 \label{sec:amo_eval}
 
@@ -836,10 +838,10 @@ Member & Role & Owned Modules / Artifacts & Specific Responsibilities \\
  & & \texttt{generate\_report\_figures.py}, \texttt{report/main.tex} & \texttt{cnsplots} figures; wrote \& compiled Elsevier LaTeX manuscript (Sections 1--8, App.\ A--B). \\
 \midrule
 \textbf{Doan Minh Hai} & Direct SAT & \texttt{src/salbpm/sat.py}, & Implemented direct $\Phi_{\mathrm{base}}$ core (C1--C5), 4 PySAT AMO encodings, \texttt{Iterative PB SAT}, \\
- & \& MaxSAT & \texttt{tests/test\_sat\_verification.py} & and \texttt{Direct Unary MaxSAT}; verified encoding scaling \& assisted theoretical QA. \\
+(24021454) & \& MaxSAT & \texttt{tests/test\_sat\_verification.py} & and \texttt{Direct Unary MaxSAT}; verified encoding scaling \& assisted theoretical QA. \\
 \midrule
 \textbf{Nguyen Minh Khiem} & Verification, Runner & \texttt{contracts.py}, \texttt{validation.py}, & Built dependency-free $O(n^2+|E|+c)$ validator ($O(n+c)$ difference array), exhaustive \\
- & \& Presentation & \texttt{exhaustive.py}, \texttt{experiments.py}, \texttt{summary.py} & small-instance oracle, subprocess deadline runner, conflict summary, and defense slides. \\
+(24021534) & \& Presentation & \texttt{exhaustive.py}, \texttt{experiments.py}, \texttt{summary.py} & small-instance oracle, subprocess deadline runner, conflict summary, and defense slides. \\
 \bottomrule
 \end{tabular}%
 }
