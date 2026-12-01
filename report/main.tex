@@ -142,28 +142,28 @@ All tasks and machines are available from the start of the cycle, processing tim
 
 A schedule $(s, b)$ selects a station $s_i \in S$ and a start time $b_i \in T_i$ for each task $i \in V$, subject to four feasibility conditions.
 
-\paragraph{P1. Workstation capacity.}
+\paragraph{Workstation capacity.}
 Total processing duration assigned to each station cannot exceed the cycle time:
 \begin{equation}
 \sum_{i \in V : s_i = s} t_i \le c, \qquad \forall s \in S.
 \label{eq:def_cap}
 \end{equation}
 
-\paragraph{P2. Intra-station non-overlap.}
+\paragraph{Intra-station non-overlap.}
 Any two distinct tasks sharing a station must occupy disjoint execution intervals:
 \begin{equation}
 b_i + t_i \le b_j \;\;\vee\;\; b_j + t_j \le b_i, \qquad \forall i < j \in V \text{ with } s_i = s_j.
 \label{eq:def_disj}
 \end{equation}
 
-\paragraph{P3. Cross-station precedence.}
+\paragraph{Cross-station precedence.}
 Precedence cannot flow backward along the ordered workstation sequence:
 \begin{equation}
 s_i \le s_j, \qquad \forall (i, j) \in E.
 \label{eq:def_prec_st}
 \end{equation}
 
-\paragraph{P4. Same-station precedence.}
+\paragraph{Same-station precedence.}
 Whenever two related tasks share a workstation, the predecessor finishes before the successor starts:
 \begin{equation}
 s_i = s_j \;\implies\; b_i + t_i \le b_j, \qquad \forall (i, j) \in E.
@@ -223,7 +223,7 @@ Following Py et al.\ \cite{py2024} and Zheng et al.\ \cite{zheng2024}, the direc
 \end{itemize}
 Five CNF constraint groups enforce schedule feasibility.
 
-\paragraph{C1. Station and start-time assignment.}
+\paragraph{Station and start-time assignment.}
 Every task selects exactly one workstation and one feasible start time:
 \begin{equation}
 \sum_{s \in S} X_{i,s} = 1, \qquad \sum_{u \in T_i} B_{i,u} = 1, \qquad \forall i \in V.
@@ -248,29 +248,29 @@ AMO Encoding & Structure & Auxiliary Variables & Total EXO Clauses \\
 \end{tabular}
 \end{table}
 
-\paragraph{C2. Start-to-activity channeling.}
+\paragraph{Start-to-activity channeling.}
 Let $\mathcal{C}_{i,\tau} = \{u \in T_i : u \le \tau < u + t_i\}$ be the covering start times of task $i$ at slot $\tau$. The equivalence $A_{i,\tau} \leftrightarrow \bigvee_{u \in \mathcal{C}_{i,\tau}} B_{i,u}$ expands into CNF clauses for every $i \in V$ and $\tau \in \mathcal{T}$:
 \begin{equation}
 \bigwedge_{u \in \mathcal{C}_{i,\tau}} \big(\neg B_{i,u} \vee A_{i,\tau}\big) \;\wedge\; \left(\neg A_{i,\tau} \vee \bigvee_{u \in \mathcal{C}_{i,\tau}} B_{i,u}\right).
 \label{eq:c2_cnf}
 \end{equation}
 
-\paragraph{C3. Same-station non-overlap.}
+\paragraph{Same-station non-overlap.}
 If two distinct tasks $1 \le i < j \le n$ share workstation $s \in S$, they cannot both be active at slot $\tau \in \mathcal{T}$:
 \begin{equation}
 (X_{i,s} \wedge X_{j,s}) \implies (\neg A_{i,\tau} \vee \neg A_{j,\tau}) \;\equiv\; \neg X_{i,s} \vee \neg X_{j,s} \vee \neg A_{i,\tau} \vee \neg A_{j,\tau}.
 \label{eq:direct_c3}
 \end{equation}
-Because (C1) and (C2) set $A_{i,\tau} = \top$ at exactly $t_i$ slots in $\mathcal{T}$ and (C3) forbids concurrent occupancy at every slot, station duration capacity~\eqref{eq:def_cap} is satisfied automatically.
+Because~\eqref{eq:direct_c1}--\eqref{eq:c2_cnf} set $A_{i,\tau} = \top$ at exactly $t_i$ slots in $\mathcal{T}$ and~\eqref{eq:direct_c3} forbids concurrent occupancy at every slot, station duration capacity~\eqref{eq:def_cap} is satisfied automatically.
 
-\paragraph{C4. Cross-station precedence.}
+\paragraph{Cross-station precedence.}
 For each precedence arc $(i,j) \in E$ and station pair $1 \le s_2 < s_1 \le m$, assigning task $i$ to a later station $s_1$ forbids assigning $j$ to an earlier station $s_2$:
 \begin{equation}
 X_{i,s_1} \implies \neg X_{j,s_2} \;\equiv\; \neg X_{i,s_1} \vee \neg X_{j,s_2}.
 \label{eq:direct_c4}
 \end{equation}
 
-\paragraph{C5. Same-station precedence.}
+\paragraph{Same-station precedence.}
 For each precedence arc $(i,j) \in E$, shared station $s \in S$, and incompatible start pair $(u, v) \in T_i \times T_j$ with $v < u + t_i$, starting $i$ at $u$ on the shared station forbids starting $j$ at $v$:
 \begin{equation}
 (X_{i,s} \wedge X_{j,s} \wedge B_{i,u}) \implies \neg B_{j,v} \;\equiv\; \neg X_{i,s} \vee \neg X_{j,s} \vee \neg B_{i,u} \vee \neg B_{j,v}.
@@ -278,7 +278,7 @@ For each precedence arc $(i,j) \in E$, shared station $s \in S$, and incompatibl
 \end{equation}
 
 \paragraph{Core size bottleneck.}
-Table~\ref{tab:direct_size_groups} breaks down variable and clause counts of $\Phi_{\mathrm{base}}$ (with \texttt{SeqCounter}) by constraint group across representative scales. While (C1) and (C4) contribute little, groups (C3) and (C5) grow as $O(n^2mc + |E|mc^2)$ and account for 98.2\% of the 4,261,708 clauses on \texttt{warnecke\_c54\_m31} and 96.5\% of the 8,510,204 clauses on long-cycle \texttt{heskia\_c324\_m4}.
+Table~\ref{tab:direct_size_groups} breaks down variable and clause counts of $\Phi_{\mathrm{base}}$ (with \texttt{SeqCounter}) by constraint group across representative scales. While assignment and cross-station precedence contribute little, same-station non-overlap~\eqref{eq:direct_c3} and same-station precedence~\eqref{eq:direct_c5} grow as $O(n^2mc + |E|mc^2)$ and account for 98.2\% of the 4,261,708 clauses on \texttt{warnecke\_c54\_m31} and 96.5\% of the 8,510,204 clauses on long-cycle \texttt{heskia\_c324\_m4}.
 
 \begin{table}[!htbp]
 \centering
@@ -293,14 +293,14 @@ Group & Asymptotic Formula & \texttt{mertens\_c6\_m6} & \texttt{mitchell\_c14\_m
 Variables ($X / B / A / \text{Aux}$) & $nm + \sum_i (c - t_i + 1) + nc + \text{Aux}_{\mathrm{AMO}}$ & 42 / 20 / 42 / 45 & 168 / 210 / 294 / 335 & 1,798 / 1,642 / 3,132 / 3,323 & 112 / 8,076 / 9,072 / 8,132 \\
 \textbf{Total Variables} & $O(nm + nc)$ & \textbf{149} & \textbf{1,007} & \textbf{9,895} & \textbf{25,392} \\
 \midrule
-(C1) Assignment & $\sum_{i \in V} \big(\mathrm{EXO}(m) + \mathrm{EXO}(|T_i|)\big)$ & 142 & 1,007 & 9,971 & 24,396 \\
-(C2) Activity link & $\sum_{i,\tau} (|\mathcal{C}_{i,\tau}| + 1) = O(nc^2)$ & 108 & 1,168 & 35,210 & 274,854 \\
-(C3) Non-overlap & $\binom{n}{2}mc = O(n^2mc)$ & 756 & 23,520 & 2,767,122 & 489,888 \\
-(C4) Cross precedence & $|E|\binom{m}{2} = O(|E|m^2)$ & 90 & 756 & 32,550 & 234 \\
-(C5) Same precedence & $O(|E|mc^2)$ & 294 & 15,944 & 1,416,855 & 7,720,832 \\
+Assignment & $\sum_{i \in V} \big(\mathrm{EXO}(m) + \mathrm{EXO}(|T_i|)\big)$ & 142 & 1,007 & 9,971 & 24,396 \\
+Activity link & $\sum_{i,\tau} (|\mathcal{C}_{i,\tau}| + 1) = O(nc^2)$ & 108 & 1,168 & 35,210 & 274,854 \\
+Same-station non-overlap & $\binom{n}{2}mc = O(n^2mc)$ & 756 & 23,520 & 2,767,122 & 489,888 \\
+Cross-station precedence & $|E|\binom{m}{2} = O(|E|m^2)$ & 90 & 756 & 32,550 & 234 \\
+Same-station precedence & $O(|E|mc^2)$ & 294 & 15,944 & 1,416,855 & 7,720,832 \\
 \midrule
 \textbf{Total Clauses} & $O(n^2mc + |E|mc^2)$ & \textbf{1,390} & \textbf{42,395} & \textbf{4,261,708} & \textbf{8,510,204} \\
-Share of (C3)+(C5) & $-$ & 75.5\% & 93.1\% & 98.2\% & 96.5\% \\
+Non-overlap + prec. share & $-$ & 75.5\% & 93.1\% & 98.2\% & 96.5\% \\
 \bottomrule
 \end{tabular}%
 }
@@ -387,26 +387,26 @@ expanded into CNF under~\eqref{eq:order_boundary}:
 \big(\neg X_{i,s} \vee \mathrm{ge}_{i,s}\big), \qquad \big(\neg X_{i,s} \vee \neg \mathrm{ge}_{i,s+1}\big), \qquad &\big(\neg \mathrm{ge}_{i,s} \vee \mathrm{ge}_{i,s+1} \vee X_{i,s}\big), \label{eq:channel_x}\\
 \big(\neg A_{i,\tau} \vee \mathrm{sa}_{i,\tau - t_i + 1}\big), \qquad \big(\neg A_{i,\tau} \vee \neg \mathrm{sa}_{i,\tau + 1}\big), \qquad &\big(\neg \mathrm{sa}_{i,\tau - t_i + 1} \vee \mathrm{sa}_{i,\tau + 1} \vee A_{i,\tau}\big). \label{eq:channel_a}
 \end{align}
-Thus, defining each $A_{i,\tau}$ uses at most three clauses regardless of task duration $t_i$, eliminating all $O(nc^2)$ (C2) clauses and start-time AMO auxiliaries.
+Thus, defining each $A_{i,\tau}$ uses at most three clauses regardless of task duration $t_i$, eliminating all $O(nc^2)$ activity-link clauses~\eqref{eq:c2_cnf} and start-time AMO auxiliaries.
 
 \subsection{Workstation Capacity and Guarded Disjunctive Ordering}
 \label{sec:disjunctive}
 
-\paragraph{W1. Cross-station precedence.}
+\paragraph{Cross-station precedence.}
 Condition $s_u \le s_v$ translates over windowed stations into at most $O(|E|\bar{w})$ clauses for each $(u,v) \in E$ and $s \in \{E_u + 1, \dots, L_u\}$:
 \begin{equation}
 \big(\neg \mathrm{ge}_{u,s} \vee \mathrm{ge}_{v,s}\big) \;\; \text{if } E_v < s \le L_v, \qquad \big(\neg \mathrm{ge}_{u,s}\big) \;\; \text{if } s > L_v.
 \label{eq:compact_prec_st}
 \end{equation}
 
-\paragraph{W2. Workstation duration capacity.}
-Because slot-level overlap clauses (C3) are removed, station capacity~\eqref{eq:def_cap} is posted explicitly via \texttt{Binary-Merger} PB constraints over windowed tasks on each station $s \in S$ where $\sum_{i : E_i \le s \le L_i} t_i > c$:
+\paragraph{Workstation duration capacity.}
+Because slot-level overlap clauses~\eqref{eq:direct_c3} are removed, station capacity~\eqref{eq:def_cap} is posted explicitly via \texttt{Binary-Merger} PB constraints over windowed tasks on each station $s \in S$ where $\sum_{i : E_i \le s \le L_i} t_i > c$:
 \begin{equation}
 \mathrm{PB}_{\mathrm{leq}}\!\left(\sum_{i : E_i \le s \le L_i} t_i X_{i,s} \le c\right).
 \label{eq:pb_cap}
 \end{equation}
 
-\paragraph{W3. Guarded disjunctive non-overlap and precedence.}
+\paragraph{Guarded disjunctive non-overlap and precedence.}
 Let $K_{\mathrm{ov}} \le \binom{n}{2}$ count the task pairs $i < j$ with non-empty overlapping station windows $[l_o, h_i] = [E_i, L_i] \cap [E_j, L_j] \neq \emptyset$. Each overlapping pair is encoded in one of two ways:
 \begin{enumerate}
     \item \textbf{Duration-incompatible pairs ($t_i + t_j > c$):} Tasks $i$ and $j$ can never share a workstation, so pairwise exclusions hold directly:
@@ -430,7 +430,7 @@ Any guarded ordering $\ell \rightarrow (b_\alpha + t_\alpha \le b_\beta)$ propag
 \neg \ell \vee \neg \mathrm{sa}_{\alpha, u} \vee \mathrm{sa}_{\beta, u + t_\alpha},
 \label{eq:disj_shift}
 \end{equation}
-simplified by boundary constants~\eqref{eq:order_boundary}. Equation~\eqref{eq:disj_shift} eliminates all $O(n^2mc)$ (C3) and $O(|E|mc^2)$ (C5) clauses, shrinking core size to $O(n(\bar{w}+c) + K_{\mathrm{ov}})$ variables and $O(K_{\mathrm{ov}}(\bar{w}+c) + |E|\bar{w})$ clauses (plus~\eqref{eq:pb_cap}).
+simplified by boundary constants~\eqref{eq:order_boundary}. Equation~\eqref{eq:disj_shift} eliminates all $O(n^2mc)$ non-overlap~\eqref{eq:direct_c3} and $O(|E|mc^2)$ same-station precedence~\eqref{eq:direct_c5} clauses, shrinking core size to $O(n(\bar{w}+c) + K_{\mathrm{ov}})$ variables and $O(K_{\mathrm{ov}}(\bar{w}+c) + |E|\bar{w})$ clauses (plus~\eqref{eq:pb_cap}).
 
 \paragraph{Trade-off.}
 Replacing $O(n^2mc)$ slot conflicts with pairwise staircase shifts~\eqref{eq:disj_shift} removes the multiplicative factor $mc$ from non-overlap clauses, at the cost of allocating $O(K_{\mathrm{ov}})$ pair variables, explicit PB station capacity networks~\eqref{eq:pb_cap}, and still requiring $O(c)$ PB peak-power constraints during optimization.
@@ -612,7 +612,7 @@ Hard & \texttt{Lutz2} & 11 & 89 & 118 & 24--49 & 11--21 & 598--1142 & 1.56--1.71
 \subsection{Encoding Size and AMO Scaling}
 \label{sec:amo_eval}
 
-Figure~\ref{fig:amo_scaling} contrasts pure Exactly-One sizes across the four PySAT AMO encodings of Table~\ref{tab:amo_encodings}. On \texttt{warnecke\_c56\_m29} ($n=58, m=29, c=56$), \texttt{SeqCounter} reduces EXO clauses by 82.0\% relative to quadratic \texttt{Pairwise} (9,972 vs.\ 55,301) using 3,324 auxiliary variables, whereas \texttt{Bitwise} allocates only 590 auxiliary variables ($-82.3\%$ vs.\ \texttt{SeqCounter}) at 18,428 clauses. Because Table~\ref{tab:direct_size_groups} shows that direct core size is governed by (C3) and (C5) rather than (C1), we standardize all direct SAT and MaxSAT baselines on \texttt{SeqCounter}.
+Figure~\ref{fig:amo_scaling} contrasts pure Exactly-One sizes across the four PySAT AMO encodings of Table~\ref{tab:amo_encodings}. On \texttt{warnecke\_c56\_m29} ($n=58, m=29, c=56$), \texttt{SeqCounter} reduces EXO clauses by 82.0\% relative to quadratic \texttt{Pairwise} (9,972 vs.\ 55,301) using 3,324 auxiliary variables, whereas \texttt{Bitwise} allocates only 590 auxiliary variables ($-82.3\%$ vs.\ \texttt{SeqCounter}) at 18,428 clauses. Because Table~\ref{tab:direct_size_groups} shows that direct core size is governed by non-overlap and same-station precedence rather than assignment clauses, we standardize all direct SAT and MaxSAT baselines on \texttt{SeqCounter}.
 
 \begin{figure}[!htbp]
 \centering
@@ -846,7 +846,7 @@ Member & Role & Owned Modules / Artifacts & Specific Responsibilities \\
 (24021494) & \& Benchmarks & \texttt{baselines/*.py}, \texttt{fetch\_salbp3pm\_std.py}, & 4 MIP/CP baselines; fetched 89-instance suite; executed 60\,s benchmarks; generated \\
  & & \texttt{generate\_report\_figures.py}, \texttt{report/main.tex} & \texttt{cnsplots} figures; wrote \& compiled Elsevier LaTeX manuscript (Sections 1--8, App.\ A--B). \\
 \midrule
-\textbf{Doan Minh Hai} & Direct SAT & \texttt{src/salbpm/sat.py}, & Implemented direct $\Phi_{\mathrm{base}}$ core (C1--C5), 4 PySAT AMO encodings, \texttt{Iterative PB SAT}, \\
+\textbf{Doan Minh Hai} & Direct SAT & \texttt{src/salbpm/sat.py}, & Implemented direct $\Phi_{\mathrm{base}}$ feasibility core, 4 PySAT AMO encodings, \texttt{Iterative PB SAT}, \\
 (24021454) & \& MaxSAT & \texttt{tests/test\_sat\_verification.py} & and \texttt{Direct Unary MaxSAT}; verified encoding scaling \& assisted theoretical QA. \\
 \midrule
 \textbf{Nguyen Minh Khiem} & Verification, Runner & \texttt{contracts.py}, \texttt{validation.py}, & Built independent schedule validator, exhaustive small-instance oracle, benchmark \\
