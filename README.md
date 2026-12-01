@@ -2,10 +2,10 @@
 
 Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm làm việc và chọn thời điểm bắt đầu trong chu kỳ để tối thiểu hóa công suất đỉnh tức thời khi các trạm hoạt động đồng thời.
 
-**Trạng thái dự án (đã tích hợp đầy đủ 8 cấu hình solver):**
+**Trạng thái dự án (đã tích hợp đầy đủ 10 cấu hình solver chính + 1 biến thể ablation trên bộ chuẩn 89 bài):**
 - **TV1 (Doãn Minh Hải):** Lõi SAT/MaxSAT (`src/salbpm/sat.py`) gồm bốn phép mã hóa AMO của PySAT (Pairwise, Bitwise, Ladder, Sequential Counter), Unary MaxSAT (RC2 + Glucose 3) và SAT lặp Pseudo-Boolean (CaDiCaL 1.5.3 + Binary Merger PB).
-- **TV2 (Vũ Minh Hoàng):** Bốn bộ giải chuẩn đối sánh (`src/salbpm/baselines/`) gồm Gurobi MIP, IBM CPLEX MIP, Google OR-Tools CP-SAT và IBM CPLEX CP Optimizer, cải tiến SAT thu gọn (`src/salbpm/sat_compact.py` — `Compact Order-SAT`), cùng báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
-- **TV3 (Nguyễn Minh Khiêm):** Bộ kiểm chứng lịch độc lập $O(n+c)$ (`validation.py`), bộ giải vét cạn cho bài toán nhỏ (`exhaustive.py`), runner tách tiến trình con (`experiments.py`), và bộ tổng hợp kết quả/biểu đồ (`summary.py`).
+- **TV2 (Vũ Minh Hoàng):** Bốn bộ giải chuẩn đối sánh (`src/salbpm/baselines/`) gồm Gurobi MIP, IBM CPLEX MIP, Google OR-Tools CP-SAT và IBM CPLEX CP Optimizer; hai mở rộng SAT/MaxSAT thu gọn và nhị phân (`src/salbpm/sat_compact.py` — `Compact Order-SAT`, `src/salbpm/maxsat_binary.py` — `Direct/Compact Binary MaxSAT`); script chuẩn hóa 89 bài từ `salbp-3pm/cse` (`scripts/fetch_salbp3pm_std.py`); thực nghiệm 89 bài 60s, vẽ biểu đồ `cnsplots` và báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
+- **TV3 (Nguyễn Minh Khiêm):** Bộ kiểm chứng lịch độc lập $O(n^2 + \lvert E \rvert + c)$ với mảng hiệu $O(n+c)$ (`validation.py`), bộ giải vét cạn cho bài toán nhỏ ($n \le 5, c \le 6, m \le 3$, `exhaustive.py`), runner tách tiến trình con (`experiments.py`), và bộ tổng hợp kết quả/biểu đồ (`summary.py`).
 
 ## Tài liệu kỹ thuật
 
@@ -30,12 +30,14 @@ Lưu ý rằng quan hệ tiền thứ tự không áp đặt thứ tự thời g
 
 ## Các cấu hình đã cài đặt
 
-| Cấu hình (`configs/all-solvers.json`) | Nhóm phương pháp | Mô tả |
+| Cấu hình (`configs/std_all_solvers.json`) | Nhóm phương pháp | Mô tả |
 |---|---|---|
 | `maxsat_unary_seq` | MaxSAT Unary | Mã hóa Unary + Binary Merger PB + AMO Sequential Counter (RC2 / Glucose 3) |
-| `maxsat_unary_pw` | MaxSAT Unary | Mã hóa Unary + Binary Merger PB + AMO Pairwise (RC2 / Glucose 3) |
+| `maxsat_bin_direct` | MaxSAT Binary (Direct) | Mã hóa nhị phân Zheng et al. (2024) trên lõi $\Phi_{\text{base}}$ + Binary Merger PB (RC2 / Glucose 3) |
+| `maxsat_bin_compact` | MaxSAT Binary (Compact) | Mã hóa nhị phân kết hợp lõi Order-SAT thu gọn có cửa sổ trạm (RC2 / Glucose 3) |
 | `sat_iter_pb_seq` | SAT lặp PB | Siết cận công suất $K \leftarrow P - 1$ qua `PBEnc.leq` (CaDiCaL 1.5.3) |
-| `sat_order_inc` | Compact Order-SAT | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Incremental binary search (`CaDiCaL 1.9.5`) |
+| `sat_order_inc` | Compact Order-SAT (Inc) | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Incremental binary search (`CaDiCaL 1.9.5`) |
+| `sat_order_non_inc` | Order-SAT (Non-Inc) | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Binary search khởi động sạch (`CaDiCaL 1.9.5`) |
 | `gurobi_mip` | Time-indexed MIP | Mô hình tuyến tính hóa McCormick + Big-$M$ chạy trên Gurobi Optimizer |
 | `cplex_mip` | Time-indexed MIP | Cùng mô hình MIP với Gurobi; dùng IBM CPLEX Community/Studio (`cplex.exe` khi vượt ngưỡng CE) |
 | `cp_sat` | Interval CP | Biến khoảng + `AddNoOverlap` + `AddCumulative` (Google OR-Tools CP-SAT) |
@@ -47,25 +49,26 @@ Lưu ý rằng quan hệ tiền thứ tự không áp đặt thứ tự thời g
 assembly-line-power-optimization/
 ├── README.md
 ├── requirements.txt
-├── configs/                  # Cấu hình chạy solver (all-solvers.json, ablation_compact.json, baselines.json, tv1.json)
+├── configs/                  # Cấu hình chạy solver (std_all_solvers.json, std_ablation.json, all-solvers.json, tv1.json)
 ├── docs/                     # Tài liệu kỹ thuật và hướng dẫn chạy thử
-├── src/salbpm/               # Mã nguồn SAT/MaxSAT, 4 baselines, validator, oracle, runner
-├── tests/                    # Bộ unit test cho TV1, TV2 và TV3
+├── src/salbpm/               # Mã nguồn SAT/MaxSAT (sat.py, sat_compact.py, maxsat_binary.py), 4 baselines, validator, oracle, runner
+├── tests/                    # Bộ unit test cho TV1, TV2 và TV3 (92 tests + 95 subtests)
 ├── instances/
 │   ├── verification/         # 10 bộ kiểm chứng (7 khả thi, 3 vô nghiệm)
-│   ├── pilot/                # 6 bộ dữ liệu pilot (Mertens -> Warnecke)
-│   └── main/                 # 24 bộ dữ liệu thực nghiệm chính (Small / Medium / Large, tới Lutz2 n=89)
-├── results/                  # Raw logs, CSV/JSON tổng hợp và biểu đồ kết quả
-├── report/                   # Mã nguồn LaTeX (cas-sc), BibTeX, main.pdf và biểu đồ cnsplots
-└── scripts/                  # Script chạy kiểm chứng, thực nghiệm, tổng hợp và vẽ hình
+│   ├── salbp3pm_std/         # 89 bộ dữ liệu chuẩn Scholl / salbp-3pm/cse (39 Easy + 50 Hard)
+│   ├── pilot/                # 6 bộ dữ liệu pilot mở rộng
+│   └── main/                 # 24 bộ dữ liệu đối sánh bổ sung
+├── results/                  # Raw logs, CSV/JSON tổng hợp (std-all-60s, std-ablation-60s) và biểu đồ kết quả
+├── report/                   # Mã nguồn LaTeX (cas-sc), BibTeX, main.pdf (17 trang) và biểu đồ cnsplots
+└── scripts/                  # Script tải chuẩn 89 bài, chạy kiểm chứng, thực nghiệm, tổng hợp và vẽ hình
 ```
 
 ## Dữ liệu thực nghiệm
 
-Bộ dữ liệu được xây dựng từ chuẩn **Scholl SALBP-1 (1993)** bổ sung công suất nguyên trong $[5, 50]$ theo seed cố định `2026` để đảm bảo khả năng tái lập:
+Bộ dữ liệu thực nghiệm chính (`instances/salbp3pm_std/`, 89 bài) sử dụng đúng các đồ thị tiền thứ tự chuẩn **Scholl SALBP-1 (1993)** và tệp công suất tác vụ công khai `task_power/` từ [salbp-3pm/cse](https://github.com/salbp-3pm/cse) (Kieu et al., 2025), khớp 100% 12/13 họ (`82/89` bài, dùng `SAWYER2.txt`, `WARNECKER.txt`, `Lutz2.txt`) với bảng công bố `ORG_Eval`/`CSE_INC` cùng tệp công khai `GUNTHER.txt`:
+- **Easy (39 bài across 8 họ):** `Mertens` (6), `Bowman` (1), `Jaeschke` (5), `Jackson` (6), `Mansoor` (3), `Mitchell` (6), `Roszieg` (6), `Heskia` (6, chu kỳ tới $c=342$).
+- **Hard (50 bài across 5 họ):** `Buxey` (7), `Sawyer` (9), `Gunther` (7), `Warnecke` (16), `Lutz2` (11, $n=89, m$ tới $49$).
 - `instances/verification/`: 10 bộ kiểm chứng nhỏ kiểm tra đầy đủ các trường hợp biên và vô nghiệm (`01_plan_opt10` đến `10_infeasible_cycle`).
-- `instances/pilot/`: 6 bộ dữ liệu đại diện (`mertens`, `jackson`, `mitchell`, `sawyer`, `buxey`, `warnecke`).
-- `instances/main/`: 24 bộ dữ liệu chuẩn chia 3 nhóm **Small** (`mertens`, `jackson`, `mitchell`), **Medium** (`buxey`, `sawyer`, `gunther`) và **Large** (`warnecke`, `lutz2` lên tới $n=89, m=49$).
 
 ## Cài đặt môi trường và lệnh chạy nhanh
 
@@ -81,19 +84,18 @@ pip install -r requirements.txt
 Chạy kiểm thử và thực nghiệm (từ thư mục gốc repository, với `PYTHONPATH=src`):
 
 ```bash
-# 1. Chạy toàn bộ unit tests (TV1, TV2, TV3)
+# 1. Chạy toàn bộ unit tests (92 tests + 95 subtests)
 pytest tests -q
 
-# 2. Chạy kiểm chứng chéo 10 bộ verification với bộ vét cạn
-python scripts/verify_suite.py --configs configs/all-solvers.json --output results/verify-run
+# 2. Chạy kiểm chứng chéo 10 solver chính trên 10 bộ verification
+python scripts/verify_suite.py --configs configs/std_all_solvers.json --output results/verify-run
 
-# 3. Chạy thực nghiệm trên bộ 6 bài pilot hoặc 24 bài main (180s)
-python scripts/run_experiments.py --instances instances/pilot --configs configs/all-solvers.json --output results/pilot-run --repeats 1 --timeout 180
-python scripts/run_experiments.py --instances instances/main --configs configs/all-solvers.json --output results/main-run --repeats 1 --timeout 180
-python scripts/run_experiments.py --instances instances/main --configs configs/ablation_compact.json --output results/ablation-run --repeats 1 --timeout 180
+# 3. Tải/tạo lại 89 bài chuẩn salbp3pm_std và chạy thực nghiệm 60s
+python scripts/fetch_salbp3pm_std.py
+python scripts/run_std_benchmark.py --timeout 60 --seed 2026 --threads 1 --repeats 1
 
 # 4. Tổng hợp bảng CSV và vẽ biểu đồ bằng cnsplots
-python scripts/summarize_results.py results/main-run/results.csv --output results/main-summary --plots
+python scripts/summarize_results.py results/std-all-60s/results.csv --output results/std-all-60s/summary-check --plots
 python scripts/generate_report_figures.py --output report/figures
 ```
 
@@ -102,8 +104,8 @@ python scripts/generate_report_figures.py --output report/figures
 | Thành viên | Trách nhiệm chính |
 |---|---|
 | **TV1 — Doãn Minh Hải** | Lõi SAT/MaxSAT (`sat.py`), 4 mã hóa AMO PySAT, Unary MaxSAT, SAT lặp PB và kiểm thử SAT |
-| **TV2 — Vũ Minh Hoàng** | Bốn bộ baseline (`gurobi_mip.py`, `cplex_mip.py`, `cp_sat.py`, `cplex_cp.py`, `common.py`), cải tiến SAT thu gọn (`sat_compact.py`), unit test, chạy thực nghiệm, viết báo cáo LaTeX và trực quan hóa |
-| **TV3 — Nguyễn Minh Khiêm** | Validator độc lập (`validation.py`), bộ vét cạn (`exhaustive.py`), data contracts (`contracts.py`), subprocess runner (`experiments.py`) và bộ tổng hợp kết quả (`summary.py`) |
+| **TV2 — Vũ Minh Hoàng** | Bốn bộ baseline (`gurobi.py`, `cplex_mip.py`, `cp_sat.py`, `cplex_cp.py`, `common.py`), cải tiến `Compact Order-SAT` (`sat_compact.py`), Binary MaxSAT (`maxsat_binary.py`), chuẩn hóa 89 bài, chạy thực nghiệm 60s, viết báo cáo LaTeX và trực quan hóa |
+| **TV3 — Nguyễn Minh Khiêm** | Validator độc lập $O(n^2 + \lvert E \rvert + c)$ (`validation.py`), bộ vét cạn (`exhaustive.py`), data contracts (`contracts.py`), subprocess runner (`experiments.py`), bộ tổng hợp kết quả (`summary.py`) và thuyết trình slide |
 
 ## Tài liệu tham khảo
 
