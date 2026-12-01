@@ -1,0 +1,69 @@
+{
+  "name": "bowman_c20_m5",
+  "n": 8,
+  "m": 5,
+  "c": 20,
+  "durations": [
+    11,
+    17,
+    9,
+    5,
+    8,
+    12,
+    10,
+    3
+  ],
+  "weights": [
+    44,
+    24,
+    44,
+    42,
+    44,
+    19,
+    36,
+    24
+  ],
+  "precedences": [
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      6,
+      8
+    ]
+  ],
+  "source": {
+    "repository": "https://github.com/salbp-3pm/cse",
+    "in2_url": "https://raw.githubusercontent.com/salbp-3pm/cse/main/presedent_graph/BOWMAN.IN2",
+    "power_url": "https://raw.githubusercontent.com/salbp-3pm/cse/main/task_power/BOWMAN.txt",
+    "in2_sha256": "c735cea3e627030efcc97f95e415e6d217a92505c26cab684a756386022d099b",
+    "power_sha256": "982a229353d02e93f96e6b9196d9f92765bafa513e1c4709b5c5a2dfe9f0e51b",
+    "tier": "easy",
+    "family": "BOWMAN"
+  }
+}

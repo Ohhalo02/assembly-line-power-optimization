@@ -1,0 +1,171 @@
+{
+  "name": "mitchell_c39_m3",
+  "n": 21,
+  "m": 3,
+  "c": 39,
+  "durations": [
+    4,
+    3,
+    9,
+    5,
+    9,
+    4,
+    8,
+    7,
+    5,
+    1,
+    3,
+    1,
+    5,
+    3,
+    5,
+    3,
+    13,
+    5,
+    2,
+    3,
+    7
+  ],
+  "weights": [
+    46,
+    10,
+    47,
+    41,
+    41,
+    17,
+    13,
+    26,
+    9,
+    40,
+    10,
+    38,
+    15,
+    9,
+    14,
+    21,
+    34,
+    47,
+    30,
+    32,
+    28
+  ],
+  "precedences": [
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      2,
+      21
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      21
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      7,
+      14
+    ],
+    [
+      8,
+      9
+    ],
+    [
+      9,
+      10
+    ],
+    [
+      9,
+      11
+    ],
+    [
+      9,
+      12
+    ],
+    [
+      9,
+      13
+    ],
+    [
+      10,
+      15
+    ],
+    [
+      11,
+      15
+    ],
+    [
+      12,
+      15
+    ],
+    [
+      13,
+      17
+    ],
+    [
+      13,
+      18
+    ],
+    [
+      14,
+      19
+    ],
+    [
+      15,
+      16
+    ],
+    [
+      15,
+      18
+    ],
+    [
+      16,
+      17
+    ],
+    [
+      17,
+      20
+    ],
+    [
+      18,
+      19
+    ]
+  ],
+  "source": {
+    "repository": "https://github.com/salbp-3pm/cse",
+    "in2_url": "https://raw.githubusercontent.com/salbp-3pm/cse/main/presedent_graph/MITCHELL.IN2",
+    "power_url": "https://raw.githubusercontent.com/salbp-3pm/cse/main/task_power/MITCHELL.txt",
+    "in2_sha256": "b2a301f17f0ccff1bc20bf068b363472f858362571c1b71607c0aeaf2e03c345",
+    "power_sha256": "542d993c20a8137af8e6d1526bc578344de6291af650e316f9cbb5bf345d52df",
+    "tier": "easy",
+    "family": "MITCHELL"
+  }
+}

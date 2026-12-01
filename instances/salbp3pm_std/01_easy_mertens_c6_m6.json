@@ -1,0 +1,59 @@
+{
+  "name": "mertens_c6_m6",
+  "n": 7,
+  "m": 6,
+  "c": 6,
+  "durations": [
+    1,
+    5,
+    4,
+    3,
+    5,
+    6,
+    5
+  ],
+  "weights": [
+    41,
+    21,
+    49,
+    23,
+    41,
+    17,
+    13
+  ],
+  "precedences": [
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      5,
+      6
+    ]
+  ],
+  "source": {
+    "repository": "https://github.com/salbp-3pm/cse",
+    "in2_url": "https://raw.githubusercontent.com/salbp-3pm/cse/main/presedent_graph/MERTENS.IN2",
+    "power_url": "https://raw.githubusercontent.com/salbp-3pm/cse/main/task_power/MERTENS.txt",
+    "in2_sha256": "095bc55dd9bb730a66da8dce7afae2e31c5d04d306ae8717482deee83a1eb631",
+    "power_sha256": "5592ede531c4358b552af50728c0bcce391081e90a2111c3c7cf04d387ea1b5f",
+    "tier": "easy",
+    "family": "MERTENS"
+  }
+}

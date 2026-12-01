@@ -1,0 +1,87 @@
+{
+  "name": "mansoor_c48_m4",
+  "n": 11,
+  "m": 4,
+  "c": 48,
+  "durations": [
+    4,
+    38,
+    45,
+    12,
+    10,
+    8,
+    12,
+    10,
+    2,
+    10,
+    34
+  ],
+  "weights": [
+    45,
+    23,
+    26,
+    14,
+    28,
+    25,
+    29,
+    50,
+    48,
+    48,
+    8
+  ],
+  "precedences": [
+    [
+      1,
+      4
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      3,
+      11
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      7,
+      9
+    ],
+    [
+      8,
+      10
+    ],
+    [
+      9,
+      10
+    ],
+    [
+      10,
+      11
+    ]
+  ],
+  "source": {
+    "repository": "https://github.com/salbp-3pm/cse",
+    "in2_url": "https://raw.githubusercontent.com/salbp-3pm/cse/main/presedent_graph/MANSOOR.IN2",
+    "power_url": "https://raw.githubusercontent.com/salbp-3pm/cse/main/task_power/MANSOOR.txt",
+    "in2_sha256": "0e48795fa6d1bef8028f519a25b719979fe8d5a6141799b67d49a1a112a931cf",
+    "power_sha256": "ded97b4583477f5055771b32d10ba818ed49f10b513810142b61f546f35f5fcd",
+    "tier": "easy",
+    "family": "MANSOOR"
+  }
+}
