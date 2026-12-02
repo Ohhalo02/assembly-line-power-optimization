@@ -338,8 +338,17 @@ def _pack_result(
 
 
 def _solve_call(solver: Solver, assumptions: list[int], remaining: Optional[float], can_interrupt: bool) -> Optional[bool]:
-    if not can_interrupt or remaining is None:
+    if remaining is None:
         return solver.solve(assumptions=assumptions)
+    if not can_interrupt:
+        deadline = time.perf_counter() + remaining
+        while True:
+            if time.perf_counter() >= deadline:
+                return None
+            solver.conf_budget(2000)
+            res = solver.solve_limited(assumptions=assumptions)
+            if res is not None:
+                return res
     timer = threading.Timer(max(0.0, remaining), solver.interrupt)
     timer.daemon = True
     timer.start()
@@ -365,6 +374,7 @@ def _solve_non_incremental(
     solver_name: str,
     can_interrupt: bool,
     cfg_name: str,
+    search_mode: str = "binary",
 ) -> dict:
     c = meta["c"]
     n = meta["n"]
@@ -404,7 +414,7 @@ def _solve_non_incremental(
         if rem is not None and rem <= 0.02:
             return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
 
-        mid = (lo + hi) // 2
+        mid = hi if search_mode == "linear" else (lo + hi) // 2
         iter_clauses = list(cnf.clauses)
         iter_vpool = IDPool(start_from=base_nv + 1)
         t_pb0 = time.perf_counter()
@@ -442,8 +452,12 @@ def _solve_non_incremental(
         if sat and model is not None:
             best_sol = _decode_model(model, meta)
             best_peak = best_sol["peak_power"]
-            hi = min(mid - 1, best_peak - 1)
+            hi = best_peak - 1
+            if best_peak <= lo:
+                return _pack_result("OPTIMAL", "lower_bound_reached", best_sol, best_peak, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
         else:
+            if search_mode == "linear":
+                return _pack_result("OPTIMAL", "linear_search_proven", best_sol, best_peak, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
             lo = mid + 1
         checkpoint(best_sol, lo, solve_time, iterations)
 
@@ -459,11 +473,19 @@ def solve(
     solver_name: str = DEFAULT_SOLVER_NAME,
     use_windows: bool = True,
     incremental: bool = True,
+    search_mode: str = "binary",
     **kwargs,
 ) -> dict:
     """Solve SALBP-3PM via incremental binary search over an order-encoded disjunctive SAT model."""
     t0 = time.perf_counter()
-    cfg_name = "sat_order_no_win" if not use_windows else ("sat_order_non_inc" if not incremental else CONFIG_NAME)
+    if search_mode not in ("binary", "linear"):
+        raise ValueError(f"Unsupported search_mode={search_mode!r}; expected 'binary' or 'linear'")
+    if not use_windows:
+        cfg_name = "sat_order_no_win" if incremental else "sat_order_non_inc_no_win"
+    elif not incremental:
+        cfg_name = "sat_order_lin" if search_mode == "linear" else "sat_order_non_inc"
+    else:
+        cfg_name = CONFIG_NAME
 
     if timeout_sec is not None and timeout_sec <= 0:
         _, _, _, durations, weights, _ = _normalize_instance(instance)
@@ -509,7 +531,20 @@ def solve(
     can_interrupt = solver_name in _INTERRUPTIBLE_SOLVERS
     if not incremental:
         return _solve_non_incremental(
-            cnf, meta, lb, ub, total_vars, total_clauses, build_time, t0, remaining_budget, checkpoint, solver_name, can_interrupt, cfg_name
+            cnf,
+            meta,
+            lb,
+            ub,
+            total_vars,
+            total_clauses,
+            build_time,
+            t0,
+            remaining_budget,
+            checkpoint,
+            solver_name,
+            can_interrupt,
+            cfg_name,
+            search_mode=search_mode,
         )
 
     c = meta["c"]

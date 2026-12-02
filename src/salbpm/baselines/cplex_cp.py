@@ -80,9 +80,29 @@ class CplexCPSolver:
             num_constraints = stats.get_number_of_constraints()
             encoding_time = time.perf_counter() - encoding_start
 
+            margin = 1.0 if time_limit > 3.0 else 0.0
+            solve_limit = time_limit - (time.perf_counter() - t0) - margin
+            if solve_limit <= 0.05:
+                return {
+                    'status': 'TIMEOUT',
+                    'native_status': 'TIME_LIMIT_DURING_ENCODING',
+                    'satisfiable': None,
+                    'objective': None,
+                    'best_bound': None,
+                    'solution': None,
+                    'num_vars': num_vars,
+                    'num_constraints': num_constraints,
+                    'encoding_time': encoding_time,
+                    'solving_time': 0.0,
+                    'decode_time': 0.0,
+                    'total_time': encoding_time,
+                    'wall_total': time.perf_counter() - t0,
+                    'solver_name': self.name,
+                }
+
             solving_start = time.perf_counter()
             sol = model.solve(
-                TimeLimit=time_limit,
+                TimeLimit=max(0.05, solve_limit),
                 Workers=1,
                 LogVerbosity='Quiet',
                 OptimalityTolerance=0,

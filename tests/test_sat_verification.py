@@ -251,9 +251,9 @@ def test_timeout_semantics() -> None:
 
 
 def test_cadical_deadline_is_enforced() -> None:
-    """CaDiCaL 1.5.3 has no interrupt(); the deadline must still stop the solver."""
+    """CaDiCaL has no interrupt(); the deadline must still stop the solver."""
     php = PHP(12)
-    with Solver(name="cadical153", bootstrap_with=php.clauses) as solver:
+    with Solver(name="cadical195", bootstrap_with=php.clauses) as solver:
         t0 = time.perf_counter()
         result = _solve_with_deadline(solver, t0 + 0.5)
         elapsed = time.perf_counter() - t0

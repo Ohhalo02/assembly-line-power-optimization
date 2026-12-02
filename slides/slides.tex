@@ -100,8 +100,8 @@
     \item Các đóng góp chính:
     \begin{enumerate}
         \item Đánh giá lõi SAT/MaxSAT trực tiếp với 4 mã hóa AMO và 3 phương án tối ưu đỉnh.
-        \item Đề xuất \texttt{Compact Order-SAT} (tăng dần và khởi tạo lại) cùng \texttt{Compact Binary MaxSAT} kèm chứng minh tương đương.
-        \item Đối chiếu 10 bộ giải SAT, MaxSAT, MILP và CP trên 89 bộ chuẩn Scholl/SALBP-3PM.
+        \item Đề xuất \texttt{Compact Order-SAT} và \texttt{Compact Binary MaxSAT} kèm chứng minh tương đương.
+        \item Đối chiếu 11 bộ giải SAT, MaxSAT, MILP và CP trên 89 bộ chuẩn Scholl/SALBP-3PM.
     \end{enumerate}
 \end{itemize}
 \end{frame}
@@ -328,6 +328,7 @@ Phương pháp / Lõi & \texttt{mitchell\_c14\_m8} & \texttt{heskia\_c138\_m8} &
 Time-Indexed MIP & 3,025 / 7,769 & 37,869 / 98,257 & 103,665 / 298,523 & 53,895 / 151,569 \\
 Interval CP (CP-SAT) & 238 / 642 & 320 / 865 & 1,985 / 5,764 & 4,658 / 13,694 \\
 Direct SAT (SeqCounter) & 1,007 / 42,395 & 9,992 / 2,526,438 & 9,895 / 4,261,708 & 10,681 / 2,476,642 \\
+\texttt{CSE} (Kieu et al., 2025) & 893 / 6,660 & 9,923 / 416,850 & 9,080 / 1,228,836 & 8,505 / 957,384 \\
 Compact Core (No-Win) & 2,393 / 8,918 & 12,464 / 92,851 & 41,612 / 179,562 & 44,956 / 314,293 \\
 \textbf{Compact Core ($[E_i,L_i]$)} & \textbf{1,219 / 4,100} & \textbf{11,164 / 88,348} & \textbf{20,614 / 87,844} & \textbf{15,126 / 68,327} \\
 \bottomrule
@@ -345,21 +346,23 @@ Compact Core (No-Win) & 2,393 / 8,918 & 12,464 / 92,851 & 41,612 / 179,562 & 44,
 %----------------------------------------------------------------------
 \begin{frame}{Thiết lập thực nghiệm}
 \small
+\vspace{-0.2em}
 \begin{itemize}
+    \setlength{\itemsep}{0.15em}
     \item \textbf{Bộ dữ liệu:} 89 bài toán chuẩn Scholl/SALBP-3PM (39 Dễ, 50 Khó thuộc 13 họ) kèm trọng số công suất công khai từ \texttt{salbp-3pm/cse} (Kieu et al., 2025).
     \pause
-    \item \textbf{Các cấu hình đối chiếu (10 chính + 1 ablation cửa sổ):}
+    \item \textbf{Các cấu hình đối chiếu (11 chính + 3 ablation):}
     \begin{itemize}
-        \item Trực tiếp: \texttt{Direct Unary MaxSAT}, \texttt{Direct Binary MaxSAT}, \texttt{Direct Iterative PB SAT}.
-        \item Rút gọn: \texttt{Compact Binary MaxSAT}, \texttt{Compact Order-SAT (Inc)}, \texttt{Order-SAT (Non-Inc)}, và \texttt{Order-SAT (No-Win)}.
-        \item Tham chiếu: \texttt{Gurobi MIP}, \texttt{IBM CPLEX MIP}, \texttt{OR-Tools CP-SAT}, và \texttt{IBM CPLEX CP Optimizer}.
+        \item Trực tiếp (\texttt{RC2}/\texttt{CaDiCaL 1.9.5}): \texttt{Direct Unary MaxSAT}, \texttt{Direct Binary MaxSAT}, \texttt{Direct Iterative PB SAT}.
+        \item Tham chiếu: \texttt{CSE-SAT} (Kieu et al., 2025), \texttt{Gurobi MIP}, \texttt{IBM CPLEX MIP}, \texttt{OR-Tools CP-SAT}, \texttt{IBM CPLEX CP}.
+        \item Rút gọn: \texttt{Compact Binary MaxSAT}, \texttt{Compact Order-SAT (Inc)}, \texttt{Order-SAT (Non-Inc)}, và 3 biến thể ablation (\texttt{Linear}, \texttt{Inc No-Win}, \texttt{Non-Inc No-Win}).
     \end{itemize}
     \pause
-    \item \textbf{Quy trình:} Chạy đơn luồng, giới hạn 60\,s (dựng mô hình + giải), sai số tối ưu 0, mọi lịch trình đều qua bộ kiểm định độc lập (0 lỗi).
+    \item \textbf{Quy trình:} Đơn luồng, 60\,s (dựng mô hình + giải), sai số tối ưu 0, mọi lịch trình đều qua bộ kiểm định độc lập (0 lỗi).
 \end{itemize}
 \vfill
-\noindent\rule{0.35\textwidth}{0.4pt}\par\vspace{0.2em}
-{\scriptsize\itshape Cấu hình máy: AMD Ryzen~7 8845H, 16\,GB RAM, Windows~11; Python~3.12, PySAT, OR-Tools~9.15, Gurobi~13.0.3, CPLEX~22.2.}\par\vspace{0.1em}
+\noindent\rule{0.35\textwidth}{0.4pt}\par\vspace{0.15em}
+{\scriptsize\itshape Cấu hình máy: AMD Ryzen~7 8845H, 16\,GB RAM, Windows~11; Python~3.12, PySAT, OR-Tools~9.15, Gurobi~13.0.3, CPLEX~22.2.}
 \end{frame}
 
 \subsection{Phân tích SAT/MaxSAT}
@@ -368,31 +371,37 @@ Compact Core (No-Win) & 2,393 / 8,918 & 12,464 / 92,851 & 41,612 / 179,562 & 44,
 % Frame 15: Phan tich bien the SAT va MaxSAT
 %----------------------------------------------------------------------
 \begin{frame}{Đánh giá các biến thể SAT và MaxSAT}
+\vspace{-0.5em}
 \begin{table}
-\caption{Kết quả đối chiếu các biến thể SAT và MaxSAT trên 89 bộ chuẩn (giới hạn 60\,s).}
-\resizebox{\textwidth}{!}{%
+\caption{Đối chiếu tách nhân tố SAT (\texttt{CaDiCaL 1.9.5}) và MaxSAT (\texttt{RC2}) trên 89 bộ chuẩn (60\,s).}
+\resizebox{0.96\textwidth}{!}{%
 \begin{tabular}{lrrrrrrr}
 \toprule
-Cấu hình & Lõi MĐ (Med.) & Đỉnh MĐ (Med.) & OPT & Valid & Gap (\%) & PAR-2 & Mean chung \\
+Cấu hình & Lõi MĐ (Med.) & Đỉnh MĐ (Med.) & OPT & Valid & C-Gap (\%) & PAR-2 & Mean chung \\
 \midrule
-\texttt{Direct Unary MaxSAT} & 376,832 & 984,718 & 27 & 27 & 0.00$^*$ & 85.14 & 5.098 (C27) \\
-\texttt{Direct Binary MaxSAT} & 376,832 & 434,493 & 31 & 31 & 0.00$^*$ & 80.11 & 1.221 (C27) \\
-\textbf{\texttt{Compact Binary MaxSAT}} & \textbf{28,441} & 102,719 & \textbf{38} & 38 & 0.00$^*$ & \textbf{69.65} & \textbf{0.468} (C27) \\
+\texttt{Direct Unary MaxSAT} & 376,832 & 984,718 & 27 & 27 & -- & 85.14 & 5.098 (C27) \\
+\texttt{Direct Binary MaxSAT} & 376,832 & 434,493 & 31 & 31 & -- & 80.11 & 1.221 (C27) \\
+\textbf{\texttt{Compact Binary MaxSAT}} & \textbf{28,441} & 102,719 & \textbf{38} & 38 & -- & \textbf{69.65} & \textbf{0.468} (C27) \\
 \midrule
-\texttt{Direct Iterative PB SAT} & 376,832 & 362,809 & 36 & 69 & 3.93 & 74.23 & 6.855 (C36) \\
-\texttt{Order-SAT (No-Win)} & 36,581 & 224,620 & 40 & \textbf{89} & 2.24 & 67.43 & 1.705 (C36) \\
-\texttt{Compact Order-SAT (Inc)} & \textbf{28,441} & 196,240 & 39 & \textbf{89} & 2.34 & 68.73 & 3.030 (C36) \\
-\textbf{\texttt{Order-SAT (Non-Inc)}} & \textbf{28,441} & \textbf{55,235} & \textbf{42} & \textbf{89} & \textbf{1.91} & \textbf{65.31} & \textbf{1.114} (C36) \\
+\texttt{Direct Iterative PB SAT} & 376,832 & 448,836 & 36 & 80 & 5.21 & 73.88 & 5.979 (C36) \\
+\texttt{CSE-SAT} (Kieu et al., 2025) & 119,919 & 216,652 & \textbf{44} & 86 & 1.46 & \textbf{62.99} & 0.607 (C36) \\
+\texttt{Order-SAT (Linear)} & \textbf{28,441} & 92,729 & 42 & 88 & \textbf{1.17} & 64.48 & 0.688 (C36) \\
+\midrule
+\texttt{Order-SAT (Inc, No-Win)} & 36,581 & 224,620 & 40 & \textbf{89} & 1.67 & 67.43 & 1.705 (C36) \\
+\texttt{Compact Order-SAT (Inc)} & \textbf{28,441} & 196,240 & 39 & \textbf{89} & 1.69 & 68.73 & 3.030 (C36) \\
+\texttt{Order-SAT (Non-Inc, No-Win)} & 36,581 & 103,321 & 43 & 87 & 1.46 & 63.82 & \textbf{0.595} (C36) \\
+\textbf{\texttt{Order-SAT (Non-Inc)}} & \textbf{28,441} & \textbf{55,235} & 42 & \textbf{89} & 1.38 & 65.31 & 1.114 (C36) \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
-\vspace{-0.4em}
-{\footnotesize
+\vspace{-0.7em}
+{\scriptsize
 \begin{itemize}
-    \item Lõi rút gọn giảm trung vị số mệnh đề 92.5\% và tìm được lịch trình hợp lệ cho cả 89/89 bộ.
-    \item Ghép Binary MaxSAT với lõi rút gọn nâng số nghiệm tối ưu từ 27 lên 38 (nhanh hơn 10.9$\times$ trên C27; giải \texttt{lutz2\_c11\_m49} 89 tác vụ trong 9.22\,s).
-    \item Khởi tạo lại từng bước vượt trội giữ trạng thái (42 so với 39 OPT) do các mệnh đề PB bảo vệ tích lũy làm phình 3.6$\times$ số mệnh đề; thời gian dựng mô hình giảm $>20\times$ ($<2$\,s).
+    \setlength{\itemsep}{0.1em}
+    \item Lõi rút gọn giảm 92.5\% mệnh đề lõi so với trực tiếp và 76.3\% so với \texttt{CSE-SAT}; đạt 89/89 hợp lệ (so với 86/89 của \texttt{CSE-SAT} và 80/89 của \texttt{Iter-PB}).
+    \item \texttt{Compact Binary MaxSAT} nâng tối ưu MaxSAT từ 27 lên 38 (nhanh hơn 10.9$\times$ trên C27; \texttt{lutz2\_c11\_m49} 9.22\,s).
+    \item Tách 2$\times$2: \texttt{Non-Inc} vượt \texttt{Inc} (42 vs.\ 39 OPT; C-Gap Common-80: 1.38\% vs.\ 1.69\%); cửa sổ $[E_i,L_i]$ xóa 2 \texttt{UNKNOWN} của \texttt{Non-Inc No-Win}.
 \end{itemize}
 }
 \end{frame}
@@ -402,33 +411,35 @@ Cấu hình & Lõi MĐ (Med.) & Đỉnh MĐ (Med.) & OPT & Valid & Gap (\%) & PA
 %----------------------------------------------------------------------
 % Frame 16: So sanh voi MIP va CP
 %----------------------------------------------------------------------
-\begin{frame}{So sánh với các bộ giải MIP và CP}
+\begin{frame}{So sánh với \texttt{CSE-SAT}, các bộ giải MIP và CP}
+\vspace{-0.3em}
 \begin{table}
-\caption{Tổng hợp kết quả 10 bộ giải chính xác trên 89 bộ chuẩn (giới hạn 60\,s).}
+\caption{Tổng hợp kết quả 11 bộ giải chính trên 89 bộ chuẩn (60\,s; C-Gap trên Common-36).}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrrrr}
 \toprule
-Bộ giải & Dễ (OPT/Val.) & Khó (OPT/Val.) & OPT & Valid & Gap (\%) & PAR-2 (s) \\
+Bộ giải & Dễ (OPT/Val.) & Khó (OPT/Val.) & OPT & Valid & C-Gap (\%) & PAR-2 (s) \\
 \midrule
-IBM CPLEX CP Optimizer & \textbf{37} / \textbf{39} & 6 / 31 & \textbf{43} & 70/89 & \textbf{0.67} & \textbf{64.26} \\
-\textbf{\texttt{Order-SAT (Non-Inc)}} & 33 / \textbf{39} & \textbf{9} / \textbf{50} & 42 & \textbf{89/89} & 1.91 & 65.31 \\
-OR-Tools CP-SAT & 35 / \textbf{39} & 6 / 48 & 41 & 87/89 & 0.96 & 66.64 \\
-\textbf{\texttt{Compact Order-SAT (Inc)}} & 32 / \textbf{39} & 7 / \textbf{50} & 39 & \textbf{89/89} & 2.34 & 68.73 \\
-\textbf{\texttt{Compact Binary MaxSAT}} & 32 / 32 & 6 / 6 & 38 & 38/89 & 0.00$^*$ & 69.65 \\
-\texttt{Direct Iterative PB SAT} & 32 / 34 & 4 / 35 & 36 & 69/89 & 3.93 & 74.23 \\
-\texttt{Direct Binary MaxSAT} & 25 / 25 & 6 / 6 & 31 & 31/89 & 0.00$^*$ & 80.11 \\
-\texttt{Direct Unary MaxSAT} & 23 / 23 & 4 / 4 & 27 & 27/89 & 0.00$^*$ & 85.14 \\
-Gurobi MIP & 26 / 33 & 0 / 6 & 26 & 39/89 & 0.99 & 85.96 \\
-IBM CPLEX MIP & 26 / 33 & 0 / 4 & 26 & 37/89 & 4.70 & 86.18 \\
+\texttt{CSE-SAT} (Kieu et al., 2025) & 33 / \textbf{39} & \textbf{11} / 47 & \textbf{44} & 86/89 & 0.19 & \textbf{62.99} \\
+IBM CPLEX CP Optimizer & \textbf{37} / \textbf{39} & 6 / 34 & 43 & 73/89 & 0.19 & 64.26 \\
+\textbf{\texttt{Order-SAT (Non-Inc)}} & 33 / \textbf{39} & 9 / \textbf{50} & 42 & \textbf{89/89} & 0.30 & 65.31 \\
+OR-Tools CP-SAT & 35 / \textbf{39} & 6 / 49 & 41 & 88/89 & \textbf{0.14} & 66.64 \\
+\textbf{\texttt{Compact Order-SAT (Inc)}} & 32 / \textbf{39} & 7 / \textbf{50} & 39 & \textbf{89/89} & 0.29 & 68.73 \\
+\textbf{\texttt{Compact Binary MaxSAT}} & 32 / 32 & 6 / 6 & 38 & 38/89 & -- & 69.65 \\
+\texttt{Direct Iterative PB SAT} & 32 / 36 & 4 / 44 & 36 & 80/89 & 0.41 & 73.88 \\
+\texttt{Direct Binary MaxSAT} & 25 / 25 & 6 / 6 & 31 & 31/89 & -- & 80.11 \\
+\texttt{Direct Unary MaxSAT} & 23 / 23 & 4 / 4 & 27 & 27/89 & -- & 85.14 \\
+Gurobi MIP & 26 / 33 & 1 / 8 & 27 & 41/89 & 0.78 & 85.20 \\
+IBM CPLEX MIP & 26 / 33 & 0 / 4 & 26 & 37/89 & 4.40 & 86.18 \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
-\vspace{-0.4em}
+\vspace{-0.5em}
 {\footnotesize
 \begin{itemize}
-    \item \texttt{Order-SAT (Non-Inc)} dẫn đầu nhóm Khó (9/50 OPT), vượt cả hai mô hình MILP (26 OPT) lẫn OR-Tools CP-SAT (41 OPT).
-    \item Toàn bộ nghiệm tối ưu trùng khớp 100\% với \texttt{ORG\_Eval} (41/41) và \texttt{CSE\_INC} (45/45).
+    \item \texttt{CSE-SAT} dẫn đầu tổng OPT (44/89, 11/50 Khó), theo sau là \texttt{CPLEX CP} (43) và \texttt{Order-SAT (Non-Inc)} (42 OPT, 9/50 Khó, \textbf{89/89 hợp lệ}).
+    \item Trên Common-73 (5 bộ giải tốt nhất): \texttt{CP-SAT} 0.67\%, \texttt{CPLEX CP} 0.71\%, \texttt{Order-SAT (Non-Inc)} 1.35\%, \texttt{Inc} 1.69\%, \texttt{CSE-SAT} 1.79\%. Nghiệm tối ưu khớp 100\% với \texttt{ORG\_Eval} (41/41) và \texttt{CSE\_INC} (45/45).
 \end{itemize}
 }
 \end{frame}
@@ -449,10 +460,10 @@ IBM CPLEX MIP & 26 / 33 & 0 / 4 & 26 & 37/89 & 4.70 & 86.18 \\
 \end{columns}
 \vspace{0.3em}
 {\footnotesize
-Hợp của \texttt{CPLEX CP}, \texttt{Order-SAT (Non-Inc)} và \texttt{CP-SAT} giải tối ưu 48/89 bộ:
+Hợp của \texttt{CPLEX CP}, \texttt{CP-SAT} và \texttt{Order-SAT (Non-Inc)} (hoặc \texttt{CSE-SAT}) giải tối ưu 48/89 bộ:
 \begin{itemize}
     \item \textbf{Đồ thị chu kỳ dài (\texttt{Heskia}, $c \le 342$):} CP khoảng không phụ thuộc $c$, giải tốt những bộ mà mạng PB $O(c)$ làm chậm SAT.
-    \item \textbf{Đồ thị Khó nhiều trạm (\texttt{Buxey}, \texttt{Sawyer}, \texttt{Lutz2}):} \texttt{Order-SAT (Non-Inc)} chứng minh được 4 nghiệm tối ưu mà cả hai bộ giải CP bỏ lỡ, và đạt 89/89 nghiệm hợp lệ (so với 70/89 của \texttt{CPLEX CP}).
+    \item \textbf{Đồ thị Khó nhiều trạm:} \texttt{CSE-SAT} đạt 11/50 Khó OPT (86/89 hợp lệ); \texttt{Order-SAT (Non-Inc)} đạt 9/50 Khó OPT và \textbf{89/89 hợp lệ} (giải đỉnh 426 trên \texttt{warnecke\_c111\_m14} mà \texttt{CSE-SAT} và \texttt{CP-SAT} bỏ sót; \texttt{CPLEX CP} chỉ 73/89).
 \end{itemize}
 }
 \end{frame}
@@ -468,7 +479,7 @@ Hợp của \texttt{CPLEX CP}, \texttt{Order-SAT (Non-Inc)} và \texttt{CP-SAT} 
 \small
 \begin{itemize}
     \item Bộ chuẩn 21 tác vụ \texttt{mitchell\_c14\_m8} ($m=8, c=14, LB=213$).
-    \item Iterative PB SAT giảm công suất đỉnh từ 259 xuống 225 ($-13.1\%$, giảm 34 đơn vị) sau 9 bước lặp mà không tăng số trạm hay kéo dài chu kỳ.
+    \item Iterative PB SAT trên \texttt{CaDiCaL 1.9.5} giảm công suất đỉnh từ 257 xuống 225 ($-12.5\%$, giảm 32 đơn vị) sau 7 bước lặp mà không tăng số trạm hay kéo dài chu kỳ.
 \end{itemize}
 \end{frame}
 
@@ -480,13 +491,13 @@ Hợp của \texttt{CPLEX CP}, \texttt{Order-SAT (Non-Inc)} và \texttt{CP-SAT} 
 % Frame 19: Ket luan
 %----------------------------------------------------------------------
 \begin{frame}{Kết luận}
-\small
+\footnotesize
 \vspace{-0.2em}
 \begin{itemize}
-    \item Đề tài xây dựng lõi SAT mã hóa thứ tự theo cửa sổ trạm và kết hợp với tìm kiếm nhị phân SAT và MaxSAT nhị phân cho SALBP-3PM.
+    \item Đề tài xây dựng lõi SAT mã hóa thứ tự theo cửa sổ trạm kết hợp tìm kiếm nhị phân SAT và MaxSAT nhị phân cho SALBP-3PM.
     \begin{itemize}
-        \item Giảm trung vị 92.5\% mệnh đề lõi, xóa bỏ quá giờ dựng mô hình trên toàn bộ 89 bộ chuẩn.
-        \item \texttt{Compact Binary MaxSAT} nâng tối ưu MaxSAT lên 38 (so với 27 đơn phân, 31 nhị phân trực tiếp); \texttt{Order-SAT (Non-Inc)} đạt 42/89 tối ưu (9/50 Khó) và 89/89 hợp lệ.
+        \item Giảm 92.5\% mệnh đề lõi so với trực tiếp và 76.3\% so với \texttt{CSE-SAT}, đạt 89/89 lịch trình hợp lệ.
+        \item \texttt{Compact Binary MaxSAT} nâng tối ưu MaxSAT từ 27 lên 38; \texttt{Order-SAT (Non-Inc)} đạt 42/89 tối ưu (9/50 Khó, 89/89 hợp lệ), bổ trợ trực tiếp cho \texttt{CSE-SAT} (44/89 tối ưu, 86/89 hợp lệ).
     \end{itemize}
     \pause
     \item Hạn chế hiện tại:
@@ -496,7 +507,7 @@ Hợp của \texttt{CPLEX CP}, \texttt{Order-SAT (Non-Inc)} và \texttt{CP-SAT} 
     \pause
     \item Hướng phát triển:
     \begin{itemize}
-        \item Thử nghiệm bộ giải MaxSAT lai ILP (\texttt{EvalMaxSAT}, \texttt{MaxHS}).
+        \item Kết hợp tìm kiếm đỉnh PB đơn phân tăng dần trên lõi $\Phi_{\mathrm{core}}$ và thử nghiệm MaxSAT lai ILP (\texttt{EvalMaxSAT}, \texttt{MaxHS}).
         \item Lai ghép SAT--CP giữa tỉa cửa sổ trạm của \texttt{Order-SAT} và lan truyền tích lũy của CP.
     \end{itemize}
 \end{itemize}

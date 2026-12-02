@@ -56,8 +56,28 @@ class CPSATSolver:
             num_constraints = len(model.Proto().constraints)
             encoding_time = time.perf_counter() - encoding_start
 
+            margin = 0.8 if time_limit > 2.0 else 0.0
+            solve_limit = time_limit - (time.perf_counter() - t0) - margin
+            if solve_limit <= 0.05:
+                return {
+                    'status': 'TIMEOUT',
+                    'native_status': 'TIME_LIMIT_DURING_ENCODING',
+                    'satisfiable': None,
+                    'objective': None,
+                    'best_bound': None,
+                    'solution': None,
+                    'num_vars': num_vars,
+                    'num_constraints': num_constraints,
+                    'encoding_time': encoding_time,
+                    'solving_time': 0.0,
+                    'decode_time': 0.0,
+                    'total_time': encoding_time,
+                    'wall_total': time.perf_counter() - t0,
+                    'solver_name': self.name,
+                }
+
             solver = cp_model.CpSolver()
-            solver.parameters.max_time_in_seconds = time_limit
+            solver.parameters.max_time_in_seconds = max(0.05, solve_limit)
             solver.parameters.num_search_workers = 1
             solver.parameters.log_search_progress = False
             solver.parameters.relative_gap_limit = 0

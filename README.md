@@ -2,9 +2,9 @@
 
 Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm làm việc và chọn thời điểm bắt đầu trong chu kỳ để tối thiểu hóa công suất đỉnh tức thời khi các trạm hoạt động đồng thời.
 
-**Trạng thái dự án (đã tích hợp đầy đủ 10 cấu hình solver chính + 1 biến thể ablation trên bộ chuẩn 89 bài):**
-- **TV1 (Doãn Minh Hải):** Lõi SAT/MaxSAT (`src/salbpm/sat.py`) gồm bốn phép mã hóa AMO của PySAT (Pairwise, Bitwise, Ladder, Sequential Counter), Unary MaxSAT (RC2 + Glucose 3) và SAT lặp Pseudo-Boolean (CaDiCaL 1.5.3 + Binary Merger PB).
-- **TV2 (Vũ Minh Hoàng):** Bốn bộ giải chuẩn đối sánh (`src/salbpm/baselines/`) gồm Gurobi MIP, IBM CPLEX MIP, Google OR-Tools CP-SAT và IBM CPLEX CP Optimizer; hai mở rộng SAT/MaxSAT thu gọn và nhị phân (`src/salbpm/sat_compact.py` — `Compact Order-SAT`, `src/salbpm/maxsat_binary.py` — `Direct/Compact Binary MaxSAT`); script chuẩn hóa 89 bài từ `salbp-3pm/cse` (`scripts/fetch_salbp3pm_std.py`); thực nghiệm 89 bài 60s, vẽ biểu đồ `cnsplots` và báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
+**Trạng thái dự án (đã tích hợp đầy đủ 11 cấu hình solver chính + 3 biến thể ablation trên bộ chuẩn 89 bài):**
+- **TV1 (Doãn Minh Hải):** Lõi SAT/MaxSAT (`src/salbpm/sat.py`) gồm bốn phép mã hóa AMO của PySAT (Pairwise, Bitwise, Ladder, Sequential Counter), Unary MaxSAT (`RC2` + `Glucose3`) và SAT lặp Pseudo-Boolean (`CaDiCaL 1.9.5` + `Binary Merger` PB kèm checkpoint nghiệm).
+- **TV2 (Vũ Minh Hoàng):** Bốn bộ giải chuẩn đối sánh (`src/salbpm/baselines/`) gồm Gurobi MIP, IBM CPLEX MIP, Google OR-Tools CP-SAT và IBM CPLEX CP Optimizer; hai mở rộng SAT/MaxSAT thu gọn và nhị phân (`src/salbpm/sat_compact.py` — `Compact Order-SAT`, `src/salbpm/maxsat_binary.py` — `Direct/Compact Binary MaxSAT`); cài đặt tham chiếu `CSE_INC` (`src/salbpm/cse_kieu.py`) đối chiếu với Kiều Văn Tuyên et al. (2025); script chuẩn hóa 89 bài từ `salbp-3pm/cse` (`scripts/fetch_salbp3pm_std.py`); thực nghiệm 89 bài 60s, vẽ biểu đồ `cnsplots` và báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
 - **TV3 (Nguyễn Minh Khiêm):** Bộ kiểm chứng lịch độc lập $O(n^2 + \lvert E \rvert + c)$ với mảng hiệu $O(n+c)$ (`validation.py`), bộ giải vét cạn cho bài toán nhỏ ($n \le 5, c \le 6, m \le 3$, `exhaustive.py`), runner tách tiến trình con (`experiments.py`), và bộ tổng hợp kết quả/biểu đồ (`summary.py`).
 
 ## Tài liệu kỹ thuật
@@ -35,7 +35,8 @@ Lưu ý rằng quan hệ tiền thứ tự không áp đặt thứ tự thời g
 | `maxsat_unary_seq` | MaxSAT Unary | Mục 4.2 | Mã hóa Unary + Binary Merger PB + AMO Sequential Counter (RC2 / Glucose 3) |
 | `maxsat_bin_direct` | MaxSAT Binary (Direct) | Mục 4.2 | Mã hóa nhị phân Zheng et al. (2024) trên lõi $\Phi_{\text{base}}$ + Binary Merger PB (RC2 / Glucose 3) |
 | `maxsat_bin_compact` | MaxSAT Binary (Compact) | Mục 5.4 | Mã hóa nhị phân kết hợp lõi Order-SAT thu gọn có cửa sổ trạm (RC2 / Glucose 3) |
-| `sat_iter_pb_seq` | SAT lặp PB | Mục 4.2 | Siết cận công suất $K \leftarrow P - 1$ qua `PBEnc.leq` (CaDiCaL 1.5.3) |
+| `sat_iter_pb_seq` | SAT lặp PB | Mục 4.2 | Siết cận công suất $K \leftarrow P - 1$ qua `PBEnc.leq` (`CaDiCaL 1.9.5`) |
+| `cse_inc` | Compact SAT (`CSE_INC`) | Mục 5.4 / 7.4 | Mã hóa tuần tự Kiều Văn Tuyên et al. (2025) chạy đối chứng cùng chuẩn (`CaDiCaL 1.9.5`) |
 | `sat_order_inc` | Compact Order-SAT (Inc) | Mục 5.4 | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Incremental binary search (`CaDiCaL 1.9.5`) |
 | `sat_order_non_inc` | Order-SAT (Non-Inc) | Mục 5.4 | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Binary search khởi động sạch (`CaDiCaL 1.9.5`) |
 | `gurobi_mip` | Time-indexed MIP | Mục 6.1 | Mô hình tuyến tính hóa McCormick + Big-$M$ chạy trên Gurobi Optimizer |
@@ -51,8 +52,8 @@ assembly-line-power-optimization/
 ├── requirements.txt
 ├── configs/                  # Cấu hình chạy solver (std_all_solvers.json, std_ablation.json, all-solvers.json, tv1.json)
 ├── docs/                     # Tài liệu kỹ thuật và hướng dẫn chạy thử
-├── src/salbpm/               # Mã nguồn SAT/MaxSAT (sat.py, sat_compact.py, maxsat_binary.py), 4 baselines, validator, oracle, runner
-├── tests/                    # Bộ unit test cho TV1, TV2 và TV3 (92 tests + 95 subtests)
+├── src/salbpm/               # Mã nguồn SAT/MaxSAT (sat.py, sat_compact.py, maxsat_binary.py, cse_kieu.py), 4 baselines, validator, oracle, runner
+├── tests/                    # Bộ unit test cho TV1, TV2, TV3 và CSE_INC (96 tests + 111 subtests)
 ├── instances/
 │   ├── verification/         # 10 bộ kiểm chứng (7 khả thi, 3 vô nghiệm)
 │   ├── salbp3pm_std/         # 89 bộ dữ liệu chuẩn Scholl / salbp-3pm/cse (39 Easy + 50 Hard)
@@ -86,10 +87,10 @@ pip install -r requirements.txt
 Chạy kiểm thử và thực nghiệm (từ thư mục gốc repository, với `PYTHONPATH=src`):
 
 ```bash
-# 1. Chạy toàn bộ unit tests (92 tests + 95 subtests)
+# 1. Chạy toàn bộ unit tests (96 tests + 111 subtests)
 pytest tests -q
 
-# 2. Chạy kiểm chứng chéo 10 solver chính trên 10 bộ verification
+# 2. Chạy kiểm chứng chéo 11 solver chính trên 10 bộ verification
 python scripts/verify_suite.py --configs configs/std_all_solvers.json --output results/verify-run
 
 # 3. Tải/tạo lại 89 bài chuẩn salbp3pm_std và chạy thực nghiệm 60s

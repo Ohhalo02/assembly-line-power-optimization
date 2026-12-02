@@ -57,7 +57,7 @@
 \cortext[1]{Corresponding author}
 
 \begin{abstract}
-The Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM) extends classical assembly line balancing by jointly assigning tasks to ordered workstations and scheduling their intra-cycle start times to minimize peak instantaneous electrical power demand. Direct propositional satisfiability (SAT) and Maximum Satisfiability (MaxSAT) encodings for this problem expand quickly into millions of clauses on multi-station or long-cycle instances, while unary MaxSAT objectives add one threshold variable per power unit. This paper presents a compact SAT and MaxSAT approach built on precedence station windows, monotone order variables for stations and start times, and guarded pairwise disjunctive ordering that removes slot-level non-overlap clauses. Peak power is minimized through binary-search SAT and binary-weighted MaxSAT using Binary-Merger pseudo-Boolean translations. Experiments on 89 standard benchmark instances under a 60\,s limit show that the compact core cuts median clause counts by 92.5\% and enables valid schedules on every instance. Clean-restart compact Order-SAT proves optimality on 42 instances, clearly more than the MIP solvers Gurobi and CPLEX and slightly ahead of OR-Tools CP-SAT, while approaching IBM CPLEX CP Optimizer, and compact Binary MaxSAT lifts proved MaxSAT optima from 27 to 38. These results show that compacting both the feasibility core and the objective representation makes SAT and MaxSAT competitive exact methods for SALBP-3PM.
+The Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM) extends classical assembly line balancing by jointly assigning tasks to ordered workstations and scheduling their intra-cycle start times to minimize peak instantaneous electrical power demand. Direct propositional satisfiability (SAT) and Maximum Satisfiability (MaxSAT) encodings for this problem expand quickly into millions of clauses on multi-station or long-cycle instances, while unary MaxSAT objectives add one threshold variable per power unit. This paper presents a compact SAT and MaxSAT approach built on precedence station windows, monotone order variables for stations and start times, and guarded pairwise disjunctive ordering that removes slot-level non-overlap clauses. Peak power is minimized through binary-search SAT and binary-weighted MaxSAT using Binary-Merger pseudo-Boolean translations. Experiments across eleven exact solvers and three structural ablations on 89 standard benchmark instances under a uniform 60\,s single-threaded budget show that the compact core cuts median clause counts by 92.5\% against direct encodings and by 76.3\% against the sequential-counter compact encoding \texttt{CSE-SAT}, while eliminating model-build timeouts and yielding valid schedules on all 89/89 instances. Clean-restart compact Order-SAT proves optimality on 42 instances (9/50 on the Hard tier), outperforming Gurobi and CPLEX MILP and slightly leading OR-Tools CP-SAT in proved optima while complementing \texttt{CSE-SAT} (44 optima, 86/89 valid) and IBM CPLEX CP Optimizer (43 optima, 73/89 valid); compact Binary MaxSAT lifts proved MaxSAT optima from 27 to 38.
 \end{abstract}
 
 \begin{keywords}
@@ -74,13 +74,13 @@ Exact methods for SALBP-3PM include time-indexed Mixed-Integer Linear Programmin
 
 Boolean Satisfiability (SAT) and Partial Maximum Satisfiability (MaxSAT) offer an alternative exact framework using conflict-driven clause-learning (CDCL) solvers \cite{marquessilva2009cdcl,biere2020cadical} and Pseudo-Boolean (PB) CNF translations \cite{manthey2014}. Earlier declarative formulations for SALBP-3PM \cite{py2024,zheng2024} encode station assignments, start times, and slot activities directly, while Kieu et al.\ \cite{kieu2025compact} recently proposed a compact SAT encoding with sequential-counter precedence chains and released public power profiles on Scholl graphs.
 
-Direct time-indexed SAT and MaxSAT encodings, however, face two clear size bottlenecks. Expressing same-station non-overlap and precedence across every workstation and time slot expands formulas into millions of clauses on multi-station or long-cycle instances, while unary MaxSAT objectives allocate one soft threshold variable per unit of peak power. At the same time, a controlled comparison of At-Most-One (AMO) encodings, unary and binary MaxSAT, compact disjunctive order-encoded SAT cores, and commercial MIP and CP solvers on the standard 89-instance suite has not yet been reported.
+Direct time-indexed SAT and MaxSAT encodings, however, face two clear size bottlenecks. Expressing same-station non-overlap and precedence across every workstation and time slot expands formulas into millions of clauses on multi-station or long-cycle instances, while unary MaxSAT objectives allocate one soft threshold variable per unit of peak power. At the same time, a controlled comparison isolating At-Most-One (AMO) encodings, linear versus binary search, incremental assumptions versus clean restarts, Kieu et al.'s \texttt{CSE\_INC}, and commercial MIP and interval CP solvers under one single-threaded budget and common-valid gap evaluation on the standard 89-instance suite has not yet been reported.
 
 This paper addresses these bottlenecks by pairing a compact disjunctive order-encoded feasibility core with exact SAT and MaxSAT optimization. The main contributions of this paper are summarized as follows:
 \begin{itemize}
     \item We reproduce and profile the direct time-indexed SAT feasibility core \cite{py2024,zheng2024} with four PySAT At-Most-One encodings \cite{ignatiev2018pysat}, iterative PB-constrained SAT, Unary MaxSAT, and Zheng et al.'s \cite{zheng2024} Binary MaxSAT using Binary-Merger PB translations \cite{manthey2014} and \texttt{RC2} \cite{ignatiev2019rc2} as a controlled baseline.
     \item We construct a compact feasibility core combining precedence station windows, monotone order variables for stations and start times, and guarded pairwise disjunctive ordering that removes slot-level non-overlap and same-station precedence clauses. Pairing this core with binary-search SAT (comparing incremental assumptions against clean restarts) and binary-weighted MaxSAT yields exact solvers proved equivalent to SALBP-3PM in Appendix~\ref{app:proofs}.
-    \item We evaluate ten exact solver configurations plus an unwindowed core ablation on all 89 standard Scholl/SALBP-3PM instances \cite{kieu2025compact} under a uniform single-threaded 60\,s budget and independent schedule validation, comparing directly against time-indexed Gurobi and CPLEX MILP \cite{gianessi2019} and cycle-independent OR-Tools CP-SAT and IBM CPLEX CP Optimizer baselines.
+    \item We evaluate eleven exact solver configurations (including a faithful implementation of Kieu et al.'s \texttt{CSE\_INC} \cite{kieu2025compact} on the same SAT backend) plus three core and search ablations on all 89 standard Scholl/SALBP-3PM instances under a uniform single-threaded 60\,s budget and independent schedule validation, comparing directly against time-indexed Gurobi and CPLEX MILP \cite{gianessi2019} and cycle-independent OR-Tools CP-SAT and IBM CPLEX CP Optimizer baselines.
 \end{itemize}
 
 The remainder of this paper is organized as follows. Section~\ref{sec:related_work} reviews related work. Section~\ref{sec:problem} defines SALBP-3PM and computes its analytical peak bounds. Section~\ref{sec:direct} presents the direct time-indexed SAT and MaxSAT formulations, and Section~\ref{sec:compact} introduces the compact order-encoded core and optimization algorithms. Section~\ref{sec:baselines} describes the reference MILP and interval CP baselines, and Section~\ref{sec:experiments} reports the 89-instance computational evaluation. Finally, Section~\ref{sec:conclusion} concludes with observed limitations and directions for future work.
@@ -92,12 +92,12 @@ The remainder of this paper is organized as follows. Section~\ref{sec:related_wo
 Exact branch-and-bound and heuristic procedures for classical SALBP variants are surveyed by Baybars \cite{baybars1986survey} and Scholl \cite{scholl1999balancing}. Extending line balancing to instantaneous power demand, Gianessi et al.\ \cite{gianessi2019} introduced SALBP-3PM and proposed a time-indexed MILP formulation, while Lamy et al.\ \cite{lamy2020} investigated a zero-idle-time variant using MILP and metaheuristics. Outside mathematical programming, interval Constraint Programming solvers such as Google OR-Tools CP-SAT \cite{ortools} and IBM CPLEX CP Optimizer \cite{laborie2018cplex} model tasks natively with optional station intervals, \texttt{no\_overlap} propagation, and global \texttt{cumulative} or \texttt{pulse} energy functions without indexing time by slots.
 
 \paragraph{SAT and MaxSAT formulations for SALBP-3PM.}
-Py et al.\ \cite{py2024} encoded direct time-indexed feasibility in CNF and iteratively prohibited sets of simultaneously active tasks exceeding the best peak. Zheng et al.\ \cite{zheng2024} formulated Weighted Partial MaxSAT models with both unary and binary peak-threshold representations solved via \texttt{RC2} \cite{ignatiev2019rc2} and Binary-Merger PB networks \cite{manthey2014}. More recently, Kieu et al.\ \cite{kieu2025compact} proposed a compact SAT encoding (\texttt{CSE}) using linear-size sequential-counter transitive precedence chains, station-window bounds, and incremental SAT optimization (\texttt{CSE\_INC}), while releasing public Scholl-based power profiles for standardized benchmarking.
+Py et al.\ \cite{py2024} encoded direct time-indexed feasibility in CNF and iteratively prohibited sets of simultaneously active tasks exceeding the best peak. Zheng et al.\ \cite{zheng2024} formulated Weighted Partial MaxSAT models with both unary and binary peak-threshold representations solved via \texttt{RC2} \cite{ignatiev2019rc2} and Binary-Merger PB networks \cite{manthey2014}. More recently, Kieu et al.\ \cite{kieu2025compact} proposed a compact SAT encoding (\texttt{CSE}) using linear-size sequential-counter assignment and transitive precedence chains with forward/backward critical-path pruning, and evaluated clause-blocking (\texttt{CSE\_CB}), pseudo-Boolean (\texttt{CSE\_PB}), binary MaxSAT (\texttt{CSE\_MaxHS}/\texttt{CSE\_Eval}), and incremental SAT optimization (\texttt{CSE\_INC}) while releasing public Scholl-based power profiles.
 
 \paragraph{Order, cardinality, and pseudo-Boolean encodings.}
 For scheduling with large discrete time domains, Koshimura et al.\ \cite{koshimura2010jssp} represented integer start times with monotone order variables and disjunctive pairwise ordering to avoid time-indexed non-overlap growth in open-shop scheduling. Within PySAT \cite{ignatiev2018pysat}, Sequential Counter AMO \cite{sinz2005towards} and Binary-Merger PB \cite{manthey2014} provide compact CNF translations for cardinality and weighted-sum constraints.
 
-In summary, existing SALBP-3PM studies either rely on large slot-indexed SAT/MaxSAT cores or restrict compact encodings to iterative SAT search without pairing them with binary MaxSAT or evaluating them against commercial MIP and interval CP engines under one controlled protocol. Sections~\ref{sec:direct}--\ref{sec:experiments} address this gap.
+In summary, direct encodings expand rapidly on slot-indexed non-overlap and same-station precedence, and even \texttt{CSE} \cite{kieu2025compact} retains $O(n^2\bar{w}c)$ slot-level non-overlap clauses alongside unidirectional start-to-activity implications. Furthermore, a controlled single-threaded comparison isolating encoding compaction, search strategy, restart policy, \texttt{CSE\_INC}, and modern MILP and interval CP engines under common-valid gap control has been lacking. Sections~\ref{sec:direct}--\ref{sec:experiments} address this gap.
 
 \section{Problem Definition and Analytical Bounds}
 \label{sec:problem}
@@ -310,7 +310,7 @@ Non-overlap + prec. share & $-$ & 75.5\% & 93.1\% & 98.2\% & 96.5\% \\
 On top of $\Phi_{\mathrm{base}}$, we evaluate three exact peak-minimization schemes using \texttt{Binary-Merger} PB translations \cite{manthey2014}, denoted $\mathrm{PB}_{\mathrm{leq}}(\cdot)$.
 
 \paragraph{Direct Iterative PB SAT.}
-First, \texttt{CaDiCaL 1.5.3} \cite{biere2020cadical} checks $\Phi_{\mathrm{base}}$. Whenever a feasible schedule yields peak $P > LB$, a fresh solver is initialized with $\Phi_{\mathrm{base}}$ augmented by PB power-cap constraints over all slots:
+First, \texttt{CaDiCaL 1.9.5} \cite{biere2020cadical} checks $\Phi_{\mathrm{base}}$. Whenever a feasible schedule yields peak $P > LB$, the incumbent is checkpointed and a fresh solver is initialized with $\Phi_{\mathrm{base}}$ augmented by PB power-cap constraints over all slots:
 \begin{equation}
 \mathrm{PB}_{\mathrm{leq}}\!\left(\sum_{i=1}^n w_i A_{i,\tau} \le P - 1\right), \qquad \forall \tau \in \mathcal{T}.
 \label{eq:iter_pb}
@@ -435,7 +435,7 @@ simplified by boundary constants~\eqref{eq:order_boundary}. Equation~\eqref{eq:d
 
 Algorithm~\ref{alg:compact_inc} summarizes both binary-search optimization variants built on $\Phi_{\mathrm{core}}$ using \texttt{CaDiCaL 1.9.5}. After an unconstrained feasibility call produces peak $P^*$, binary search probes $mid \in [LB, P^* - 1]$ using $\mathrm{PB}_{\mathrm{leq}}(\sum_{i:w_i>0} w_i A_{i,\tau} \le mid)$ across $\tau \in \mathcal{T}$. In \texttt{Compact Order-SAT (Inc)}, a single persistent solver accumulates PB clauses guarded by $(\neg \alpha_{mid} \vee C)$ and queries under assumption $[\alpha_{mid}]$. In \texttt{Order-SAT (Non-Inc)}, each probe initializes a clean solver with $\Phi_{\mathrm{core}}$ and unguarded PB clauses, avoiding assumption accumulation. Both modes retain the best feasible schedule found so that reaching the time limit returns a \texttt{FEASIBLE} incumbent.
 
-We also evaluate an unwindowed core ablation \texttt{Order-SAT (No-Win)} ($[E_i, L_i] = [1, m]$) and pair $\Phi_{\mathrm{core}}$ directly with the binary MaxSAT objective~\eqref{eq:bin_soft}--\eqref{eq:bin_peak} solved via \texttt{RC2}/\texttt{Glucose3}, yielding \texttt{Compact Binary MaxSAT}. Table~\ref{tab:sat_configs} lists all seven SAT and MaxSAT configurations evaluated in this work.
+To isolate each structural decision on top of \texttt{CaDiCaL 1.9.5}, we evaluate three controlled ablations alongside Kieu et al.'s sequential-counter \texttt{CSE-SAT} (\texttt{CSE\_INC}) \cite{kieu2025compact}: a clean-restart linear-descent variant \texttt{Order-SAT (Linear)} ($K \leftarrow P - 1$), and unwindowed cores ($[E_i, L_i] = [1, m]$) paired with both incremental assumptions \texttt{Order-SAT (Inc, No-Win)} and clean restarts \texttt{Order-SAT (Non-Inc, No-Win)}. Pairing $\Phi_{\mathrm{core}}$ with the binary MaxSAT objective~\eqref{eq:bin_soft}--\eqref{eq:bin_peak} solved via \texttt{RC2}/\texttt{Glucose3} yields \texttt{Compact Binary MaxSAT}. Table~\ref{tab:sat_configs} lists all SAT and MaxSAT configurations evaluated under identical solver backends.
 
 \begin{algorithm}[!htbp]
 \caption{Binary Search Variants in \texttt{Compact Order-SAT} (\texttt{Inc} and \texttt{Non-Inc})}
@@ -468,7 +468,7 @@ We also evaluate an unwindowed core ablation \texttt{Order-SAT (No-Win)} ($[E_i,
 
 \begin{table}[t]
 \centering
-\caption{SAT and MaxSAT solver configurations.}
+\caption{SAT and MaxSAT solver configurations (all SAT variants share \texttt{CaDiCaL 1.9.5}; all MaxSAT variants share \texttt{RC2 / Glucose3}).}
 \label{tab:sat_configs}
 \footnotesize
 \resizebox{\textwidth}{!}{%
@@ -478,10 +478,14 @@ Configuration & Role / Family & Core Encoding & Non-Overlap & Peak Optimization 
 \midrule
 \texttt{Direct Unary MaxSAT} & Direct MaxSAT & One-hot + SeqCounter AMO & $O(n^2mc)$ slot & Unary thresholds ($U_1\dots U_{UB}$) & RC2 / Glucose3 \\
 \texttt{Direct Binary MaxSAT} & Direct MaxSAT & One-hot + SeqCounter AMO & $O(n^2mc)$ slot & Binary thresholds ($\mathrm{binU}_0\dots \mathrm{binU}_{B-1}$) & RC2 / Glucose3 \\
-\texttt{Direct Iterative PB SAT} & Direct SAT & One-hot + SeqCounter AMO & $O(n^2mc)$ slot & Non-inc.\ linear descent ($K \leftarrow P{-}1$) & CaDiCaL 1.5.3 \\
 \textbf{\texttt{Compact Binary MaxSAT}} & \textbf{Compact MaxSAT} & Staircase order + $[E_i,L_i]$ win. & Disjunctive order & Binary thresholds ($\mathrm{binU}_0\dots \mathrm{binU}_{B-1}$) & RC2 / Glucose3 \\
-\texttt{Order-SAT (No-Win)} & Core Ablation & Staircase order, $[1,m]$ full win. & Disjunctive order & Incremental binary search (assumptions) & CaDiCaL 1.9.5 \\
+\midrule
+\texttt{Direct Iterative PB SAT} & Direct SAT & One-hot + SeqCounter AMO & $O(n^2mc)$ slot & Non-inc.\ linear descent ($K \leftarrow P{-}1$) & CaDiCaL 1.9.5 \\
+\texttt{CSE-SAT (Kieu et al.)} & Published Compact SAT & Sequential counter + CSE pruning & $O(n^2\bar{w}c)$ slot & Warmup + inc.\ unary PB ($U_p$) & CaDiCaL 1.9.5 \\
+\texttt{Order-SAT (Linear)} & Search Ablation & Staircase order + $[E_i,L_i]$ win. & Disjunctive order & Non-inc.\ linear descent ($K \leftarrow P{-}1$) & CaDiCaL 1.9.5 \\
+\texttt{Order-SAT (Inc, No-Win)} & Window Ablation (Inc) & Staircase order, $[1,m]$ full win. & Disjunctive order & Incremental binary search (assumptions) & CaDiCaL 1.9.5 \\
 \texttt{Compact Order-SAT (Inc)} & \textbf{Compact SAT} & Staircase order + $[E_i, L_i]$ win. & Disjunctive order & Incremental binary search (assumptions) & CaDiCaL 1.9.5 \\
+\texttt{Order-SAT (Non-Inc, No-Win)} & Window Ablation (Non-Inc) & Staircase order, $[1,m]$ full win. & Disjunctive order & Non-inc.\ binary search (clean restart) & CaDiCaL 1.9.5 \\
 \textbf{\texttt{Order-SAT (Non-Inc)}} & \textbf{Compact SAT} & Staircase order + $[E_i, L_i]$ win. & Disjunctive order & Non-inc.\ binary search (clean restart) & CaDiCaL 1.9.5 \\
 \bottomrule
 \end{tabular}%
@@ -548,6 +552,7 @@ Method / Core & Asymptotic Size (Vars / Clauses or Constr.) & \texttt{mertens\_c
 Time-Indexed MIP & $O(nmc)$ / $O(nmc+|E|m)$ & 357 / 902 & 3,025 / 7,769 & 37,869 / 98,257 & 103,665 / 298,523 & 53,895 / 151,569 \\
 Interval CP (CP-SAT) & $O(nm+|E|)$ / $O(nm+|E|)$ & 63 / 164 & 238 / 642 & 320 / 865 & 1,985 / 5,764 & 4,658 / 13,694 \\
 Direct SAT (SeqCounter) & $O(nm+nc)$ / $O(n^2mc+|E|mc^2)$ & 149 / 1,390 & 1,007 / 42,395 & 9,992 / 2,526,438 & 9,895 / 4,261,708 & 10,681 / 2,476,642 \\
+\texttt{CSE} (Kieu et al., 2025) & $O(n(m+c))$ / $O(n^2\bar{w}c+|E|\bar{w}c+nc)$ & 136 / 811 & 893 / 6,660 & 9,923 / 416,850 & 9,080 / 1,228,836 & 8,505 / 957,384 \\
 Compact Core (No-Win) & $O(nm+nc+n^2)$ / $O(n^2(m+c)+|E|m)$ & 311 / 797 & 2,393 / 8,918 & 12,464 / 92,851 & 41,612 / 179,562 & 44,956 / 314,293 \\
 \textbf{Compact Core ($[E_i,L_i]$)} & $O(n(\bar{w}+c)+K_{\mathrm{ov}})$ / $O(K_{\mathrm{ov}}(\bar{w}+c)+|E|\bar{w})$ & 229 / 500 & 1,219 / 4,100 & 11,164 / 88,348 & 20,614 / 87,844 & 15,126 / 68,327 \\
 \bottomrule
@@ -556,7 +561,7 @@ Compact Core (No-Win) & $O(nm+nc+n^2)$ / $O(n^2(m+c)+|E|m)$ & 311 / 797 & 2,393 
 \par\smallskip\raggedright\normalfont\footnotesize\textit{Note:} $\bar{w} \le m$ is the mean station-window width $[E_i, L_i]$; $K_{\mathrm{ov}} \le \binom{n}{2}$ is the number of window-overlapping task pairs.
 \end{table}
 
-Table~\ref{tab:model_sizes} compares raw core sizes before objective attachment: station windows and disjunctive ordering bring core SAT sizes close to Interval CP while avoiding the $O(nmc)$ growth of the MILP.
+Table~\ref{tab:model_sizes} compares raw feasibility-core sizes before objective attachment: \texttt{CSE} shrinks precedence and link clauses relative to Direct SAT but still generates 416,850--1,228,836 clauses on large graphs because of its slot-indexed non-overlap term. Station windows and guarded disjunctive ordering eliminate slot-level non-overlap completely, cutting \texttt{warnecke\_c54\_m31} and \texttt{lutz2\_c11\_m49} core clauses by 92.9\% relative to \texttt{CSE}.
 
 \FloatBarrier
 \section{Computational Experiments}
@@ -569,9 +574,9 @@ Table~\ref{tab:model_sizes} compares raw core sizes before objective attachment:
 All experiments use the 89 standard SALBP-3PM instances built from Scholl's SALBP-1 precedence graphs \cite{scholl1999balancing,salbpdata} paired with the public integer power profiles in \texttt{salbp-3pm/cse} \cite{kieu2025compact}, following the standard \texttt{ORG\_Eval} split \cite{zheng2024,kieu2025compact} summarized in Table~\ref{tab:benchmark_sets}. Across 12 of the 13 families (82 instances), task weights match the published \texttt{ORG\_Eval} and \texttt{CSE\_INC} profiles identically; for the seven \texttt{Gunther} instances, we use the public repository profile for reproducibility. Six instances (\texttt{mertens\_c7\_m5}, \texttt{jackson\_c9\_m6}, \texttt{mitchell\_c15\_m8}, \texttt{sawyer\_c27\_m13}, \texttt{buxey\_c30\_m12}, \texttt{warnecke\_c56\_m29}) additionally serve to profile pure EXO/AMO encoding scaling.
 
 \paragraph{Environment, verification, and metrics.}
-All ten main configurations and the unwindowed ablation \texttt{Order-SAT (No-Win)} are executed single-threaded (seed 2026, optimality gap 0) on a machine equipped with an AMD Ryzen~7 8845H processor and 16\,GB of RAM, running Windows~11 and Python~3.12 with PySAT, Google OR-Tools~9.15, Gurobi~13.0.3, and IBM ILOG CPLEX Studio~22.2. Each run has a 60\,s time limit measuring model construction plus solving time. All solvers were checked against an exhaustive enumeration oracle on small instances, and every schedule returned across the benchmark suite passed an independent validator with zero constraint violations and zero cross-solver objective discrepancies.
+All eleven main configurations and three controlled \texttt{Order-SAT} ablations (\texttt{Linear}, \texttt{Inc No-Win}, and \texttt{Non-Inc No-Win}) are executed sequentially with one worker thread (seed 2026, optimality gap 0) on a machine equipped with an AMD Ryzen~7 8845H processor and 16\,GB of RAM, running Windows~11 and Python~3.12 with PySAT, Google OR-Tools~9.15, Gurobi~13.0.3, and IBM ILOG CPLEX Studio~22.2. Each run has a 60\,s total budget covering model construction and solving; model-build time is subtracted from the solver's time limit so baselines exit cleanly without losing feasible incumbents. All solvers were checked against an exhaustive enumeration oracle on small instances, and every schedule returned across the benchmark suite passed an independent validator with zero constraint violations and zero cross-solver objective discrepancies.
 
-We report outcome counts (\texttt{OPT}, \texttt{FEAS}, \texttt{UNK}, with \texttt{Valid = OPT + FEAS}), best-known matches (\texttt{BK}), mean relative gap $\mathrm{Gap} = (P - LB^*)/LB^* \times 100\%$ over valid schedules (where $LB^*$ is the proved optimum when known and analytical $LB$ otherwise), \texttt{PAR-2} (120\,s penalty for non-optimal runs), and matched-subset times (\texttt{Common-N}) over instances proved optimal by every solver in a group.
+We report outcome counts (\texttt{OPT}, \texttt{FEAS}, \texttt{UNK}, with \texttt{Valid = OPT + FEAS}), best-known matches (\texttt{BK} across the eleven main solvers), penalized runtime \texttt{PAR-2} (120\,s for non-optimal runs), and matched-subset times (\texttt{Common-N}) over instances proved optimal by every solver in a group. To eliminate selection bias (where solvers that time out without solutions on hard graphs appear to have artificially low gaps over small subsets), we report the \emph{common-valid relative gap} $\mathrm{C\text{-}Gap} = \frac{1}{|\mathcal{I}_c|} \sum_{i \in \mathcal{I}_c} (P_i - LB_i^*)/LB_i^* \times 100\%$ over the shared subset $\mathcal{I}_c$ where every anytime solver in the corresponding comparison yields a valid schedule ($LB_i^*$ equals the proved optimum when known and analytical $LB_i$ otherwise). Core-guided MaxSAT (\texttt{RC2}) produces no intermediate upper bounds (\texttt{FEAS}~$= 0$) and is marked ``--'' in $\mathrm{C\text{-}Gap}$ columns.
 
 \begin{table}[!htbp]
 \centering
@@ -630,36 +635,40 @@ Figure~\ref{fig:amo_scaling} contrasts pure Exactly-One sizes across the four Py
 \subsection{SAT and MaxSAT Ablation Study}
 \label{sec:sat_eval}
 
-Table~\ref{tab:sat_ablation_89} and Figure~\ref{fig:sat_maxsat_cactus} summarize formula sizes, solve counts, gaps, PAR-2, and matched-subset solving times across all seven SAT and MaxSAT configurations over the 89 standard instances.
+Table~\ref{tab:sat_ablation_89} and Figure~\ref{fig:sat_maxsat_cactus} isolate three design axes under identical solver backends (\texttt{RC2/Glucose3} for MaxSAT and \texttt{CaDiCaL 1.9.5} for SAT): MaxSAT objective/core encoding (top block), feasibility cores and linear peak search (middle block), and a full $2 \times 2$ ablation of station windows versus restart policy in binary-search \texttt{Order-SAT} (bottom block).
 
 \begin{table}[!htbp]
 \centering
-\caption{SAT and MaxSAT ablation on the 89 standard instances (60\,s limit, 1 thread).}
+\caption{Controlled SAT (\texttt{CaDiCaL 1.9.5}) and MaxSAT (\texttt{RC2/Glucose3}) ablation on 89 standard instances (60\,s limit, 1 thread).}
 \label{tab:sat_ablation_89}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrrrrrrrr}
 \toprule
-Configuration & \multicolumn{2}{c}{Core Vars / Cl.\ (Med.)} & \multicolumn{2}{c}{Peak Logged Cl.\ (Med.\ / Max)} & OPT & FEAS & UNK & Valid & Gap (\%) & PAR-2 (s) & Subset Mean (s) \\
+Configuration & \multicolumn{2}{c}{Core Vars / Cl.\ (Med.)} & \multicolumn{2}{c}{Peak Logged Cl.\ (Med.\ / Max)} & OPT & FEAS & UNK & Valid & C-Gap (\%) & PAR-2 (s) & Subset Mean (s) \\
 \midrule
-\texttt{Direct Unary MaxSAT} & 3,847 & 376,832 & 984,718 & 12,581,177 & 27 & 0 & 62 & 27 & 0.00$^*$ & 85.14 & 5.098 (C27) \\
-\texttt{Direct Binary MaxSAT} & 3,847 & 376,832 & 434,493 & 8,923,049 & 31 & 0 & 58 & 31 & 0.00$^*$ & 80.11 & 1.221 (C27) \\
-\textbf{\texttt{Compact Binary MaxSAT}} & 4,886 & \textbf{28,441} & 102,719 & 696,982 & \textbf{38} & 0 & 51 & 38 & 0.00$^*$ & \textbf{69.65} & \textbf{0.468} (C27) \\
+\texttt{Direct Unary MaxSAT} & 3,847 & 376,832 & 984,718 & 12,581,177 & 27 & 0 & 62 & 27 & -- & 85.14 & 5.098 (C27) \\
+\texttt{Direct Binary MaxSAT} & 3,847 & 376,832 & 434,493 & 8,923,049 & 31 & 0 & 58 & 31 & -- & 80.11 & 1.221 (C27) \\
+\textbf{\texttt{Compact Binary MaxSAT}} & 4,886 & \textbf{28,441} & 102,719 & 696,982 & \textbf{38} & 0 & 51 & 38 & -- & \textbf{69.65} & \textbf{0.468} (C27) \\
 \midrule
-\texttt{Direct Iterative PB SAT} & \textbf{3,847} & 376,832 & 362,809 & 7,890,290 & 36 & 33 & 20 & 69 & 3.93 & 74.23 & 6.855 (C36) \\
-\texttt{Order-SAT (No-Win)} & 6,817 & 36,581 & 224,620 & 1,050,140 & 40 & 49 & \textbf{0} & \textbf{89} & 2.24 & 67.43 & 1.705 (C36) \\
-\texttt{Compact Order-SAT (Inc)} & 4,886 & \textbf{28,441} & 196,240 & 970,910 & 39 & 50 & \textbf{0} & \textbf{89} & 2.34 & 68.73 & 3.030 (C36) \\
-\textbf{\texttt{Order-SAT (Non-Inc)}} & 4,886 & \textbf{28,441} & \textbf{55,235} & \textbf{637,602} & \textbf{42} & 47 & \textbf{0} & \textbf{89} & \textbf{1.91} & \textbf{65.31} & \textbf{1.114} (C36) \\
+\texttt{Direct Iterative PB SAT} & 3,847 & 376,832 & 448,836 & 8,856,236 & 36 & 44 & 9 & 80 & 5.21 & 73.88 & 5.979 (C36) \\
+\texttt{CSE-SAT} (Kieu et al., 2025) & \textbf{3,750} & 119,919 & 216,652 & 2,448,816 & \textbf{44} & 42 & 3 & 86 & 1.46 & \textbf{62.99} & \textbf{0.607} (C36) \\
+\texttt{Order-SAT (Linear)} & 4,886 & \textbf{28,441} & 92,729 & \textbf{637,380} & 42 & 46 & 1 & 88 & \textbf{1.17} & 64.48 & 0.688 (C36) \\
+\midrule
+\texttt{Order-SAT (Inc, No-Win)} & 6,817 & 36,581 & 224,620 & 1,050,140 & 40 & 49 & \textbf{0} & \textbf{89} & 1.67 & 67.43 & 1.705 (C36) \\
+\texttt{Compact Order-SAT (Inc)} & 4,886 & \textbf{28,441} & 196,240 & 970,910 & 39 & \textbf{50} & \textbf{0} & \textbf{89} & 1.69 & 68.73 & 3.030 (C36) \\
+\texttt{Order-SAT (Non-Inc, No-Win)} & 6,817 & 36,581 & 103,321 & 682,533 & \textbf{43} & 44 & 2 & 87 & 1.46 & \textbf{63.82} & \textbf{0.595} (C36) \\
+\textbf{\texttt{Order-SAT (Non-Inc)}} & 4,886 & \textbf{28,441} & \textbf{55,235} & 637,602 & 42 & 47 & \textbf{0} & \textbf{89} & \textbf{1.38} & 65.31 & 1.114 (C36) \\
 \bottomrule
 \end{tabular}%
 }
-\par\smallskip\raggedright\normalfont\footnotesize\textit{Note:} Core columns give feasibility-core medians; Peak Logged Cl.\ includes PB objective clauses; Subset Mean covers Common-27 (\texttt{C27}) and Common-36 (\texttt{C36}). $^*$MaxSAT (\texttt{RC2}) emits no intermediate feasible bounds (\texttt{FEAS}~$=0$), so gap is 0.00\% over proved optima only; bold marks the lowest gap among anytime solvers.
+\par\smallskip\raggedright\normalfont\footnotesize\textit{Note:} Core columns give feasibility-core medians; Peak Logged Cl.\ reports maximum active clauses logged per completed/checkpointed run. \texttt{C-Gap (\%)} is averaged strictly over the 80 instances where all seven anytime SAT solvers produce a valid schedule (\texttt{Common-80}); ``--'' indicates no intermediate feasible bounds from \texttt{RC2}. Subset Mean covers Common-27 (\texttt{C27}) and Common-36 (\texttt{C36}).
 \end{table}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.68\textwidth]{figures/sat_maxsat_cactus.pdf}
-\caption{Cactus plot of the seven SAT and MaxSAT variants on 89 standard instances.}
+\includegraphics[width=0.72\textwidth]{figures/sat_maxsat_cactus.pdf}
+\caption{Cactus plot of all ten SAT and MaxSAT configurations on 89 standard instances.}
 \label{fig:sat_maxsat_cactus}
 \end{figure}
 
@@ -667,44 +676,46 @@ Configuration & \multicolumn{2}{c}{Core Vars / Cl.\ (Med.)} & \multicolumn{2}{c}
 \paragraph{Binary vs.\ Unary MaxSAT.}
 Switching from unary thresholds $U_1\dots U_{UB}$ to binary thresholds $\mathrm{binU}_0\dots \mathrm{binU}_{B-1}$ on $\Phi_{\mathrm{base}}$ lowers median WCNF variables by 89.4\% and clauses by 55.9\%, lifting proved optima from 27 to 31 and speeding up Common-27 mean solving time by 4.2$\times$. Coupling Binary MaxSAT with the windowed compact core reduces median WCNF clauses by 89.6\% relative to Unary MaxSAT (76.4\% vs.\ Direct Binary MaxSAT), raises proved optima to 38/89 with a 10.9$\times$ Common-27 mean speedup over Unary MaxSAT, and solves 89-task \texttt{lutz2\_c11\_m49} ($P^*=1155$) in 9.22\,s. Because \texttt{RC2} is core-guided, interrupted MaxSAT runs do not yield an intermediate upper bound and terminate with status \texttt{UNKNOWN}.
 
-\paragraph{Core compaction, station windows, and clean restarts vs.\ assumptions.}
-Replacing $\Phi_{\mathrm{base}}$ with $\Phi_{\mathrm{core}}$ cuts pure core clauses by 92.5\% in median, 97.9\% on \texttt{warnecke\_c54\_m31}, and 97.3\% on \texttt{heskia\_c324\_m4}. This eliminates all 20 \texttt{UNKNOWN} outcomes of \texttt{Direct Iterative PB SAT} and guarantees 89/89 valid schedules across all three \texttt{Order-SAT} variants.
+\paragraph{Feasibility cores and linear vs.\ binary peak search.}
+Fixing both the backend (\texttt{CaDiCaL 1.9.5}) and linear search ($K \leftarrow P - 1$), replacing $\Phi_{\mathrm{base}}$ in \texttt{Direct Iterative PB SAT} with $\Phi_{\mathrm{core}}$ (\texttt{Order-SAT (Linear)}) slashes median core clauses by 92.5\% and median peak clauses by 79.3\% (from 448,836 to 92,729), raises proved optima from 36 to 42, cuts \texttt{C-Gap} on Common-80 from 5.21\% to 1.17\%, and lowers Common-36 solving time from 5.979\,s to 0.688\,s ($8.7\times$). Compared against \texttt{CSE-SAT} (which pairs sequential-counter chains and slot non-overlap with incremental unary PB tightening), \texttt{CSE-SAT} proves 44 optima (PAR-2 62.99\,s vs.\ 64.48\,s for \texttt{Linear} and 65.31\,s for \texttt{Non-Inc}), yet leaves three \texttt{Warnecke} instances \texttt{UNKNOWN} (\texttt{warnecke\_c92\_m17}, \texttt{c104\_m15}, \texttt{c111\_m14}; 86/89 valid). Switching from \texttt{CSE} to $\Phi_{\mathrm{core}}$ cuts median core clauses by 76.3\% (28,441 vs.\ 119,919) and median peak clauses by 74.5\% (55,235 vs.\ 216,652 in \texttt{Order-SAT (Non-Inc)}); relative to \texttt{Order-SAT (Linear)}, binary search in \texttt{Order-SAT (Non-Inc)} eliminates the final \texttt{UNKNOWN} instance to reach 89/89 valid schedules and wins head-to-head on 23 instances vs.\ 19 worse (47 ties), though Linear achieves lower \texttt{C-Gap} on Common-80 (1.17\% vs.\ 1.38\%) and faster Common-36 time (0.688\,s vs.\ 1.114\,s).
 
-Comparing \texttt{Order-SAT (Non-Inc)} against unwindowed \texttt{Order-SAT (No-Win)}, station windows reduce median core clauses by 22.2\%, solve 42 vs.\ 40 optima, lower the average gap from 2.24\% to 1.91\%, and obtain strictly better peaks on 30 instances vs.\ 12 worse. Comparing restart strategies, clean-restart \texttt{Order-SAT (Non-Inc)} proves 42/89 optima vs.\ 39 for persistent incremental \texttt{Compact Order-SAT (Inc)}, achieves nearly three times faster Common-36 mean time (1.114\,s vs.\ 3.030\,s), lowers average gap (1.91\% vs.\ 2.34\%), and finds strictly better peaks on 25 instances vs.\ 11 worse. Peak active clause counts explain this difference: keeping assumption-guarded Binary-Merger PB networks across every binary-search probe inflates median active clauses 3.6$\times$ relative to clean restarts, which discard obsolete threshold clauses.
+\paragraph{Station windows and restart strategy (2$\times$2 ablation).}
+Within clean restarts (\texttt{Non-Inc}), station windows $[E_i, L_i]$ reduce median core clauses by 22.3\% (28,441 vs.\ 36,581) and median peak clauses by 46.5\% (55,235 vs.\ 103,321), eliminate both \texttt{UNKNOWN} outcomes of \texttt{Order-SAT (Non-Inc, No-Win)} on \texttt{warnecke\_c92\_m17} and \texttt{warnecke\_c111\_m14} ($87 \to 89/89$ valid), lower Common-80 \texttt{C-Gap} from 1.46\% to 1.38\%, and win 21 instances vs.\ 17 worse (51 ties), trading one \texttt{Buxey} optimum (\texttt{buxey\_c41\_m8}, 42 vs.\ 43 OPT) for full 89-instance feasibility. Under incremental assumptions (\texttt{Inc}), both \texttt{Order-SAT (Inc, No-Win)} and \texttt{Compact Order-SAT (Inc)} achieve 89/89 valid schedules, while \texttt{No-Win} solves one more optimum (40 vs.\ 39, Common-80 gap 1.67\% vs.\ 1.69\%, 23 better vs.\ 21 worse). Comparing restart modes directly, clean restarts consistently outperform incremental assumptions both with windows (42 vs.\ 39 OPT, PAR-2 65.31 vs.\ 68.73\,s, Common-80 gap 1.38\% vs.\ 1.69\%, 25 better vs.\ 11 worse) and without windows (43 vs.\ 40 OPT, 22 better vs.\ 18 worse), because assumption-guarded PB networks inflate median active clauses 3.6$\times$ (196,240 vs.\ 55,235) and slow Common-36 mean time nearly threefold (3.030\,s vs.\ 1.114\,s).
 
 \paragraph{Build time vs.\ solve time.}
-Formula construction itself becomes a bottleneck for direct encodings: on the shared optimal subsets, direct formulations spend 32--54\% of total runtime building CNF/WCNF files and take up to 35--37\,s to construct on large instances. In contrast, the compact core reduces mean build time by more than 20$\times$ (under 0.1\,s on average and below 2\,s across all completed builds), leaving almost the entire 60\,s budget for search.
+Formula generation creates a tangible bottleneck for direct encodings: on the matched optimal subsets, direct MaxSAT and SAT baselines spend 20--27\% of total runtime building CNF/WCNF formulas and require up to 25.95--34.57\,s to construct on large instances. In contrast, \texttt{Order-SAT (Non-Inc)} averages 0.185\,s total build time across all 89 instances (max 0.868\,s), compared with 0.678\,s mean (max 2.697\,s) for \texttt{CSE-SAT} and 0.049\,s mean on C27 (max 1.95\,s) for \texttt{Compact Binary MaxSAT}, leaving virtually the entire 60\,s budget for CDCL search.
 
 \FloatBarrier
-\subsection{Comparison with Commercial Solvers and Published Optima}
+\subsection{Comparison with Commercial Solvers, CSE-SAT, and Published Optima}
 \label{sec:cp_mip_eval}
 
-Table~\ref{tab:main_summary_89}, Table~\ref{tab:hard_families}, and Figure~\ref{fig:std_overview} compare all ten main configurations over the 89 standard instances under the uniform 60\,s single-threaded protocol (complete per-instance results appear in Appendix~\ref{app:detailed}).
+Table~\ref{tab:main_summary_89}, Table~\ref{tab:hard_families}, and Figure~\ref{fig:std_overview} compare all eleven main configurations over the 89 standard instances under the uniform 60\,s single-threaded protocol (complete per-instance results appear in Appendix~\ref{app:detailed}).
 
 \begin{table}[!htbp]
 \centering
-\caption{Aggregate comparison of the ten main exact solvers on 89 standard instances (60\,s limit, 1 thread).}
+\caption{Aggregate comparison of the eleven main exact solvers on 89 standard instances (60\,s limit, 1 thread).}
 \label{tab:main_summary_89}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrrrrrrrr}
 \toprule
-Solver Configuration & Easy OPT/Val. & Hard OPT/Val. & OPT & FEAS & UNK & Valid & BK & Gap (\%) & Med.\ C22 (s) & Mean C22 (s) & PAR-2 (s) \\
+Solver Configuration & Easy OPT/Val. & Hard OPT/Val. & OPT & FEAS & UNK & Valid & BK & C-Gap (\%) & Med.\ C22 (s) & Mean C22 (s) & PAR-2 (s) \\
 \midrule
-IBM CPLEX CP Optimizer & \textbf{37} / \textbf{39} & 6 / 31 & \textbf{43} & 27 & 19 & 70/89 & 63/89 & \textbf{0.67} & 0.060 & 0.125 & \textbf{64.26} \\
-\textbf{\texttt{Order-SAT (Non-Inc)}} & 33 / \textbf{39} & \textbf{9} / \textbf{50} & 42 & 47 & \textbf{0} & \textbf{89/89} & 52/89 & 1.91 & 0.048 & 0.120 & 65.31 \\
-OR-Tools CP-SAT & 35 / \textbf{39} & 6 / 48 & 41 & 46 & 2 & 87/89 & \textbf{75/89} & 0.96 & 0.027 & \textbf{0.039} & 66.64 \\
-\textbf{\texttt{Compact Order-SAT (Inc)}} & 32 / \textbf{39} & 7 / \textbf{50} & 39 & \textbf{50} & \textbf{0} & \textbf{89/89} & 42/89 & 2.34 & 0.041 & 0.104 & 68.73 \\
-\textbf{\texttt{Compact Binary MaxSAT}} & 32 / 32 & 6 / 6 & 38 & 0 & 51 & 38/89 & 38/89 & 0.00$^*$ & \textbf{0.023} & 0.148 & 69.65 \\
-\texttt{Direct Iterative PB SAT} & 32 / 34 & 4 / 35 & 36 & 33 & 20 & 69/89 & 37/89 & 3.93 & 0.092 & 0.559 & 74.23 \\
-\texttt{Direct Binary MaxSAT} & 25 / 25 & 6 / 6 & 31 & 0 & 58 & 31/89 & 31/89 & 0.00$^*$ & 0.037 & 0.293 & 80.11 \\
-\texttt{Direct Unary MaxSAT} & 23 / 23 & 4 / 4 & 27 & 0 & 62 & 27/89 & 27/89 & 0.00$^*$ & 0.789 & 1.715 & 85.14 \\
-Gurobi MIP & 26 / 33 & 0 / 6 & 26 & 13 & 50 & 39/89 & 30/89 & 0.99 & 0.109 & 2.710 & 85.96 \\
-IBM CPLEX MIP & 26 / 33 & 0 / 4 & 26 & 11 & 52 & 37/89 & 28/89 & 4.70 & 0.397 & 3.608 & 86.18 \\
+\texttt{CSE-SAT} (Kieu et al., 2025) & 33 / \textbf{39} & \textbf{11} / 47 & \textbf{44} & 42 & 3 & 86/89 & 53/89 & 0.19 & \textbf{0.019} & 0.045 & \textbf{62.99} \\
+IBM CPLEX CP Optimizer & \textbf{37} / \textbf{39} & 6 / 34 & 43 & 30 & 16 & 73/89 & 63/89 & 0.19 & 0.060 & 0.125 & 64.26 \\
+\textbf{\texttt{Order-SAT (Non-Inc)}} & 33 / \textbf{39} & 9 / \textbf{50} & 42 & 47 & \textbf{0} & \textbf{89/89} & 51/89 & 0.30 & 0.048 & 0.120 & 65.31 \\
+OR-Tools CP-SAT & 35 / \textbf{39} & 6 / 49 & 41 & 47 & 1 & 88/89 & \textbf{75/89} & \textbf{0.14} & 0.027 & \textbf{0.039} & 66.64 \\
+\textbf{\texttt{Compact Order-SAT (Inc)}} & 32 / \textbf{39} & 7 / \textbf{50} & 39 & \textbf{50} & \textbf{0} & \textbf{89/89} & 42/89 & 0.29 & 0.041 & 0.104 & 68.73 \\
+\textbf{\texttt{Compact Binary MaxSAT}} & 32 / 32 & 6 / 6 & 38 & 0 & 51 & 38/89 & 38/89 & -- & 0.023 & 0.148 & 69.65 \\
+\texttt{Direct Iterative PB SAT} & 32 / 36 & 4 / 44 & 36 & 44 & 9 & 80/89 & 38/89 & 0.41 & 0.063 & 0.347 & 73.88 \\
+\texttt{Direct Binary MaxSAT} & 25 / 25 & 6 / 6 & 31 & 0 & 58 & 31/89 & 31/89 & -- & 0.037 & 0.293 & 80.11 \\
+\texttt{Direct Unary MaxSAT} & 23 / 23 & 4 / 4 & 27 & 0 & 62 & 27/89 & 27/89 & -- & 0.789 & 1.715 & 85.14 \\
+Gurobi MIP & 26 / 33 & 1 / 8 & 27 & 14 & 48 & 41/89 & 31/89 & 0.78 & 0.109 & 2.710 & 85.20 \\
+IBM CPLEX MIP & 26 / 33 & 0 / 4 & 26 & 11 & 52 & 37/89 & 28/89 & 4.40 & 0.397 & 3.608 & 86.18 \\
 \bottomrule
 \end{tabular}%
 }
-\par\smallskip\raggedright\normalfont\footnotesize\textit{Note:} Easy has 39 instances and Hard has 50; \texttt{C22} denotes the 22 instances proved optimal by all ten solvers. $^*$MaxSAT (\texttt{RC2}) emits no intermediate feasible bounds (\texttt{FEAS}~$=0$); bold marks the lowest gap among anytime solvers.
+\par\smallskip\raggedright\normalfont\footnotesize\textit{Note:} Easy has 39 instances and Hard has 50; \texttt{C22} denotes the 22 instances proved optimal by all eleven solvers. \texttt{C-Gap (\%)} is averaged strictly over the 36 instances valid for all eight anytime solvers (\texttt{Common-36}); MaxSAT (\texttt{RC2}) emits no intermediate feasible bounds (\texttt{FEAS}~$=0$).
 \end{table}
 
 \begin{table}[!htbp]
@@ -713,17 +724,17 @@ IBM CPLEX MIP & 26 / 33 & 0 / 4 & 26 & 11 & 52 & 37/89 & 28/89 & 4.70 & 0.397 & 
 \label{tab:hard_families}
 \footnotesize
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lrcccccccccc}
+\begin{tabular}{lrccccccccccc}
 \toprule
-Family & \#I & \texttt{CPLEX-CP} & \texttt{Ord-NI} & \texttt{CP-SAT} & \texttt{Ord-Inc} & \texttt{Bin-Cmp} & \texttt{Iter-PB} & \texttt{Bin-Dir} & \texttt{Unary} & \texttt{Gurobi} & \texttt{CPLEX-MIP} \\
+Family & \#I & \texttt{CSE} & \texttt{CPLEX-CP} & \texttt{Ord-NI} & \texttt{CP-SAT} & \texttt{Ord-Inc} & \texttt{Bin-Cmp} & \texttt{Iter-PB} & \texttt{Bin-Dir} & \texttt{Unary} & \texttt{Gurobi} & \texttt{CPLEX-MIP} \\
 \midrule
-\texttt{Buxey} & 7 & 2 (36.13) & \textbf{2 (35.44)} & 1 (0.57) & 1 (1.57) & 1 (24.37) & 0 (0.00) & 1 (42.49) & 0 (0.00) & 0 (0.00) & 0 (0.00) \\
-\texttt{Sawyer} & 9 & 1 (7.56) & \textbf{3 (19.20)} & 1 (0.90) & 3 (52.14) & 2 (7.68) & 2 (12.86) & 2 (6.17) & 2 (27.33) & 0 (0.00) & 0 (0.00) \\
-\texttt{Gunther} & 7 & 3 (5.02) & 3 (13.28) & \textbf{3 (0.86)} & 3 (12.88) & 2 (1.24) & 2 (102.77) & 2 (7.30) & 2 (40.93) & 0 (0.00) & 0 (0.00) \\
-\texttt{Warnecke} & 16 & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) \\
-\texttt{Lutz2} & 11 & 0 (0.00) & 1 (29.90) & 1 (28.51) & 0 (0.00) & \textbf{1 (9.22)} & 0 (0.00) & 1 (33.10) & 0 (0.00) & 0 (0.00) & 0 (0.00) \\
+\texttt{Buxey} & 7 & \textbf{3 (60.71)} & 2 (36.13) & 2 (35.44) & 1 (0.57) & 1 (1.57) & 1 (24.37) & 0 (0.00) & 1 (42.49) & 0 (0.00) & 0 (0.00) & 0 (0.00) \\
+\texttt{Sawyer} & 9 & \textbf{3 (10.70)} & 1 (7.56) & 3 (19.20) & 1 (0.90) & 3 (52.14) & 2 (7.68) & 2 (28.49) & 2 (6.17) & 2 (27.33) & 0 (0.00) & 0 (0.00) \\
+\texttt{Gunther} & 7 & 3 (8.42) & 3 (5.02) & 3 (13.28) & \textbf{3 (0.86)} & 3 (12.88) & 2 (1.24) & 2 (83.29) & 2 (7.30) & 2 (40.93) & 1 (52.37) & 0 (0.00) \\
+\texttt{Warnecke} & 16 & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) & 0 (0.00) \\
+\texttt{Lutz2} & 11 & \textbf{2 (79.94)} & 0 (0.00) & 1 (29.90) & 1 (28.51) & 0 (0.00) & 1 (9.22) & 0 (0.00) & 1 (33.10) & 0 (0.00) & 0 (0.00) & 0 (0.00) \\
 \midrule
-\textbf{Total} & \textbf{50} & 6 (48.71) & \textbf{9 (97.82)} & 6 (30.83) & 7 (66.60) & 6 (42.50) & 4 (115.63) & 6 (89.06) & 4 (68.27) & 0 (0.00) & 0 (0.00) \\
+\textbf{Total} & \textbf{50} & \textbf{11 (159.77)} & 6 (48.71) & 9 (97.82) & 6 (30.83) & 7 (66.60) & 6 (42.50) & 4 (111.78) & 6 (89.06) & 4 (68.27) & 1 (52.37) & 0 (0.00) \\
 \bottomrule
 \end{tabular}%
 }
@@ -745,27 +756,28 @@ Family & \#I & \texttt{CPLEX-CP} & \texttt{Ord-NI} & \texttt{CP-SAT} & \texttt{O
     \par\vspace{2pt}
     {\footnotesize (b) Cumulative solving time over certified optimal instances.}
 \end{minipage}
-\caption{Termination outcomes and cactus plot across all ten main configurations (89 instances, 60\,s limit).}
+\caption{Termination outcomes and cactus plot across all eleven main configurations (89 instances, 60\,s limit).}
 \label{fig:std_overview}
 \end{figure}
 
-\paragraph{Against time-indexed MIP baselines.}
-Gurobi MIP and IBM CPLEX MIP solve 26/89 instances each across the small families (\texttt{Mertens}--\texttt{Mansoor} plus small \texttt{Mitchell}/\texttt{Roszieg}) and prove 0/50 on the Hard tier because their $O(nmc)$ binary $Y_{i,s,\tau}$ variables and $3nmc$ McCormick constraints grow to 103,665 variables and 298,523 constraints on \texttt{warnecke\_c54\_m31}. Both MIP solvers finish behind \texttt{Direct Unary MaxSAT} (27/89). In head-to-head comparison, \texttt{Order-SAT (Non-Inc)} proves 16 more optima than Gurobi and returns a strictly lower or unique feasible peak on 59/89 instances (30 ties, 0 worse vs.\ Gurobi; 61 better, 28 ties, 0 worse vs.\ CPLEX MIP).
+\paragraph{Against time-indexed MILP baselines.}
+Gurobi MIP and IBM CPLEX MIP solve 27/89 and 26/89 instances across the small families (\texttt{Mertens}--\texttt{Mansoor}, small \texttt{Mitchell}/\texttt{Roszieg}, plus \texttt{gunther\_c41\_m14} in Gurobi). Both stall on large graphs because their $O(nmc)$ binary $Y_{i,s,\tau}$ variables and $3nmc$ McCormick constraints grow to 103,665 variables and 298,523 constraints on \texttt{warnecke\_c54\_m31}, leaving \texttt{C-Gap} on Common-36 at 0.78\% (Gurobi) and 4.40\% (CPLEX MIP), and PAR-2 behind all compact SAT and Binary MaxSAT variants. In head-to-head comparison, \texttt{Order-SAT (Non-Inc)} proves 15 more optima than Gurobi and returns a strictly lower or unique feasible peak on 58/89 instances (31 ties, 0 worse vs.\ Gurobi; 61 better, 28 ties, 0 worse vs.\ CPLEX MIP).
 
-\paragraph{Against interval CP baselines.}
-Overall, \texttt{Order-SAT (Non-Inc)} achieves 42/89 optima and PAR-2 65.31\,s, surpassing OR-Tools CP-SAT (41/89 optima, PAR-2 66.64\,s) and closely approaching IBM CPLEX CP Optimizer (43/89 optima, PAR-2 64.26\,s), while returning valid schedules on all 89 instances (along with \texttt{Inc}). Across the top three solvers (CPLEX CP, \texttt{Order-SAT (Non-Inc)}, CP-SAT), the union covers 48/89 proved optima: 37 instances are certified by all three, while the remaining 11 split by instance structure:
+\paragraph{Against interval CP and \texttt{CSE-SAT}.}
+Across all eleven solvers, the top five anytime solvers present distinct accuracy--reliability trade-offs. On the shared 73-instance subset where all five produce valid schedules (\texttt{Common-73}), interval CP achieves the lowest gaps (\texttt{CP-SAT}: 0.67\%, \texttt{CPLEX CP}: 0.71\%), followed by \texttt{Order-SAT (Non-Inc)} (1.35\%), \texttt{Compact Order-SAT (Inc)} (1.69\%), and \texttt{CSE-SAT} (1.79\%); across all six non-MIP anytime solvers on \texttt{Common-70}, gaps are 0.70\% (\texttt{CP-SAT}), 0.74\% (\texttt{CPLEX CP}), 1.23\% (\texttt{Order-SAT (Non-Inc)}), 1.29\% (\texttt{CSE-SAT}), 1.52\% (\texttt{Inc}), and 4.50\% (\texttt{Direct Iterative PB SAT}). Across all 89 instances, the union of \texttt{CPLEX CP}, \texttt{CP-SAT}, and \texttt{Order-SAT (Non-Inc)} (or \texttt{CSE-SAT}) certifies 48/89 proved optima (with 37 common optima), separating cleanly by graph structure:
 \begin{itemize}
-    \item \emph{Long-cycle Easy graphs (\texttt{Heskia}, $c \in [138, 342]$):} Interval CP models scale independently of $c$, enabling CPLEX CP (4/6 optimal) and CP-SAT (3/6 optimal) to solve up to four \texttt{Heskia} instances missed by SAT, whose PB peak constraints in~\eqref{eq:iter_pb}, \eqref{eq:bin_peak}, and Algorithm~\ref{alg:compact_inc} still scale with $c$. Both CP solvers also attain lower average gaps (0.67\% and 0.96\% vs.\ 1.91\%) when tightening feasible incumbents on \texttt{Warnecke}.
-    \item \emph{Multi-station Hard graphs (\texttt{Buxey}, \texttt{Sawyer}, \texttt{Lutz2}):} Across the 50 Hard instances, \texttt{Order-SAT (Non-Inc)} leads every solver tested with 9/50 optima (vs.\ 6/50 for both CP solvers), uniquely certifying four instances missed by both CPLEX CP and CP-SAT: \texttt{buxey\_c27\_m13} ($P^*=292$), \texttt{sawyer\_c25\_m14} ($P^*=282$), \texttt{sawyer\_c27\_m13} ($P^*=268$), and 89-task \texttt{lutz2\_c11\_m49} ($P^*=1155$, solved in 29.90\,s by \texttt{Order-SAT (Non-Inc)} and 9.22\,s by \texttt{Compact Binary MaxSAT}). Furthermore, CPLEX CP returns 0/11 valid schedules on \texttt{Lutz2} and 8/16 on \texttt{Warnecke}, while \texttt{Order-SAT (Non-Inc)} uniquely produces feasible schedules on \texttt{warnecke\_c111\_m14} (peak 426) and \texttt{lutz2\_c16\_m31} (peak 791) where both CP solvers report \texttt{UNKNOWN}.
+    \item \emph{Long-cycle Easy graphs (\texttt{Heskia}, $c \in [138, 342]$):} Interval CP scales independently of $c$, enabling \texttt{CPLEX CP} (4/6 optimal, uniquely certifying \texttt{heskia\_c216\_m5}) and \texttt{CP-SAT} (3/6 optimal) to solve up to four \texttt{Heskia} instances missed by SAT, whose PB peak constraints still scale with $c$.
+    \item \emph{Multi-station Hard graphs (\texttt{Buxey}, \texttt{Sawyer}, \texttt{Lutz2}):} \texttt{CSE-SAT} leads Hard proved optima at 11/50 (including \texttt{buxey\_c41\_m8} and \texttt{lutz2\_c12\_m44}) with the lowest overall PAR-2 (62.99\,s), closely followed by \texttt{Order-SAT (Non-Inc)} at 9/50 optima (both beating \texttt{CPLEX CP} and \texttt{CP-SAT} at 6/50 and certifying all four instances \texttt{buxey\_c27\_m13}, \texttt{sawyer\_c25\_m14}, \texttt{sawyer\_c27\_m13}, and \texttt{lutz2\_c11\_m49} missed by both CP engines).
+    \item \emph{Anytime feasibility on \texttt{Warnecke} and \texttt{Lutz2}:} Even after fixing model-build time accounting, \texttt{CPLEX CP} returns only 8/16 valid schedules on \texttt{Warnecke} and 3/11 on \texttt{Lutz2} (73/89 total), \texttt{CSE-SAT} fails on 3 \texttt{Warnecke} instances (86/89 valid), and \texttt{CP-SAT} reaches 88/89 valid (75/89 \texttt{BK}) but returns \texttt{UNKNOWN} on \texttt{warnecke\_c111\_m14}. \texttt{Order-SAT (Non-Inc)} and \texttt{Compact Order-SAT (Inc)} are the only configurations returning valid schedules for all 89/89 instances (including peak 426 on \texttt{warnecke\_c111\_m14}), and on the 86 instances valid for both, \texttt{Order-SAT (Non-Inc)} achieves a lower average gap than \texttt{CSE-SAT} (1.67\% vs.\ 2.05\%, winning 24 instances vs.\ 18 worse and 47 ties across all 89 benchmarks).
 \end{itemize}
 
 \paragraph{Agreement with published optima.}
-On the 82 instances across the 12 families whose public weights match \texttt{ORG\_Eval} and \texttt{CSE\_INC} \cite{kieu2025compact}, our 10-solver 60\,s suite certifies 45/82 optima (compared with 45/82 reported by \texttt{ORG\_Eval} and 51/82 by \texttt{CSE\_INC} under their 3,600\,s Linux evaluation). Every shared proved optimum matches identically (41/41 with \texttt{ORG\_Eval} and 45/45 with \texttt{CSE\_INC}, zero discrepancies).
+On the 82 instances across the 12 families whose public weights match \texttt{ORG\_Eval} and \texttt{CSE\_INC} \cite{kieu2025compact}, our 11-solver 60\,s suite certifies 45/82 optima (compared with 45/82 reported by \texttt{ORG\_Eval} and 51/82 by \texttt{CSE\_INC} under their 3,600\,s Linux evaluation). Every shared proved optimum matches identically (41/41 with \texttt{ORG\_Eval} and 45/45 with \texttt{CSE\_INC}, zero discrepancies).
 
 \subsection{Peak-Power Shaving Case Study}
 \label{sec:case_study}
 
-Figure~\ref{fig:peak_shaving} illustrates peak shaving on standard 21-task \texttt{mitchell\_c14\_m8} ($m=8, c=14, LB=213$). Without power minimization, the initial feasible schedule peaks at 259 during $\tau \in [9, 12)$ while dropping to 143 at $\tau = 0$. Over eight improving feasible probes followed by an \texttt{UNSAT} certificate at $K = 224$ on Iteration~9, the optimal schedule flattens $W(\tau)$ into $[182, 225]$, reducing the peak by 13.1\% ($-34$ units) within 12 units of $LB = 213$ without adding workstations or slowing cycle time.
+Figure~\ref{fig:peak_shaving} illustrates peak shaving on standard 21-task \texttt{mitchell\_c14\_m8} ($m=8, c=14, LB=213$). Without power minimization, the initial feasible schedule found by \texttt{CaDiCaL 1.9.5} peaks at 257 during $\tau = 7$ while dropping to 139 at $\tau = 13$. Over six improving feasible probes ($243 \to 235 \to 231 \to 229 \to 226 \to 225$) followed by an \texttt{UNSAT} certificate at $K = 224$ on Iteration~7, the optimal schedule flattens $W(\tau)$ into $[191, 225]$, reducing the peak by 12.5\% ($-32$ units) within 12 units of $LB = 213$ without adding workstations or slowing cycle time.
 
 \begin{figure}[!htbp]
 \centering
@@ -773,14 +785,14 @@ Figure~\ref{fig:peak_shaving} illustrates peak shaving on standard 21-task \text
     \centering
     \includegraphics[width=\linewidth]{figures/peak_shaving_profile.pdf}
     \par\vspace{2pt}
-    {\footnotesize (a) Initial vs.\ optimal power profile ($259 \to 225$, $-13.1\%$).}
+    {\footnotesize (a) Initial vs.\ optimal power profile ($257 \to 225$, $-12.5\%$).}
 \end{minipage}
 \hfill
 \begin{minipage}[b]{0.48\textwidth}
     \centering
     \includegraphics[width=\linewidth]{figures/peak_shaving_convergence.pdf}
     \par\vspace{2pt}
-    {\footnotesize (b) 9-iteration Iterative PB SAT convergence trajectory.}
+    {\footnotesize (b) 7-iteration Iterative PB SAT convergence trajectory.}
 \end{minipage}
 \caption{Peak-shaving case study on \texttt{mitchell\_c14\_m8} ($n=21, m=8, c=14, LB=213$).}
 \label{fig:peak_shaving}
@@ -790,9 +802,9 @@ Figure~\ref{fig:peak_shaving} illustrates peak shaving on standard 21-task \text
 \section{Conclusion}
 \label{sec:conclusion}
 
-This paper presented compact SAT and MaxSAT formulations for SALBP-3PM and evaluated them alongside direct encodings, time-indexed MILP, and interval CP baselines on all 89 standard benchmark instances under a uniform 60\,s single-threaded budget. Compacting the feasibility core with precedence station windows, monotone staircase order variables, and guarded disjunctive ordering reduces median core clauses by 92.5\% and eliminates encoding timeouts, yielding valid schedules on every instance. Pairing this core with binary peak optimization lifts proved MaxSAT optima from 27 (Direct Unary) and 31 (Direct Binary) to 38 and enables clean-restart \texttt{Order-SAT (Non-Inc)} to certify 42 optima (including 9/50 on the Hard tier), surpassing both MILP baselines and OR-Tools CP-SAT while complementing IBM CPLEX CP Optimizer.
+This paper presented compact SAT and MaxSAT formulations for SALBP-3PM and evaluated them alongside direct encodings, Kieu et al.'s sequential-counter \texttt{CSE-SAT} (\texttt{CSE\_INC}), time-indexed MILP, and interval CP baselines across eleven main solvers and three controlled ablations on 89 standard benchmark instances under a uniform 60\,s single-threaded protocol and common-valid gap evaluation. Compacting the feasibility core with precedence station windows, monotone staircase order variables, and guarded disjunctive ordering reduces median core clauses by 92.5\% against direct encodings and by 76.3\% against \texttt{CSE-SAT}, eliminating model-build timeouts and enabling 89/89 valid schedules. Pairing this core with binary peak optimization lifts proved MaxSAT optima from 27 (Direct Unary) and 31 (Direct Binary) to 38, and enables clean-restart \texttt{Order-SAT (Non-Inc)} to certify 42 optima (9/50 Hard), outperforming both MILP baselines and OR-Tools CP-SAT in proved optima while offering 100\% anytime feasibility where \texttt{CSE-SAT} (44 optima, 86/89 valid) and IBM CPLEX CP Optimizer (43 optima, 73/89 valid) miss difficult \texttt{Warnecke} or \texttt{Lutz2} instances.
 
-The proposed encodings also have clear limitations. Peak-power capacity constraints still allocate $O(c)$ Binary-Merger PB networks across time slots, causing timeouts on long-cycle \texttt{Heskia} instances ($c$ up to 342) where cycle-independent interval CP performs better. Moreover, all 16 \texttt{Warnecke} instances remain open within 60\,s because pairwise disjunctive ordering lacks global energetic reasoning over shared stations. Future work will explore clause-based or ILP-hybrid MaxSAT backends (\texttt{EvalMaxSAT}, \texttt{MaxHS}) for \texttt{Compact Binary MaxSAT}, $O(m)$ sequential-counter transitive precedence chains \cite{kieu2025compact} on long-cycle graphs, and hybrid SAT-CP decomposition pairing \texttt{Order-SAT} station-window pruning with cumulative CP propagation.
+The proposed encodings also have clear limitations. Peak-power capacity constraints still allocate $O(c)$ Binary-Merger PB networks across time slots, causing timeouts on long-cycle \texttt{Heskia} instances ($c$ up to 342) where cycle-independent interval CP performs better. Moreover, all 16 \texttt{Warnecke} instances remain open within 60\,s because pairwise disjunctive ordering lacks global energetic reasoning over shared stations. Future work will explore clause-based or ILP-hybrid MaxSAT backends (\texttt{EvalMaxSAT}, \texttt{MaxHS}) for \texttt{Compact Binary MaxSAT}, incremental unary PB peak reuse on top of $\Phi_{\mathrm{core}}$ to combine \texttt{CSE-SAT}'s single-pass peak propagation with disjunctive core compactness, and hybrid SAT-CP decomposition pairing \texttt{Order-SAT} station-window pruning with cumulative CP propagation.
 
 \FloatBarrier
 \section*{Declaration of Referenced Modules and External Sources}
@@ -809,8 +821,9 @@ Table~\ref{tab:external_sources} lists all third-party libraries, commercial and
 \toprule
 Component / Reference & Source / Author & Usage in Project \\
 \midrule
-PySAT (\texttt{CardEnc}, \texttt{PBEnc}, \texttt{RC2}, \texttt{CaDiCaL}, \texttt{Glucose3}) & Ignatiev et al.\ \cite{ignatiev2018pysat,ignatiev2019rc2} & AMO/PB encoders, MaxSAT \\
+PySAT (\texttt{CardEnc}, \texttt{PBEnc}, \texttt{RC2}, \texttt{CaDiCaL 1.9.5}, \texttt{Glucose3}) & Ignatiev et al.\ \cite{ignatiev2018pysat,ignatiev2019rc2} & AMO/PB encoders, MaxSAT \\
 Direct SAT, Unary \& Binary MaxSAT Formulations & Py et al.\ \cite{py2024}; Zheng et al.\ \cite{zheng2024} & Propositional \& MaxSAT equations \\
+\texttt{CSE\_INC} Sequential-Counter Formulation & Kieu et al.\ \cite{kieu2025compact} & Reference compact SAT comparison \\
 Reference MILP Formulation & Gianessi et al.\ \cite{gianessi2019} & Time-indexed MIP equations \\
 Scholl SALBP-1 Graphs \& SALBP-3PM Power Profiles & Scholl \cite{scholl1999balancing}; Kieu et al.\ \cite{kieu2025compact} & 89 standard benchmark files \\
 OR-Tools CP-SAT, Gurobi, IBM CPLEX Studio & Google \cite{ortools}; Gurobi \cite{gurobi}; IBM \cite{cplex} & Baseline CP/MIP solver engines \\
@@ -917,7 +930,7 @@ By Lemmas~\ref{lem:windows}--\ref{lem:power}, $\Phi_{\mathrm{core}}$ is satisfia
 \section{Complete 89-Instance Per-Instance Results}
 \label{app:detailed}
 
-Tables~\ref{tab:detail_easy} and~\ref{tab:detail_hard} report the per-instance outcomes across all 39 Easy and 50 Hard standard SALBP-3PM benchmarks across all ten main exact configurations (60\,s limit, 1 thread).
+Tables~\ref{tab:detail_easy} and~\ref{tab:detail_hard} report the per-instance outcomes across all 39 Easy and 50 Hard standard SALBP-3PM benchmarks across all eleven main exact configurations (60\,s limit, 1 thread).
 
 \begin{table}[!htbp]
 \centering
@@ -926,56 +939,56 @@ Tables~\ref{tab:detail_easy} and~\ref{tab:detail_hard} report the per-instance o
 \setlength{\tabcolsep}{1.65pt}
 \renewcommand{\arraystretch}{1.02}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lrrrrrcccccccccc}
+\begin{tabular}{lrrrrrccccccccccc}
 \toprule
-Instance & $n$ & $m$ & $c$ & LB & BK & \texttt{CPLEX-CP} & \texttt{Ord-NI} & \texttt{CP-SAT} & \texttt{Ord-Inc} & \texttt{Bin-Cmp} & \texttt{Iter-PB} & \texttt{Bin-Dir} & \texttt{Unary} & \texttt{Gurobi} & \texttt{CPLEX-MIP} \\
+Instance & $n$ & $m$ & $c$ & LB & BK & \texttt{CSE} & \texttt{CPLEX-CP} & \texttt{Ord-NI} & \texttt{CP-SAT} & \texttt{Ord-Inc} & \texttt{Bin-Cmp} & \texttt{Iter-PB} & \texttt{Bin-Dir} & \texttt{Unary} & \texttt{Gurobi} & \texttt{CPLEX-MIP} \\
 \midrule
-\texttt{mertens\_c6\_m6} & 7 & 6 & 6 & 131 & 164$^*$ & \textbf{164} (0.33) & \textbf{164} (0.02) & \textbf{164} (0.03) & \textbf{164} (0.02) & \textbf{164} (0.01) & \textbf{164} (0.02) & \textbf{164} (0.01) & \textbf{164} (0.85) & \textbf{164} (0.08) & \textbf{164} (0.14) \\
-\texttt{mertens\_c18\_m2} & 7 & 2 & 18 & 49 & 54$^*$ & \textbf{54} (0.05) & \textbf{54} (0.05) & \textbf{54} (0.02) & \textbf{54} (0.06) & \textbf{54} (0.02) & \textbf{54} (0.07) & \textbf{54} (0.03) & \textbf{54} (0.86) & \textbf{54} (0.38) & \textbf{54} (0.62) \\
-\texttt{mertens\_c7\_m5} & 7 & 5 & 7 & 112 & 141$^*$ & \textbf{141} (0.05) & \textbf{141} (0.03) & \textbf{141} (0.02) & \textbf{141} (0.02) & \textbf{141} (0.01) & \textbf{141} (0.01) & \textbf{141} (0.01) & \textbf{141} (0.65) & \textbf{141} (0.05) & \textbf{141} (0.08) \\
-\texttt{mertens\_c8\_m5} & 7 & 5 & 8 & 98 & 141$^*$ & \textbf{141} (0.06) & \textbf{141} (0.04) & \textbf{141} (0.03) & \textbf{141} (0.03) & \textbf{141} (0.02) & \textbf{141} (0.01) & \textbf{141} (0.02) & \textbf{141} (0.70) & \textbf{141} (0.06) & \textbf{141} (0.14) \\
-\texttt{mertens\_c10\_m3} & 7 & 3 & 10 & 79 & 99$^*$ & \textbf{99} (0.05) & \textbf{99} (0.05) & \textbf{99} (0.02) & \textbf{99} (0.02) & \textbf{99} (0.02) & \textbf{99} (0.04) & \textbf{99} (0.02) & \textbf{99} (0.38) & \textbf{99} (0.03) & \textbf{99} (0.08) \\
-\texttt{mertens\_c15\_m2} & 7 & 2 & 15 & 53 & 62$^*$ & \textbf{62} (0.05) & \textbf{62} (0.04) & \textbf{62} (0.03) & \textbf{62} (0.04) & \textbf{62} (0.02) & \textbf{62} (0.09) & \textbf{62} (0.03) & \textbf{62} (0.80) & \textbf{62} (0.11) & \textbf{62} (0.63) \\
+\texttt{mertens\_c6\_m6} & 7 & 6 & 6 & 131 & 164$^*$ & \textbf{164} (0.02) & \textbf{164} (0.33) & \textbf{164} (0.02) & \textbf{164} (0.03) & \textbf{164} (0.02) & \textbf{164} (0.01) & \textbf{164} (0.02) & \textbf{164} (0.01) & \textbf{164} (0.85) & \textbf{164} (0.08) & \textbf{164} (0.14) \\
+\texttt{mertens\_c18\_m2} & 7 & 2 & 18 & 49 & 54$^*$ & \textbf{54} (0.01) & \textbf{54} (0.05) & \textbf{54} (0.05) & \textbf{54} (0.02) & \textbf{54} (0.06) & \textbf{54} (0.02) & \textbf{54} (0.04) & \textbf{54} (0.03) & \textbf{54} (0.86) & \textbf{54} (0.38) & \textbf{54} (0.62) \\
+\texttt{mertens\_c7\_m5} & 7 & 5 & 7 & 112 & 141$^*$ & \textbf{141} (0.02) & \textbf{141} (0.05) & \textbf{141} (0.03) & \textbf{141} (0.02) & \textbf{141} (0.02) & \textbf{141} (0.01) & \textbf{141} (0.02) & \textbf{141} (0.01) & \textbf{141} (0.65) & \textbf{141} (0.05) & \textbf{141} (0.08) \\
+\texttt{mertens\_c8\_m5} & 7 & 5 & 8 & 98 & 141$^*$ & \textbf{141} (0.04) & \textbf{141} (0.06) & \textbf{141} (0.04) & \textbf{141} (0.03) & \textbf{141} (0.03) & \textbf{141} (0.02) & \textbf{141} (0.01) & \textbf{141} (0.02) & \textbf{141} (0.70) & \textbf{141} (0.06) & \textbf{141} (0.14) \\
+\texttt{mertens\_c10\_m3} & 7 & 3 & 10 & 79 & 99$^*$ & \textbf{99} (0.01) & \textbf{99} (0.05) & \textbf{99} (0.05) & \textbf{99} (0.02) & \textbf{99} (0.02) & \textbf{99} (0.02) & \textbf{99} (0.03) & \textbf{99} (0.02) & \textbf{99} (0.38) & \textbf{99} (0.03) & \textbf{99} (0.08) \\
+\texttt{mertens\_c15\_m2} & 7 & 2 & 15 & 53 & 62$^*$ & \textbf{62} (0.01) & \textbf{62} (0.05) & \textbf{62} (0.04) & \textbf{62} (0.03) & \textbf{62} (0.04) & \textbf{62} (0.02) & \textbf{62} (0.07) & \textbf{62} (0.03) & \textbf{62} (0.80) & \textbf{62} (0.11) & \textbf{62} (0.63) \\
 \midrule
-\texttt{bowman\_c20\_m5} & 8 & 5 & 20 & 126 & 146$^*$ & \textbf{146} (0.23) & \textbf{146} (0.07) & \textbf{146} (0.03) & \textbf{146} (0.06) & \textbf{146} (0.03) & \textbf{146} (0.27) & \textbf{146} (0.05) & \textbf{146} (0.78) & \textbf{146} (0.18) & \textbf{146} (0.57) \\
+\texttt{bowman\_c20\_m5} & 8 & 5 & 20 & 126 & 146$^*$ & \textbf{146} (0.02) & \textbf{146} (0.23) & \textbf{146} (0.07) & \textbf{146} (0.03) & \textbf{146} (0.06) & \textbf{146} (0.03) & \textbf{146} (0.12) & \textbf{146} (0.05) & \textbf{146} (0.78) & \textbf{146} (0.18) & \textbf{146} (0.57) \\
 \midrule
-\texttt{jaeschke\_c6\_m8} & 9 & 8 & 6 & 129 & 173$^*$ & \textbf{173} (0.06) & \textbf{173} (0.03) & \textbf{173} (0.03) & \textbf{173} (0.03) & \textbf{173} (0.01) & \textbf{173} (0.02) & \textbf{173} (0.02) & \textbf{173} (0.27) & \textbf{173} (0.05) & \textbf{173} (0.15) \\
-\texttt{jaeschke\_c7\_m7} & 9 & 7 & 7 & 111 & 135$^*$ & \textbf{135} (0.06) & \textbf{135} (0.03) & \textbf{135} (0.02) & \textbf{135} (0.03) & \textbf{135} (0.01) & \textbf{135} (0.04) & \textbf{135} (0.02) & \textbf{135} (0.86) & \textbf{135} (0.05) & \textbf{135} (0.16) \\
-\texttt{jaeschke\_c8\_m6} & 9 & 6 & 8 & 97 & 104$^*$ & \textbf{104} (0.07) & \textbf{104} (0.02) & \textbf{104} (0.05) & \textbf{104} (0.02) & \textbf{104} (0.02) & \textbf{104} (0.10) & \textbf{104} (0.02) & \textbf{104} (0.78) & \textbf{104} (0.05) & \textbf{104} (0.15) \\
-\texttt{jaeschke\_c10\_m4} & 9 & 4 & 10 & 78 & 91$^*$ & \textbf{91} (0.06) & \textbf{91} (0.03) & \textbf{91} (0.02) & \textbf{91} (0.03) & \textbf{91} (0.02) & \textbf{91} (0.03) & \textbf{91} (0.04) & \textbf{91} (0.43) & \textbf{91} (0.04) & \textbf{91} (0.14) \\
-\texttt{jaeschke\_c18\_m3} & 9 & 3 & 18 & 43 & 47$^*$ & \textbf{47} (0.13) & \textbf{47} (0.08) & \textbf{47} (0.03) & \textbf{47} (0.08) & \textbf{47} (0.03) & \textbf{47} (0.35) & \textbf{47} (0.10) & \textbf{47} (0.49) & \textbf{47} (1.93) & \textbf{47} (1.02) \\
+\texttt{jaeschke\_c6\_m8} & 9 & 8 & 6 & 129 & 173$^*$ & \textbf{173} (0.04) & \textbf{173} (0.06) & \textbf{173} (0.03) & \textbf{173} (0.03) & \textbf{173} (0.03) & \textbf{173} (0.01) & \textbf{173} (0.02) & \textbf{173} (0.02) & \textbf{173} (0.27) & \textbf{173} (0.05) & \textbf{173} (0.15) \\
+\texttt{jaeschke\_c7\_m7} & 9 & 7 & 7 & 111 & 135$^*$ & \textbf{135} (0.01) & \textbf{135} (0.06) & \textbf{135} (0.03) & \textbf{135} (0.02) & \textbf{135} (0.03) & \textbf{135} (0.01) & \textbf{135} (0.02) & \textbf{135} (0.02) & \textbf{135} (0.86) & \textbf{135} (0.05) & \textbf{135} (0.16) \\
+\texttt{jaeschke\_c8\_m6} & 9 & 6 & 8 & 97 & 104$^*$ & \textbf{104} (0.00) & \textbf{104} (0.07) & \textbf{104} (0.02) & \textbf{104} (0.05) & \textbf{104} (0.02) & \textbf{104} (0.02) & \textbf{104} (0.06) & \textbf{104} (0.02) & \textbf{104} (0.78) & \textbf{104} (0.05) & \textbf{104} (0.15) \\
+\texttt{jaeschke\_c10\_m4} & 9 & 4 & 10 & 78 & 91$^*$ & \textbf{91} (0.01) & \textbf{91} (0.06) & \textbf{91} (0.03) & \textbf{91} (0.02) & \textbf{91} (0.03) & \textbf{91} (0.02) & \textbf{91} (0.05) & \textbf{91} (0.04) & \textbf{91} (0.43) & \textbf{91} (0.04) & \textbf{91} (0.14) \\
+\texttt{jaeschke\_c18\_m3} & 9 & 3 & 18 & 43 & 47$^*$ & \textbf{47} (0.02) & \textbf{47} (0.13) & \textbf{47} (0.08) & \textbf{47} (0.03) & \textbf{47} (0.08) & \textbf{47} (0.03) & \textbf{47} (0.24) & \textbf{47} (0.10) & \textbf{47} (0.49) & \textbf{47} (1.93) & \textbf{47} (1.02) \\
 \midrule
-\texttt{jackson\_c7\_m8} & 11 & 8 & 7 & 156 & 166$^*$ & \textbf{166} (0.07) & \textbf{166} (0.05) & \textbf{166} (0.05) & \textbf{166} (0.04) & \textbf{166} (0.02) & \textbf{166} (0.05) & \textbf{166} (0.03) & \textbf{166} (0.42) & \textbf{166} (0.08) & \textbf{166} (0.21) \\
-\texttt{jackson\_c21\_m3} & 11 & 3 & 21 & 52 & 57$^*$ & \textbf{57} (0.27) & \textbf{57} (0.18) & \textbf{57} (0.09) & \textbf{57} (0.18) & \textbf{57} (0.10) & \textbf{57} (0.95) & \textbf{57} (0.37) & \textbf{57} (1.41) & \textbf{57} (22.3) & \textbf{57} (27.9) \\
-\texttt{jackson\_c9\_m6} & 11 & 6 & 9 & 121 & 142$^*$ & \textbf{142} (0.05) & \textbf{142} (0.05) & \textbf{142} (0.04) & \textbf{142} (0.04) & \textbf{142} (0.02) & \textbf{142} (0.07) & \textbf{142} (0.03) & \textbf{142} (0.90) & \textbf{142} (0.11) & \textbf{142} (0.28) \\
-\texttt{jackson\_c10\_m5} & 11 & 5 & 10 & 109 & 121$^*$ & \textbf{121} (0.06) & \textbf{121} (0.03) & \textbf{121} (0.03) & \textbf{121} (0.02) & \textbf{121} (0.03) & \textbf{121} (0.13) & \textbf{121} (0.04) & \textbf{121} (0.73) & \textbf{121} (0.07) & \textbf{121} (0.24) \\
-\texttt{jackson\_c13\_m4} & 11 & 4 & 13 & 84 & 90$^*$ & \textbf{90} (0.23) & \textbf{90} (0.08) & \textbf{90} (0.04) & \textbf{90} (0.06) & \textbf{90} (0.04) & \textbf{90} (0.31) & \textbf{90} (0.14) & \textbf{90} (0.89) & \textbf{90} (2.02) & \textbf{90} (1.00) \\
-\texttt{jackson\_c14\_m4} & 11 & 4 & 14 & 78 & 83$^*$ & \textbf{83} (0.22) & \textbf{83} (0.13) & \textbf{83} (0.07) & \textbf{83} (0.10) & \textbf{83} (0.07) & \textbf{83} (0.51) & \textbf{83} (0.12) & \textbf{83} (0.69) & \textbf{83} (8.17) & \textbf{83} (2.87) \\
+\texttt{jackson\_c7\_m8} & 11 & 8 & 7 & 156 & 166$^*$ & \textbf{166} (0.01) & \textbf{166} (0.07) & \textbf{166} (0.05) & \textbf{166} (0.05) & \textbf{166} (0.04) & \textbf{166} (0.02) & \textbf{166} (0.03) & \textbf{166} (0.03) & \textbf{166} (0.42) & \textbf{166} (0.08) & \textbf{166} (0.21) \\
+\texttt{jackson\_c21\_m3} & 11 & 3 & 21 & 52 & 57$^*$ & \textbf{57} (0.07) & \textbf{57} (0.27) & \textbf{57} (0.18) & \textbf{57} (0.09) & \textbf{57} (0.18) & \textbf{57} (0.10) & \textbf{57} (0.65) & \textbf{57} (0.37) & \textbf{57} (1.41) & \textbf{57} (22.3) & \textbf{57} (27.9) \\
+\texttt{jackson\_c9\_m6} & 11 & 6 & 9 & 121 & 142$^*$ & \textbf{142} (0.02) & \textbf{142} (0.05) & \textbf{142} (0.05) & \textbf{142} (0.04) & \textbf{142} (0.04) & \textbf{142} (0.02) & \textbf{142} (0.03) & \textbf{142} (0.03) & \textbf{142} (0.90) & \textbf{142} (0.11) & \textbf{142} (0.28) \\
+\texttt{jackson\_c10\_m5} & 11 & 5 & 10 & 109 & 121$^*$ & \textbf{121} (0.01) & \textbf{121} (0.06) & \textbf{121} (0.03) & \textbf{121} (0.03) & \textbf{121} (0.02) & \textbf{121} (0.03) & \textbf{121} (0.07) & \textbf{121} (0.04) & \textbf{121} (0.73) & \textbf{121} (0.07) & \textbf{121} (0.24) \\
+\texttt{jackson\_c13\_m4} & 11 & 4 & 13 & 84 & 90$^*$ & \textbf{90} (0.02) & \textbf{90} (0.23) & \textbf{90} (0.08) & \textbf{90} (0.04) & \textbf{90} (0.06) & \textbf{90} (0.04) & \textbf{90} (0.18) & \textbf{90} (0.14) & \textbf{90} (0.89) & \textbf{90} (2.02) & \textbf{90} (1.00) \\
+\texttt{jackson\_c14\_m4} & 11 & 4 & 14 & 78 & 83$^*$ & \textbf{83} (0.04) & \textbf{83} (0.22) & \textbf{83} (0.13) & \textbf{83} (0.07) & \textbf{83} (0.10) & \textbf{83} (0.07) & \textbf{83} (0.28) & \textbf{83} (0.12) & \textbf{83} (0.69) & \textbf{83} (8.17) & \textbf{83} (2.87) \\
 \midrule
-\texttt{mansoor\_c48\_m4} & 11 & 4 & 48 & 96 & 111$^*$ & \textbf{111} (0.05) & \textbf{111} (0.15) & \textbf{111} (0.03) & \textbf{111} (0.15) & \textbf{111} (0.10) & \textbf{111} (1.24) & \textbf{111} (0.35) & \textbf{111} (3.31) & \textbf{111} (0.65) & \textbf{111} (1.85) \\
-\texttt{mansoor\_c94\_m2} & 11 & 2 & 94 & 50 & 71$^*$ & \textbf{71} (0.06) & \textbf{71} (0.42) & \textbf{71} (0.02) & \textbf{71} (0.36) & \textbf{71} (0.19) & \textbf{71} (3.63) & \textbf{71} (2.00) & \textbf{71} (8.90) & \textbf{71} (1.79) & \textbf{71} (11.8) \\
-\texttt{mansoor\_c62\_m3} & 11 & 3 & 62 & 74 & 99$^*$ & \textbf{99} (0.05) & \textbf{99} (0.33) & \textbf{99} (0.03) & \textbf{99} (0.32) & \textbf{99} (0.13) & \textbf{99} (0.58) & \textbf{99} (0.42) & \textbf{99} (2.59) & \textbf{99} (0.20) & \textbf{99} (0.51) \\
+\texttt{mansoor\_c48\_m4} & 11 & 4 & 48 & 96 & 111$^*$ & \textbf{111} (0.05) & \textbf{111} (0.05) & \textbf{111} (0.15) & \textbf{111} (0.03) & \textbf{111} (0.15) & \textbf{111} (0.10) & \textbf{111} (0.51) & \textbf{111} (0.35) & \textbf{111} (3.31) & \textbf{111} (0.65) & \textbf{111} (1.85) \\
+\texttt{mansoor\_c94\_m2} & 11 & 2 & 94 & 50 & 71$^*$ & \textbf{71} (0.16) & \textbf{71} (0.06) & \textbf{71} (0.42) & \textbf{71} (0.02) & \textbf{71} (0.36) & \textbf{71} (0.19) & \textbf{71} (2.04) & \textbf{71} (2.00) & \textbf{71} (8.90) & \textbf{71} (1.79) & \textbf{71} (11.8) \\
+\texttt{mansoor\_c62\_m3} & 11 & 3 & 62 & 74 & 99$^*$ & \textbf{99} (0.09) & \textbf{99} (0.05) & \textbf{99} (0.33) & \textbf{99} (0.03) & \textbf{99} (0.32) & \textbf{99} (0.13) & \textbf{99} (0.47) & \textbf{99} (0.42) & \textbf{99} (2.59) & \textbf{99} (0.20) & \textbf{99} (0.51) \\
 \midrule
-\texttt{mitchell\_c14\_m8} & 21 & 8 & 14 & 213 & 225$^*$ & \textbf{225} (0.39) & \textbf{225} (0.37) & \textbf{225} (0.12) & \textbf{225} (0.58) & \textbf{225} (0.18) & \textbf{225} (2.05) & \textbf{225} (26.6) & -- & \textbf{225} (5.72) & \textbf{225} (12.6) \\
-\texttt{mitchell\_c39\_m3} & 21 & 3 & 39 & 77 & 84$^*$ & \textbf{84} (0.63) & \textbf{84} (0.68) & \textbf{84} (0.13) & \textbf{84} (1.27) & \textbf{84} (0.52) & \textbf{84} (11.9) & -- & -- & 84$^{\dagger}$ & 87 \\
-\texttt{mitchell\_c15\_m8} & 21 & 8 & 15 & 199 & 204$^*$ & \textbf{204} (0.45) & \textbf{204} (0.74) & \textbf{204} (0.14) & \textbf{204} (0.58) & \textbf{204} (2.34) & \textbf{204} (3.75) & \textbf{204} (2.55) & \textbf{204} (10.0) & \textbf{204} (21.3) & \textbf{204} (28.8) \\
-\texttt{mitchell\_c21\_m5} & 21 & 5 & 21 & 142 & 160$^*$ & \textbf{160} (0.36) & \textbf{160} (0.47) & \textbf{160} (0.06) & \textbf{160} (0.44) & \textbf{160} (0.14) & \textbf{160} (1.47) & -- & -- & \textbf{160} (1.18) & \textbf{160} (1.97) \\
-\texttt{mitchell\_c26\_m5} & 21 & 5 & 26 & 115 & 117$^*$ & \textbf{117} (1.46) & \textbf{117} (4.06) & \textbf{117} (1.02) & \textbf{117} (9.71) & \textbf{117} (2.19) & \textbf{117} (38.1) & -- & -- & 121 & 121 \\
-\texttt{mitchell\_c35\_m3} & 21 & 3 & 35 & 86 & 101$^*$ & \textbf{101} (0.17) & \textbf{101} (0.50) & \textbf{101} (0.05) & \textbf{101} (0.50) & \textbf{101} (0.23) & \textbf{101} (4.88) & -- & -- & \textbf{101} (2.76) & \textbf{101} (7.51) \\
+\texttt{mitchell\_c14\_m8} & 21 & 8 & 14 & 213 & 225$^*$ & \textbf{225} (0.15) & \textbf{225} (0.39) & \textbf{225} (0.37) & \textbf{225} (0.12) & \textbf{225} (0.58) & \textbf{225} (0.18) & \textbf{225} (1.18) & \textbf{225} (26.6) & -- & \textbf{225} (5.72) & \textbf{225} (12.6) \\
+\texttt{mitchell\_c39\_m3} & 21 & 3 & 39 & 77 & 84$^*$ & \textbf{84} (0.64) & \textbf{84} (0.63) & \textbf{84} (0.68) & \textbf{84} (0.13) & \textbf{84} (1.27) & \textbf{84} (0.52) & \textbf{84} (6.45) & -- & -- & 84$^{\dagger}$ & 87 \\
+\texttt{mitchell\_c15\_m8} & 21 & 8 & 15 & 199 & 204$^*$ & \textbf{204} (0.30) & \textbf{204} (0.45) & \textbf{204} (0.74) & \textbf{204} (0.14) & \textbf{204} (0.58) & \textbf{204} (2.34) & \textbf{204} (2.69) & \textbf{204} (2.55) & \textbf{204} (10.0) & \textbf{204} (21.3) & \textbf{204} (28.8) \\
+\texttt{mitchell\_c21\_m5} & 21 & 5 & 21 & 142 & 160$^*$ & \textbf{160} (0.13) & \textbf{160} (0.36) & \textbf{160} (0.47) & \textbf{160} (0.06) & \textbf{160} (0.44) & \textbf{160} (0.14) & \textbf{160} (1.15) & -- & -- & \textbf{160} (1.18) & \textbf{160} (1.97) \\
+\texttt{mitchell\_c26\_m5} & 21 & 5 & 26 & 115 & 117$^*$ & \textbf{117} (1.94) & \textbf{117} (1.46) & \textbf{117} (4.06) & \textbf{117} (1.02) & \textbf{117} (9.71) & \textbf{117} (2.19) & \textbf{117} (25.4) & -- & -- & 121 & 121 \\
+\texttt{mitchell\_c35\_m3} & 21 & 3 & 35 & 86 & 101$^*$ & \textbf{101} (0.20) & \textbf{101} (0.17) & \textbf{101} (0.50) & \textbf{101} (0.05) & \textbf{101} (0.50) & \textbf{101} (0.23) & \textbf{101} (2.96) & -- & -- & \textbf{101} (2.76) & \textbf{101} (7.51) \\
 \midrule
-\texttt{roszieg\_c14\_m10} & 25 & 10 & 14 & 237 & 242$^*$ & \textbf{242} (1.51) & \textbf{242} (0.74) & \textbf{242} (0.29) & \textbf{242} (1.10) & \textbf{242} (0.46) & \textbf{242} (7.22) & \textbf{242} (13.1) & \textbf{242} (31.7) & 244 & 242$^{\dagger}$ \\
-\texttt{roszieg\_c32\_m4} & 25 & 4 & 32 & 104 & 118$^*$ & \textbf{118} (0.74) & \textbf{118} (1.29) & \textbf{118} (0.17) & \textbf{118} (1.35) & \textbf{118} (0.58) & \textbf{118} (14.5) & -- & -- & 118$^{\dagger}$ & 122 \\
-\texttt{roszieg\_c25\_m6} & 25 & 6 & 25 & 133 & 135$^*$ & \textbf{135} (32.3) & \textbf{135} (53.2) & 135$^{\dagger}$ & 137 & -- & 135$^{\dagger}$ & -- & -- & 137 & 141 \\
-\texttt{roszieg\_c16\_m8} & 25 & 8 & 16 & 207 & 221$^*$ & \textbf{221} (0.55) & \textbf{221} (0.44) & \textbf{221} (0.13) & \textbf{221} (0.41) & \textbf{221} (0.15) & \textbf{221} (1.71) & -- & -- & \textbf{221} (20.8) & \textbf{221} (8.88) \\
-\texttt{roszieg\_c18\_m8} & 25 & 8 & 18 & 184 & 186$^*$ & \textbf{186} (7.14) & \textbf{186} (9.51) & \textbf{186} (24.3) & \textbf{186} (31.6) & \textbf{186} (27.9) & \textbf{186} (28.2) & -- & -- & 186$^{\dagger}$ & 189 \\
-\texttt{roszieg\_c21\_m6} & 25 & 6 & 21 & 158 & 163$^*$ & \textbf{163} (0.68) & \textbf{163} (0.81) & \textbf{163} (0.29) & \textbf{163} (1.27) & \textbf{163} (0.56) & \textbf{163} (8.74) & \textbf{163} (34.6) & -- & 163$^{\dagger}$ & 163$^{\dagger}$ \\
+\texttt{roszieg\_c14\_m10} & 25 & 10 & 14 & 237 & 242$^*$ & \textbf{242} (0.39) & \textbf{242} (1.51) & \textbf{242} (0.74) & \textbf{242} (0.29) & \textbf{242} (1.10) & \textbf{242} (0.46) & \textbf{242} (4.81) & \textbf{242} (13.1) & \textbf{242} (31.7) & 244 & 242$^{\dagger}$ \\
+\texttt{roszieg\_c32\_m4} & 25 & 4 & 32 & 104 & 118$^*$ & \textbf{118} (0.86) & \textbf{118} (0.74) & \textbf{118} (1.29) & \textbf{118} (0.17) & \textbf{118} (1.35) & \textbf{118} (0.58) & \textbf{118} (11.1) & -- & -- & 118$^{\dagger}$ & 122 \\
+\texttt{roszieg\_c25\_m6} & 25 & 6 & 25 & 133 & 135$^*$ & \textbf{135} (35.2) & \textbf{135} (32.3) & \textbf{135} (53.2) & 135$^{\dagger}$ & 137 & -- & 135$^{\dagger}$ & -- & -- & 137 & 141 \\
+\texttt{roszieg\_c16\_m8} & 25 & 8 & 16 & 207 & 221$^*$ & \textbf{221} (0.13) & \textbf{221} (0.55) & \textbf{221} (0.44) & \textbf{221} (0.13) & \textbf{221} (0.41) & \textbf{221} (0.15) & \textbf{221} (1.93) & -- & -- & \textbf{221} (20.8) & \textbf{221} (8.88) \\
+\texttt{roszieg\_c18\_m8} & 25 & 8 & 18 & 184 & 186$^*$ & \textbf{186} (5.05) & \textbf{186} (7.14) & \textbf{186} (9.51) & \textbf{186} (24.3) & \textbf{186} (31.6) & \textbf{186} (27.9) & \textbf{186} (33.6) & -- & -- & 186$^{\dagger}$ & 189 \\
+\texttt{roszieg\_c21\_m6} & 25 & 6 & 21 & 158 & 163$^*$ & \textbf{163} (0.58) & \textbf{163} (0.68) & \textbf{163} (0.81) & \textbf{163} (0.29) & \textbf{163} (1.27) & \textbf{163} (0.56) & \textbf{163} (7.20) & \textbf{163} (34.6) & -- & 163$^{\dagger}$ & 163$^{\dagger}$ \\
 \midrule
-\texttt{heskia\_c138\_m8} & 28 & 8 & 138 & 226 & 229 & 229$^{\dagger}$ & 234 & 229$^{\dagger}$ & 234 & -- & 258 & -- & -- & -- & -- \\
-\texttt{heskia\_c342\_m3} & 28 & 3 & 342 & 91 & 97$^*$ & \textbf{97} (16.6) & 105 & \textbf{97} (22.0) & 105 & -- & -- & -- & -- & -- & -- \\
-\texttt{heskia\_c205\_m5} & 28 & 5 & 205 & 152 & 156$^*$ & \textbf{156} (13.2) & 160 & \textbf{156} (32.8) & 157 & -- & -- & -- & -- & -- & -- \\
-\texttt{heskia\_c216\_m5} & 28 & 5 & 216 & 145 & 148$^*$ & \textbf{148} (45.4) & 155 & 148$^{\dagger}$ & 149 & -- & -- & -- & -- & -- & -- \\
-\texttt{heskia\_c256\_m4} & 28 & 4 & 256 & 122 & 127$^*$ & \textbf{127} (26.3) & 129 & \textbf{127} (57.5) & 137 & -- & -- & -- & -- & -- & -- \\
-\texttt{heskia\_c324\_m4} & 28 & 4 & 324 & 97 & 99 & 99$^{\dagger}$ & 101 & 99$^{\dagger}$ & 107 & -- & -- & -- & -- & -- & -- \\
+\texttt{heskia\_c138\_m8} & 28 & 8 & 138 & 226 & 229 & 229$^{\dagger}$ & 229$^{\dagger}$ & 234 & 229$^{\dagger}$ & 234 & -- & 256 & -- & -- & -- & -- \\
+\texttt{heskia\_c342\_m3} & 28 & 3 & 342 & 91 & 97$^*$ & 112 & \textbf{97} (16.6) & 105 & \textbf{97} (22.0) & 105 & -- & -- & -- & -- & -- & -- \\
+\texttt{heskia\_c205\_m5} & 28 & 5 & 205 & 152 & 156$^*$ & 169 & \textbf{156} (13.2) & 160 & \textbf{156} (32.8) & 157 & -- & -- & -- & -- & -- & -- \\
+\texttt{heskia\_c216\_m5} & 28 & 5 & 216 & 145 & 148$^*$ & 151 & \textbf{148} (45.4) & 155 & 148$^{\dagger}$ & 149 & -- & 166 & -- & -- & -- & -- \\
+\texttt{heskia\_c256\_m4} & 28 & 4 & 256 & 122 & 127$^*$ & 148 & \textbf{127} (26.3) & 129 & \textbf{127} (57.5) & 137 & -- & -- & -- & -- & -- & -- \\
+\texttt{heskia\_c324\_m4} & 28 & 4 & 324 & 97 & 99 & 102 & 99$^{\dagger}$ & 101 & 99$^{\dagger}$ & 107 & -- & 151 & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}%
 }
@@ -989,64 +1002,64 @@ Instance & $n$ & $m$ & $c$ & LB & BK & \texttt{CPLEX-CP} & \texttt{Ord-NI} & \te
 \setlength{\tabcolsep}{1.65pt}
 \renewcommand{\arraystretch}{1.01}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lrrrrrcccccccccc}
+\begin{tabular}{lrrrrrccccccccccc}
 \toprule
-Instance & $n$ & $m$ & $c$ & LB & BK & \texttt{CPLEX-CP} & \texttt{Ord-NI} & \texttt{CP-SAT} & \texttt{Ord-Inc} & \texttt{Bin-Cmp} & \texttt{Iter-PB} & \texttt{Bin-Dir} & \texttt{Unary} & \texttt{Gurobi} & \texttt{CPLEX-MIP} \\
+Instance & $n$ & $m$ & $c$ & LB & BK & \texttt{CSE} & \texttt{CPLEX-CP} & \texttt{Ord-NI} & \texttt{CP-SAT} & \texttt{Ord-Inc} & \texttt{Bin-Cmp} & \texttt{Iter-PB} & \texttt{Bin-Dir} & \texttt{Unary} & \texttt{Gurobi} & \texttt{CPLEX-MIP} \\
 \midrule
-\texttt{buxey\_c47\_m7} & 29 & 7 & 47 & 165 & 184$^*$ & \textbf{184} (15.6) & \textbf{184} (4.81) & \textbf{184} (0.57) & \textbf{184} (1.57) & -- & 191 & -- & -- & -- & -- \\
-\texttt{buxey\_c41\_m8} & 29 & 8 & 41 & 189 & 194$^*$ & \textbf{194} (20.5) & 195 & 194$^{\dagger}$ & 194$^{\dagger}$ & -- & 199 & -- & -- & -- & -- \\
-\texttt{buxey\_c33\_m11} & 29 & 11 & 33 & 235 & 238 & 238$^{\dagger}$ & 243 & 239 & 243 & -- & 242 & -- & -- & -- & -- \\
-\texttt{buxey\_c27\_m13} & 29 & 13 & 27 & 287 & 292$^*$ & 292$^{\dagger}$ & \textbf{292} (30.6) & 292$^{\dagger}$ & 292$^{\dagger}$ & \textbf{292} (24.4) & 295 & \textbf{292} (42.5) & -- & -- & -- \\
-\texttt{buxey\_c30\_m12} & 29 & 12 & 30 & 259 & 262 & 262$^{\dagger}$ & 262$^{\dagger}$ & 262$^{\dagger}$ & 265 & -- & 266 & -- & -- & 274 & 333 \\
-\texttt{buxey\_c54\_m7} & 29 & 7 & 54 & 144 & 146 & 147 & 151 & 146$^{\dagger}$ & 149 & -- & 156 & -- & -- & -- & -- \\
-\texttt{buxey\_c36\_m10} & 29 & 10 & 36 & 216 & 219 & 219$^{\dagger}$ & 221 & 221 & 220 & -- & 225 & -- & -- & -- & -- \\
+\texttt{buxey\_c47\_m7} & 29 & 7 & 47 & 165 & 184$^*$ & \textbf{184} (3.13) & \textbf{184} (15.6) & \textbf{184} (4.81) & \textbf{184} (0.57) & \textbf{184} (1.57) & -- & 189 & -- & -- & -- & -- \\
+\texttt{buxey\_c41\_m8} & 29 & 8 & 41 & 189 & 194$^*$ & \textbf{194} (42.2) & \textbf{194} (20.5) & 195 & 194$^{\dagger}$ & 194$^{\dagger}$ & -- & 200 & -- & -- & -- & -- \\
+\texttt{buxey\_c33\_m11} & 29 & 11 & 33 & 235 & 238 & 238$^{\dagger}$ & 238$^{\dagger}$ & 243 & 239 & 243 & -- & 242 & -- & -- & -- & -- \\
+\texttt{buxey\_c27\_m13} & 29 & 13 & 27 & 287 & 292$^*$ & \textbf{292} (15.4) & 292$^{\dagger}$ & \textbf{292} (30.6) & 292$^{\dagger}$ & 292$^{\dagger}$ & \textbf{292} (24.4) & 294 & \textbf{292} (42.5) & -- & -- & -- \\
+\texttt{buxey\_c30\_m12} & 29 & 12 & 30 & 259 & 262 & 262$^{\dagger}$ & 262$^{\dagger}$ & 262$^{\dagger}$ & 262$^{\dagger}$ & 265 & -- & 264 & -- & -- & 274 & 333 \\
+\texttt{buxey\_c54\_m7} & 29 & 7 & 54 & 144 & 146 & 148 & 147 & 151 & 146$^{\dagger}$ & 149 & -- & 153 & -- & -- & -- & -- \\
+\texttt{buxey\_c36\_m10} & 29 & 10 & 36 & 216 & 219 & 219$^{\dagger}$ & 219$^{\dagger}$ & 221 & 221 & 220 & -- & 223 & -- & -- & -- & -- \\
 \midrule
-\texttt{sawyer\_c25\_m14} & 30 & 14 & 25 & 271 & 282$^*$ & 282$^{\dagger}$ & \textbf{282} (5.50) & 282$^{\dagger}$ & \textbf{282} (25.8) & \textbf{282} (3.42) & \textbf{282} (7.40) & \textbf{282} (3.17) & \textbf{282} (11.0) & -- & -- \\
-\texttt{sawyer\_c47\_m7} & 30 & 7 & 47 & 145 & 158$^*$ & \textbf{158} (7.56) & \textbf{158} (5.47) & \textbf{158} (0.90) & \textbf{158} (1.49) & -- & 167 & -- & -- & -- & -- \\
-\texttt{sawyer\_c41\_m8} & 30 & 8 & 41 & 166 & 168 & 168$^{\dagger}$ & 168$^{\dagger}$ & 169 & 172 & -- & 174 & -- & -- & -- & -- \\
-\texttt{sawyer\_c30\_m12} & 30 & 12 & 30 & 226 & 230 & 231 & 232 & 230$^{\dagger}$ & 232 & -- & 231 & -- & -- & 235 & -- \\
-\texttt{sawyer\_c27\_m13} & 30 & 13 & 27 & 251 & 268$^*$ & 268$^{\dagger}$ & \textbf{268} (8.24) & 268$^{\dagger}$ & \textbf{268} (24.9) & \textbf{268} (4.25) & \textbf{268} (5.46) & \textbf{268} (3.00) & \textbf{268} (16.4) & 273 & -- \\
-\texttt{sawyer\_c33\_m11} & 30 & 11 & 33 & 206 & 207 & 207$^{\dagger}$ & 208 & 208 & 209 & -- & 210 & -- & -- & 216 & -- \\
-\texttt{sawyer\_c36\_m10} & 30 & 10 & 36 & 189 & 191 & 191$^{\dagger}$ & 191$^{\dagger}$ & 192 & 194 & -- & 194 & -- & -- & -- & 218 \\
-\texttt{sawyer\_c54\_m7} & 30 & 7 & 54 & 126 & 128 & 129 & 130 & 128$^{\dagger}$ & 130 & -- & 134 & -- & -- & 133 & 183 \\
-\texttt{sawyer\_c75\_m5} & 30 & 5 & 75 & 91 & 93 & 94 & 97 & 93$^{\dagger}$ & 94 & -- & 99 & -- & -- & 101 & 153 \\
+\texttt{sawyer\_c25\_m14} & 30 & 14 & 25 & 271 & 282$^*$ & \textbf{282} (1.73) & 282$^{\dagger}$ & \textbf{282} (5.50) & 282$^{\dagger}$ & \textbf{282} (25.8) & \textbf{282} (3.42) & \textbf{282} (12.7) & \textbf{282} (3.17) & \textbf{282} (11.0) & -- & -- \\
+\texttt{sawyer\_c47\_m7} & 30 & 7 & 47 & 145 & 158$^*$ & \textbf{158} (4.72) & \textbf{158} (7.56) & \textbf{158} (5.47) & \textbf{158} (0.90) & \textbf{158} (1.49) & -- & 164 & -- & -- & -- & -- \\
+\texttt{sawyer\_c41\_m8} & 30 & 8 & 41 & 166 & 168 & 168$^{\dagger}$ & 168$^{\dagger}$ & 168$^{\dagger}$ & 169 & 172 & -- & 177 & -- & -- & -- & -- \\
+\texttt{sawyer\_c30\_m12} & 30 & 12 & 30 & 226 & 230 & 230$^{\dagger}$ & 231 & 232 & 230$^{\dagger}$ & 232 & -- & 232 & -- & -- & 235 & -- \\
+\texttt{sawyer\_c27\_m13} & 30 & 13 & 27 & 251 & 268$^*$ & \textbf{268} (4.25) & 268$^{\dagger}$ & \textbf{268} (8.24) & 268$^{\dagger}$ & \textbf{268} (24.9) & \textbf{268} (4.25) & \textbf{268} (15.8) & \textbf{268} (3.00) & \textbf{268} (16.4) & 273 & -- \\
+\texttt{sawyer\_c33\_m11} & 30 & 11 & 33 & 206 & 207 & 208 & 207$^{\dagger}$ & 208 & 208 & 209 & -- & 211 & -- & -- & 216 & -- \\
+\texttt{sawyer\_c36\_m10} & 30 & 10 & 36 & 189 & 191 & 192 & 191$^{\dagger}$ & 191$^{\dagger}$ & 192 & 194 & -- & 195 & -- & -- & -- & 218 \\
+\texttt{sawyer\_c54\_m7} & 30 & 7 & 54 & 126 & 128 & 129 & 129 & 130 & 128$^{\dagger}$ & 130 & -- & 131 & -- & -- & 133 & 183 \\
+\texttt{sawyer\_c75\_m5} & 30 & 5 & 75 & 91 & 93 & 94 & 94 & 97 & 93$^{\dagger}$ & 94 & -- & 99 & -- & -- & 101 & 153 \\
 \midrule
-\texttt{gunther\_c54\_m9} & 35 & 9 & 54 & 265 & 276$^*$ & \textbf{276} (3.26) & \textbf{276} (8.46) & \textbf{276} (0.37) & \textbf{276} (4.93) & -- & 282 & -- & -- & -- & -- \\
-\texttt{gunther\_c61\_m9} & 35 & 9 & 61 & 235 & 237 & 237$^{\dagger}$ & 239 & 237$^{\dagger}$ & 239 & -- & 254 & -- & -- & -- & -- \\
-\texttt{gunther\_c41\_m14} & 35 & 14 & 41 & 349 & 361$^*$ & \textbf{361} (1.11) & \textbf{361} (2.67) & \textbf{361} (0.29) & \textbf{361} (3.65) & \textbf{361} (0.65) & \textbf{361} (57.6) & \textbf{361} (3.74) & \textbf{361} (23.1) & -- & -- \\
-\texttt{gunther\_c44\_m12} & 35 & 12 & 44 & 325 & 342$^*$ & \textbf{342} (0.66) & \textbf{342} (2.15) & \textbf{342} (0.19) & \textbf{342} (4.30) & \textbf{342} (0.59) & \textbf{342} (45.1) & \textbf{342} (3.57) & \textbf{342} (17.9) & -- & -- \\
-\texttt{gunther\_c49\_m11} & 35 & 11 & 49 & 292 & 297 & 297$^{\dagger}$ & 297$^{\dagger}$ & 297$^{\dagger}$ & 302 & -- & 313 & -- & -- & -- & -- \\
-\texttt{gunther\_c69\_m8} & 35 & 8 & 69 & 207 & 210 & 210$^{\dagger}$ & 212 & 211 & 217 & -- & 239 & -- & -- & -- & -- \\
-\texttt{gunther\_c81\_m7} & 35 & 7 & 81 & 177 & 180 & 180$^{\dagger}$ & 181 & 180$^{\dagger}$ & 183 & -- & 209 & -- & -- & -- & -- \\
+\texttt{gunther\_c54\_m9} & 35 & 9 & 54 & 265 & 276$^*$ & \textbf{276} (3.62) & \textbf{276} (3.26) & \textbf{276} (8.46) & \textbf{276} (0.37) & \textbf{276} (4.93) & -- & 276$^{\dagger}$ & -- & -- & -- & -- \\
+\texttt{gunther\_c61\_m9} & 35 & 9 & 61 & 235 & 237 & 238 & 237$^{\dagger}$ & 239 & 237$^{\dagger}$ & 239 & -- & 253 & -- & -- & -- & -- \\
+\texttt{gunther\_c41\_m14} & 35 & 14 & 41 & 349 & 361$^*$ & \textbf{361} (2.87) & \textbf{361} (1.11) & \textbf{361} (2.67) & \textbf{361} (0.29) & \textbf{361} (3.65) & \textbf{361} (0.65) & \textbf{361} (46.6) & \textbf{361} (3.74) & \textbf{361} (23.1) & \textbf{361} (52.4) & -- \\
+\texttt{gunther\_c44\_m12} & 35 & 12 & 44 & 325 & 342$^*$ & \textbf{342} (1.94) & \textbf{342} (0.66) & \textbf{342} (2.15) & \textbf{342} (0.19) & \textbf{342} (4.30) & \textbf{342} (0.59) & \textbf{342} (36.7) & \textbf{342} (3.57) & \textbf{342} (17.9) & 348 & -- \\
+\texttt{gunther\_c49\_m11} & 35 & 11 & 49 & 292 & 297 & 297$^{\dagger}$ & 297$^{\dagger}$ & 297$^{\dagger}$ & 297$^{\dagger}$ & 302 & -- & 308 & -- & -- & -- & -- \\
+\texttt{gunther\_c69\_m8} & 35 & 8 & 69 & 207 & 210 & 211 & 210$^{\dagger}$ & 212 & 211 & 217 & -- & 230 & -- & -- & -- & -- \\
+\texttt{gunther\_c81\_m7} & 35 & 7 & 81 & 177 & 180 & 181 & 180$^{\dagger}$ & 181 & 180$^{\dagger}$ & 183 & -- & 204 & -- & -- & -- & -- \\
 \midrule
-\texttt{warnecke\_c65\_m25} & 58 & 25 & 65 & 699 & 728 & -- & 732 & 728$^{\dagger}$ & 764 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c54\_m31} & 58 & 31 & 54 & 841 & 904 & -- & 943 & 904$^{\dagger}$ & 943 & -- & 964 & -- & -- & -- & -- \\
-\texttt{warnecke\_c56\_m29} & 58 & 29 & 56 & 811 & 836 & -- & 868 & 836$^{\dagger}$ & 866 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c58\_m29} & 58 & 29 & 58 & 783 & 815 & 815$^{\dagger}$ & 843 & 819 & 838 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c60\_m27} & 58 & 27 & 60 & 757 & 796 & -- & 830 & 796$^{\dagger}$ & 830 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c62\_m27} & 58 & 27 & 62 & 733 & 774 & -- & 785 & 774$^{\dagger}$ & 788 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c68\_m24} & 58 & 24 & 68 & 668 & 683 & 683$^{\dagger}$ & 687 & 684 & 709 & -- & 754 & -- & -- & -- & -- \\
-\texttt{warnecke\_c71\_m23} & 58 & 23 & 71 & 640 & 657 & 663 & 680 & 657$^{\dagger}$ & 679 & -- & 722 & -- & -- & -- & -- \\
-\texttt{warnecke\_c74\_m22} & 58 & 22 & 74 & 614 & 631 & 631$^{\dagger}$ & 652 & 632 & 648 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c78\_m21} & 58 & 21 & 78 & 582 & 593 & 595 & 606 & 593$^{\dagger}$ & 606 & -- & 736 & -- & -- & -- & -- \\
-\texttt{warnecke\_c82\_m20} & 58 & 20 & 82 & 554 & 566 & 566$^{\dagger}$ & 572 & 570 & 592 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c86\_m19} & 58 & 19 & 86 & 528 & 538 & 540 & 543 & 538$^{\dagger}$ & 562 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c92\_m17} & 58 & 17 & 92 & 494 & 505 & -- & 548 & 505$^{\dagger}$ & 548 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c97\_m17} & 58 & 17 & 97 & 468 & 477 & 477$^{\dagger}$ & 480 & 479 & 488 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c104\_m15} & 58 & 15 & 104 & 437 & 452 & -- & 487 & 452$^{\dagger}$ & 487 & -- & -- & -- & -- & -- & -- \\
-\texttt{warnecke\_c111\_m14} & 58 & 14 & 111 & 409 & 426 & -- & 426$^{\dagger}$ & -- & 444 & -- & -- & -- & -- & -- & -- \\
+\texttt{warnecke\_c65\_m25} & 58 & 25 & 65 & 699 & 728 & 750 & -- & 732 & 728$^{\dagger}$ & 764 & -- & -- & -- & -- & -- & -- \\
+\texttt{warnecke\_c54\_m31} & 58 & 31 & 54 & 841 & 904 & 921 & -- & 943 & 904$^{\dagger}$ & 943 & -- & 960 & -- & -- & -- & -- \\
+\texttt{warnecke\_c56\_m29} & 58 & 29 & 56 & 811 & 836 & 856 & -- & 868 & 836$^{\dagger}$ & 866 & -- & -- & -- & -- & -- & -- \\
+\texttt{warnecke\_c58\_m29} & 58 & 29 & 58 & 783 & 815 & 832 & 815$^{\dagger}$ & 843 & 819 & 838 & -- & 868 & -- & -- & -- & -- \\
+\texttt{warnecke\_c60\_m27} & 58 & 27 & 60 & 757 & 796 & 808 & -- & 830 & 796$^{\dagger}$ & 830 & -- & -- & -- & -- & -- & -- \\
+\texttt{warnecke\_c62\_m27} & 58 & 27 & 62 & 733 & 774 & 791 & -- & 785 & 774$^{\dagger}$ & 788 & -- & 807 & -- & -- & -- & -- \\
+\texttt{warnecke\_c68\_m24} & 58 & 24 & 68 & 668 & 683 & 706 & 683$^{\dagger}$ & 687 & 684 & 709 & -- & 744 & -- & -- & -- & -- \\
+\texttt{warnecke\_c71\_m23} & 58 & 23 & 71 & 640 & 657 & 687 & 663 & 680 & 657$^{\dagger}$ & 679 & -- & 728 & -- & -- & -- & -- \\
+\texttt{warnecke\_c74\_m22} & 58 & 22 & 74 & 614 & 631 & 659 & 631$^{\dagger}$ & 652 & 632 & 648 & -- & 732 & -- & -- & -- & -- \\
+\texttt{warnecke\_c78\_m21} & 58 & 21 & 78 & 582 & 593 & 621 & 595 & 606 & 593$^{\dagger}$ & 606 & -- & 669 & -- & -- & -- & -- \\
+\texttt{warnecke\_c82\_m20} & 58 & 20 & 82 & 554 & 566 & 594 & 566$^{\dagger}$ & 572 & 570 & 592 & -- & 633 & -- & -- & -- & -- \\
+\texttt{warnecke\_c86\_m19} & 58 & 19 & 86 & 528 & 538 & 565 & 540 & 543 & 538$^{\dagger}$ & 562 & -- & 607 & -- & -- & -- & -- \\
+\texttt{warnecke\_c92\_m17} & 58 & 17 & 92 & 494 & 505 & -- & -- & 548 & 505$^{\dagger}$ & 548 & -- & -- & -- & -- & -- & -- \\
+\texttt{warnecke\_c97\_m17} & 58 & 17 & 97 & 468 & 477 & 494 & 477$^{\dagger}$ & 480 & 479 & 488 & -- & 571 & -- & -- & -- & -- \\
+\texttt{warnecke\_c104\_m15} & 58 & 15 & 104 & 437 & 452 & -- & -- & 487 & 452$^{\dagger}$ & 487 & -- & -- & -- & -- & -- & -- \\
+\texttt{warnecke\_c111\_m14} & 58 & 14 & 111 & 409 & 426 & -- & -- & 426$^{\dagger}$ & -- & 444 & -- & -- & -- & -- & -- & -- \\
 \midrule
-\texttt{lutz2\_c11\_m49} & 89 & 49 & 11 & 1142 & 1155$^*$ & -- & \textbf{1155} (29.9) & 1155$^{\dagger}$ & 1156 & \textbf{1155} (9.22) & 1240 & \textbf{1155} (33.1) & -- & -- & -- \\
-\texttt{lutz2\_c12\_m44} & 89 & 44 & 12 & 1047 & 1050$^*$ & -- & 1053 & \textbf{1050} (28.5) & 1061 & -- & 1183 & -- & -- & -- & -- \\
-\texttt{lutz2\_c13\_m40} & 89 & 40 & 13 & 966 & 970 & -- & 972 & 970$^{\dagger}$ & 971 & -- & 1045 & -- & -- & -- & -- \\
-\texttt{lutz2\_c14\_m37} & 89 & 37 & 14 & 897 & 899 & -- & 899$^{\dagger}$ & 899$^{\dagger}$ & 903 & -- & 989 & -- & -- & -- & -- \\
-\texttt{lutz2\_c15\_m34} & 89 & 34 & 15 & 837 & 839 & -- & 841 & 839$^{\dagger}$ & 845 & -- & -- & -- & -- & -- & -- \\
-\texttt{lutz2\_c16\_m31} & 89 & 31 & 16 & 785 & 791 & -- & 791$^{\dagger}$ & -- & 792 & -- & 839 & -- & -- & -- & -- \\
-\texttt{lutz2\_c17\_m29} & 89 & 29 & 17 & 739 & 745 & -- & 745$^{\dagger}$ & 745$^{\dagger}$ & 753 & -- & 797 & -- & -- & -- & -- \\
-\texttt{lutz2\_c18\_m28} & 89 & 28 & 18 & 698 & 701 & -- & 703 & 701$^{\dagger}$ & 703 & -- & -- & -- & -- & -- & -- \\
-\texttt{lutz2\_c19\_m26} & 89 & 26 & 19 & 661 & 666 & -- & 668 & 666$^{\dagger}$ & 676 & -- & 729 & -- & -- & -- & -- \\
-\texttt{lutz2\_c20\_m25} & 89 & 25 & 20 & 628 & 632 & -- & 632$^{\dagger}$ & 634 & 638 & -- & -- & -- & -- & -- & -- \\
-\texttt{lutz2\_c21\_m24} & 89 & 24 & 21 & 598 & 605 & -- & 605$^{\dagger}$ & 605$^{\dagger}$ & 605$^{\dagger}$ & -- & 705 & -- & -- & -- & -- \\
+\texttt{lutz2\_c11\_m49} & 89 & 49 & 11 & 1142 & 1155$^*$ & \textbf{1155} (54.2) & -- & \textbf{1155} (29.9) & 1155$^{\dagger}$ & 1156 & \textbf{1155} (9.22) & 1286 & \textbf{1155} (33.1) & -- & -- & -- \\
+\texttt{lutz2\_c12\_m44} & 89 & 44 & 12 & 1047 & 1050$^*$ & \textbf{1050} (25.8) & -- & 1053 & \textbf{1050} (28.5) & 1061 & -- & 1162 & -- & -- & -- & -- \\
+\texttt{lutz2\_c13\_m40} & 89 & 40 & 13 & 966 & 970 & 970$^{\dagger}$ & -- & 972 & 970$^{\dagger}$ & 971 & -- & 1060 & -- & -- & -- & -- \\
+\texttt{lutz2\_c14\_m37} & 89 & 37 & 14 & 897 & 899 & 900 & -- & 899$^{\dagger}$ & 899$^{\dagger}$ & 903 & -- & 951 & -- & -- & -- & -- \\
+\texttt{lutz2\_c15\_m34} & 89 & 34 & 15 & 837 & 839 & 853 & 855 & 841 & 839$^{\dagger}$ & 845 & -- & 901 & -- & -- & -- & -- \\
+\texttt{lutz2\_c16\_m31} & 89 & 31 & 16 & 785 & 788 & 788$^{\dagger}$ & 791 & 791 & 789 & 792 & -- & 834 & -- & -- & -- & -- \\
+\texttt{lutz2\_c17\_m29} & 89 & 29 & 17 & 739 & 745 & 751 & -- & 745$^{\dagger}$ & 745$^{\dagger}$ & 753 & -- & 811 & -- & -- & -- & -- \\
+\texttt{lutz2\_c18\_m28} & 89 & 28 & 18 & 698 & 701 & 707 & 712 & 703 & 701$^{\dagger}$ & 703 & -- & 743 & -- & -- & -- & -- \\
+\texttt{lutz2\_c19\_m26} & 89 & 26 & 19 & 661 & 666 & 684 & -- & 668 & 666$^{\dagger}$ & 676 & -- & 758 & -- & -- & -- & -- \\
+\texttt{lutz2\_c20\_m25} & 89 & 25 & 20 & 628 & 632 & 640 & -- & 632$^{\dagger}$ & 634 & 638 & -- & 669 & -- & -- & -- & -- \\
+\texttt{lutz2\_c21\_m24} & 89 & 24 & 21 & 598 & 605 & 606 & -- & 605$^{\dagger}$ & 605$^{\dagger}$ & 605$^{\dagger}$ & -- & 653 & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}%
 }

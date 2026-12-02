@@ -64,4 +64,9 @@ results/std-all-60s/summary/
 results/std-ablation-60s/summary/
 results/verify-std-all/
 results/verify-std-all-v2/
+results/std-60s-patch/
+results/std-all-60s/summary-v2/
+results/std-ablation-60s/summary-v2/
+results/verify-std-all-v4/
+results/verify-ablation-v4/
 

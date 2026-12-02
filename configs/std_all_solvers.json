@@ -4,6 +4,7 @@
     {"name": "maxsat_bin_direct", "adapter": "generic", "callable": "salbpm.maxsat_binary:solve_direct_binary_maxsat", "params": {"amo_encoding": "seqcounter"}},
     {"name": "maxsat_bin_compact", "adapter": "generic", "callable": "salbpm.maxsat_binary:solve_compact_binary_maxsat"},
     {"name": "sat_iter_pb_seq", "adapter": "tv1", "callable": "salbpm.sat:solve_iterative_sat_pb", "params": {"amo_encoding": "seqcounter"}},
+    {"name": "cse_inc", "adapter": "generic", "callable": "salbpm.cse_kieu:solve"},
     {"name": "sat_order_inc", "adapter": "generic", "callable": "salbpm.sat_compact:solve"},
     {"name": "sat_order_non_inc", "adapter": "generic", "callable": "salbpm.sat_compact:solve", "params": {"incremental": false}},
     {"name": "gurobi_mip", "adapter": "generic", "callable": "salbpm.baselines.gurobi:solve"},

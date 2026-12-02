@@ -29,8 +29,8 @@ import sys
 import threading
 import time
 import types
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from dataclasses import asdict, dataclass, field
+from typing import Callable, Dict, List, Optional, Tuple
 
 try:
     import six  # noqa: F401
@@ -76,7 +76,7 @@ AMO_SHORT_NAMES: Dict[str, str] = {
 # Binary Merger (Manthey et al., KI 2014), the PB encoding used by Zheng et al.
 # (ICTAI 2024, Sec. IV-A) through PySAT's PBEnc. It maintains GAC.
 DEFAULT_PB_ENCODING = PBEncType.binmerge
-DEFAULT_SAT_SOLVER = "cadical153"
+DEFAULT_SAT_SOLVER = "cadical195"
 DEFAULT_RC2_ORACLE = "g3"
 
 # Conflict budget per solve_limited() call when a deadline is enforced.
@@ -742,6 +742,7 @@ def solve_iterative_sat_pb(
     pb_encoding: int = DEFAULT_PB_ENCODING,
     solver_name: str = DEFAULT_SAT_SOLVER,
     timeout_sec: Optional[float] = None,
+    report_incumbent: Optional[Callable[[dict], None]] = None,
 ) -> Result:
     """
     Iterative SAT with PB power bounds:
@@ -790,6 +791,17 @@ def solve_iterative_sat_pb(
             metadata={"history": history},
         )
 
+    def checkpoint_incumbent() -> None:
+        if report_incumbent is None or best_sol is None:
+            return
+        payload = asdict(make_result(STATUS_FEASIBLE, "timeout"))
+        payload["solution"] = {
+            "station": [best_sol.station[i] for i in range(1, inst.n + 1)],
+            "start_time": [best_sol.start_time[i] for i in range(1, inst.n + 1)],
+            "peak_power": best_sol.peak_power,
+        }
+        report_incumbent(payload)
+
     def timeout_result():
         return make_result(STATUS_FEASIBLE if best_sol is not None else STATUS_UNKNOWN, "timeout")
 
@@ -804,10 +816,16 @@ def solve_iterative_sat_pb(
 
         tb0 = time.perf_counter()
         cnf, vm = build_core_feasibility_cnf(inst, amo_encoding=amo_key)
+        last_nv = max(last_nv, cnf.nv)
+        last_nclauses = max(last_nclauses, len(cnf.clauses))
         has_empty = any(len(c) == 0 for c in cnf.clauses)
 
         if target_bound is not None and not has_empty:
             for tau in range(inst.c):
+                rem = _remaining(deadline)
+                if rem is not None and rem <= 0.02:
+                    total_build_time += time.perf_counter() - tb0
+                    return timeout_result()
                 a_tau_lits = [vm.a(i, tau) for i in range(1, inst.n + 1)]
                 pb_cnf = PBEnc.leq(
                     lits=a_tau_lits,
@@ -821,12 +839,12 @@ def solve_iterative_sat_pb(
 
         tb = time.perf_counter() - tb0
         total_build_time += tb
-        last_nv = cnf.nv
-        last_nclauses = len(cnf.clauses)
+        last_nv = max(last_nv, cnf.nv)
+        last_nclauses = max(last_nclauses, len(cnf.clauses))
 
         # Building the PB constraints may itself exhaust the budget.
         rem = _remaining(deadline)
-        if rem is not None and rem <= 0:
+        if rem is not None and rem <= 0.02:
             return timeout_result()
 
         iterations += 1
@@ -873,6 +891,7 @@ def solve_iterative_sat_pb(
         entry["result"] = "SAT"
         entry["peak"] = best_peak
         history.append(entry)
+        checkpoint_incumbent()
 
         if best_peak <= lb:
             return make_result(STATUS_OPTIMAL, "reached_lower_bound")

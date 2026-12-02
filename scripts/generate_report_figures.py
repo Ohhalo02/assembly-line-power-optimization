@@ -168,15 +168,18 @@ def plot_sat_maxsat_cactus(output_dir: Path) -> None:
     df = df.drop_duplicates(subset=["config", "instance"])
 
     cfg_specs = [
+        ("cse_inc", "CSE-SAT (Kieu et al.)", "#08519c", "P", "-"),
+        ("sat_order_non_inc_no_win", "Order-SAT (Non-Inc, No-Win)", "#54278f", "X", "-."),
         ("sat_order_non_inc", "Order-SAT (Non-Inc)", "#c51b7d", "*", "-"),
-        ("sat_order_no_win", "Order-SAT (No-Win)", "#2b5c8f", "s", "-."),
+        ("sat_order_lin", "Order-SAT (Linear)", "#e7298a", "d", ":"),
+        ("sat_order_no_win", "Order-SAT (Inc, No-Win)", "#2b5c8f", "s", "-."),
         ("sat_order_inc", "Compact Order-SAT (Inc)", "#1b9e77", "o", "-"),
         ("maxsat_bin_compact", "Compact Binary MaxSAT", "#d95f02", "^", "-"),
         ("sat_iter_pb_seq", "Direct Iterative PB SAT", "#7570b3", "D", "--"),
-        ("maxsat_bin_direct", "Direct Binary MaxSAT", "#66a61e", "P", "--"),
+        ("maxsat_bin_direct", "Direct Binary MaxSAT", "#66a61e", "<", "--"),
         ("maxsat_unary_seq", "Direct Unary MaxSAT", "#a6761d", "v", ":"),
     ]
-    cns.figure(290, 210)
+    cns.figure(300, 220)
     ax = plt.gca()
     max_solved = 30
     for cfg, label, color, marker, ls in cfg_specs:
@@ -194,8 +197,8 @@ def plot_sat_maxsat_cactus(output_dir: Path) -> None:
             color=color,
             marker=marker,
             linestyle=ls,
-            linewidth=1.55,
-            markersize=3.8 if marker != "*" else 5.2,
+            linewidth=1.35,
+            markersize=3.4 if marker != "*" else 4.8,
             markevery=3,
             label=f"{label} ({len(times)})",
         )
@@ -207,7 +210,7 @@ def plot_sat_maxsat_cactus(output_dir: Path) -> None:
     ax.set_xlabel("Number of instances certified optimal")
     ax.set_ylabel("Solving time (s)")
     ax.grid(which="both", linestyle=":", alpha=0.45)
-    ax.legend(loc="lower right", frameon=True, fontsize=5.8, ncol=1)
+    ax.legend(loc="lower right", frameon=True, fontsize=4.8, ncol=2, columnspacing=0.6)
     _save(output_dir, "sat_maxsat_cactus")
 
 
@@ -217,9 +220,10 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
         return
     df = pd.read_csv(csv_path)
     label_map = {
+        "cse_inc": "CSE-SAT (Kieu et al.)",
         "cplex_cp": "IBM CPLEX CP",
-        "cp_sat": "OR-Tools CP-SAT",
         "sat_order_non_inc": "Order-SAT (Non-Inc)",
+        "cp_sat": "OR-Tools CP-SAT",
         "sat_order_inc": "Compact Order-SAT (Inc)",
         "maxsat_bin_compact": "Compact Binary MaxSAT",
         "sat_iter_pb_seq": "Direct Iterative PB SAT",
@@ -239,6 +243,7 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
         "cp_sat",
         "sat_order_non_inc",
         "cplex_cp",
+        "cse_inc",
     ]
     labels = [label_map[k] for k in order_keys]
     opt_c, feas_c, to_c = [], [], []
@@ -248,7 +253,7 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
         feas_c.append(int((sub["status"] == "FEASIBLE").sum()))
         to_c.append(int((~sub["status"].isin(["OPTIMAL", "FEASIBLE"])).sum()))
 
-    cns.figure(280, 220)
+    cns.figure(285, 232)
     ax = plt.gca()
     y = np.arange(len(labels))
     left_feas = np.array(opt_c)
@@ -257,7 +262,7 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
     ax.barh(y, feas_c, left=left_feas, height=0.64, color="#6baed6", edgecolor="black", linewidth=0.55, label="FEASIBLE")
     ax.barh(y, to_c, left=left_to, height=0.64, color="#fdae6b", edgecolor="black", linewidth=0.55, label="UNKNOWN")
     ax.set_yticks(y)
-    ax.set_yticklabels(labels, fontsize=6.6)
+    ax.set_yticklabels(labels, fontsize=6.4)
     ax.set_xlim(0, 89)
     ax.set_ylim(-0.6, len(labels) + 0.95)
     ax.set_xticks([0, 15, 30, 45, 60, 75, 89])
@@ -266,9 +271,10 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.01), ncol=3, frameon=True, fontsize=6.2, handlelength=1.2, columnspacing=1.0)
     _save(output_dir, "std_status_counts")
 
-    cns.figure(285, 220)
+    cns.figure(290, 230)
     ax = plt.gca()
     styles = {
+        "cse_inc": ("#08519c", "d", "-"),
         "cplex_cp": ("#2b5c8f", "s", "-"),
         "cp_sat": ("#1b9e77", "o", "-"),
         "sat_order_non_inc": ("#810f7c", "h", "-"),
@@ -297,8 +303,8 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
             color=color,
             marker=marker,
             linestyle=ls,
-            linewidth=1.45,
-            markersize=3.6 if marker != "*" else 5.0,
+            linewidth=1.35,
+            markersize=3.4 if marker != "*" else 4.8,
             markevery=3,
             label=f"{label_map[k]} ({len(times)})",
         )
@@ -310,7 +316,7 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
     ax.set_xlabel("Number of instances certified optimal")
     ax.set_ylabel("Solving time (s)")
     ax.grid(which="both", linestyle=":", alpha=0.45)
-    ax.legend(loc="lower right", frameon=True, fontsize=5.1, ncol=2, columnspacing=0.8)
+    ax.legend(loc="lower right", frameon=True, fontsize=4.8, ncol=2, columnspacing=0.6)
     _save(output_dir, "std_cactus")
 
 
@@ -328,7 +334,7 @@ def plot_peak_shaving_case_study(output_dir: Path) -> None:
     )
 
     cnf, vm = build_core_feasibility_cnf(inst, amo_encoding="seqcounter")
-    with Solver(name="cadical153", bootstrap_with=cnf.clauses) as solver:
+    with Solver(name="cadical195", bootstrap_with=cnf.clauses) as solver:
         if not solver.solve():
             raise RuntimeError("mitchell_c14_m8 feasibility core unexpectedly UNSAT")
         init_sol = decode_solution(inst, solver.get_model(), vm)

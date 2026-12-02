@@ -71,18 +71,22 @@ def _classify_cplex_cli_status(stdout, solution, native_status, timed_out_proc):
     return 'UNKNOWN', native_status
 
 
-def _solve_via_cplex_exe(model, cplex_exe, time_limit, ids, stations, starts, instance):
+def _solve_via_cplex_exe(model, cplex_exe, t0, total_time_limit, ids, stations, starts, instance):
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp_path = Path(tmpdir)
         lp_name = 'model.lp'
         sol_name = 'model.sol'
         model.export_as_lp(str(tmp_path / lp_name))
+        margin = 1.5 if total_time_limit > 5.0 else 0.0
+        remaining_limit = total_time_limit - (time.perf_counter() - t0) - margin
+        if remaining_limit <= 0.05:
+            return 'TIMEOUT', 108, None, None, 0.0, 0.0
         script = (
             f'read {lp_name}\n'
             'set threads 1\n'
             'set mip tolerances mipgap 0\n'
             'set mip tolerances absmipgap 0\n'
-            f'set timelimit {max(0.01, float(time_limit))}\n'
+            f'set timelimit {max(0.05, float(remaining_limit))}\n'
             'mipopt\n'
             f'write {sol_name}\n'
             'quit\n'
@@ -96,7 +100,7 @@ def _solve_via_cplex_exe(model, cplex_exe, time_limit, ids, stations, starts, in
                 text=True,
                 capture_output=True,
                 cwd=tmpdir,
-                timeout=max(10.0, float(time_limit) + 15.0),
+                timeout=max(5.0, float(remaining_limit) + 5.0),
                 check=False,
             )
             stdout = (proc.stdout or '') + '\n' + (proc.stderr or '')
@@ -214,6 +218,27 @@ class CplexMIPSolver:
             use_cli = cplex_exe is not None and (num_vars > _CE_LIMIT or num_constraints > _CE_LIMIT)
 
             if not use_cli:
+                margin = 1.0 if time_limit > 3.0 else 0.0
+                solve_limit = time_limit - (time.perf_counter() - t0) - margin
+                if solve_limit <= 0.05:
+                    result = {
+                        'status': 'TIMEOUT',
+                        'native_status': 108,
+                        'satisfiable': None,
+                        'objective': None,
+                        'best_bound': None,
+                        'solution': None,
+                        'num_vars': num_vars,
+                        'num_constraints': num_constraints,
+                        'encoding_time': encoding_time,
+                        'solving_time': 0.0,
+                        'decode_time': 0.0,
+                        'total_time': encoding_time,
+                        'wall_total': time.perf_counter() - t0,
+                        'solver_name': self.name,
+                    }
+                    return result
+                model.set_time_limit(max(0.05, solve_limit))
                 solving_start = time.perf_counter()
                 answer = model.solve(log_output=False)
                 solving_time = time.perf_counter() - solving_start
@@ -242,11 +267,8 @@ class CplexMIPSolver:
                 best_bound = finite_bound(model.solve_details.best_bound) if status in ('OPTIMAL', 'FEASIBLE', 'TIMEOUT') else None
                 decode_time = time.perf_counter() - decode_start
             else:
-                elapsed = time.perf_counter() - t0
-                margin = 1.5 if time_limit > 5.0 else 0.0
-                remaining_limit = max(0.05, time_limit - elapsed - margin)
                 status, native_status, solution, best_bound, solving_time, decode_time = _solve_via_cplex_exe(
-                    model, cplex_exe, remaining_limit, ids, stations, starts, instance
+                    model, cplex_exe, t0, time_limit, ids, stations, starts, instance
                 )
 
             result = {

@@ -33,7 +33,6 @@ class GurobiMIPSolver:
 
             encoding_start = time.perf_counter()
             model = gp.Model('salb3pm', env=env)
-            model.setParam('TimeLimit', time_limit)
             model.setParam('Threads', 1)
             # A zero gap prevents a tolerance-based stop from being reported as an exact optimum.
             model.setParam('MIPGap', 0)
@@ -79,6 +78,28 @@ class GurobiMIPSolver:
             model.setObjective(peak, GRB.MINIMIZE)
             model.update()
             encoding_time = time.perf_counter() - encoding_start
+
+            margin = 1.0 if time_limit > 3.0 else 0.0
+            solve_limit = time_limit - (time.perf_counter() - t0) - margin
+            if solve_limit <= 0.05:
+                result = {
+                    'status': 'TIMEOUT',
+                    'native_status': GRB.TIME_LIMIT,
+                    'satisfiable': None,
+                    'objective': None,
+                    'best_bound': None,
+                    'solution': None,
+                    'num_vars': model.NumVars,
+                    'num_constraints': model.NumConstrs,
+                    'encoding_time': encoding_time,
+                    'solving_time': 0.0,
+                    'decode_time': 0.0,
+                    'total_time': encoding_time,
+                    'wall_total': time.perf_counter() - t0,
+                    'solver_name': self.name,
+                }
+                return result
+            model.setParam('TimeLimit', max(0.05, solve_limit))
 
             solving_start = time.perf_counter()
             model.optimize()
