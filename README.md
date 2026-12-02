@@ -70,6 +70,8 @@ Bộ dữ liệu thực nghiệm chính (`instances/salbp3pm_std/`, 89 bài) s�
 - **Hard (50 bài across 5 họ):** `Buxey` (7), `Sawyer` (9), `Gunther` (7), `Warnecke` (16), `Lutz2` (11, $n=89, m$ tới $49$).
 - `instances/verification/`: 10 bộ kiểm chứng nhỏ kiểm tra đầy đủ các trường hợp biên và vô nghiệm (`01_plan_opt10` đến `10_infeasible_cycle`).
 
+Cấu hình máy chạy thực nghiệm tham chiếu trong báo cáo: AMD Ryzen 7 8845H, 16 GB RAM, Windows 11, Python 3.12, đơn luồng, giới hạn 60 giây/bài.
+
 ## Cài đặt môi trường và lệnh chạy nhanh
 
 Cài đặt thư viện cơ bản:

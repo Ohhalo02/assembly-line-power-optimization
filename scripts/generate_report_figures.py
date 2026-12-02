@@ -31,7 +31,8 @@ PILOT_FILES = [
 
 def _save(output_dir: Path, stem: str) -> None:
     plt.tight_layout()
-    plt.rcParams["pdf.fonttype"] = 3
+    plt.rcParams["pdf.fonttype"] = 42
+    plt.rcParams["ps.fonttype"] = 42
     for ext in ("pdf", "png"):
         cns.savefig(str(output_dir / f"{stem}.{ext}"), dpi=220)
     plt.close()
@@ -71,7 +72,6 @@ def plot_worked_example(output_dir: Path) -> None:
     ax.set_yticklabels(["Station 1", "Station 2", "Station 3"])
     ax.set_xlabel(r"Intra-cycle time $\tau$")
     ax.set_ylabel("Workstation")
-    ax.set_title("Illustrative SALBP-3PM schedule (n=4, m=3, c=5)", fontweight="bold")
     ax.grid(axis="x", linestyle=":", alpha=0.5)
     _save(output_dir, "schedule")
 
@@ -94,7 +94,6 @@ def plot_worked_example(output_dir: Path) -> None:
     ax.set_yticks(range(0, 13, 2))
     ax.set_xlabel(r"Intra-cycle time $\tau$")
     ax.set_ylabel(r"Power demand $W(\tau)$")
-    ax.set_title("Cumulative power profile (Peak = 10)", fontweight="bold")
     ax.grid(linestyle=":", alpha=0.5)
     ax.legend(loc="lower right", frameon=True)
     _save(output_dir, "power_profile")
@@ -140,7 +139,6 @@ def plot_amo_comparison(output_dir: Path) -> None:
     ax.set_xticklabels(labels, rotation=18, ha="right", fontsize=7.0)
     ax.set_xlabel("Standard benchmark instance (increasing graph & cycle scale)")
     ax.set_ylabel("EXO clauses (log scale)")
-    ax.set_title("EXO assignment clauses by AMO encoding", fontweight="bold")
     ax.grid(axis="y", linestyle=":", alpha=0.5)
     ax.legend(loc="upper left", frameon=True, fontsize=7.0)
     _save(output_dir, "amo_clauses")
@@ -156,7 +154,6 @@ def plot_amo_comparison(output_dir: Path) -> None:
     ax.set_xticklabels(labels, rotation=18, ha="right", fontsize=7.0)
     ax.set_xlabel("Standard benchmark instance (increasing graph & cycle scale)")
     ax.set_ylabel("Auxiliary AMO variables (log scale)")
-    ax.set_title("Auxiliary AMO variables (Pairwise = 0)", fontweight="bold")
     ax.grid(axis="y", linestyle=":", alpha=0.5)
     ax.legend(loc="upper left", frameon=True, fontsize=7.0)
     _save(output_dir, "amo_aux_vars")
@@ -177,7 +174,7 @@ def plot_sat_maxsat_cactus(output_dir: Path) -> None:
         ("maxsat_bin_compact", "Compact Binary MaxSAT", "#d95f02", "^", "-"),
         ("sat_iter_pb_seq", "Direct Iterative PB SAT", "#7570b3", "D", "--"),
         ("maxsat_bin_direct", "Direct Binary MaxSAT", "#66a61e", "P", "--"),
-        ("maxsat_unary_seq", "Direct Unary MaxSAT (Seq)", "#a6761d", "v", ":"),
+        ("maxsat_unary_seq", "Direct Unary MaxSAT", "#a6761d", "v", ":"),
     ]
     cns.figure(290, 210)
     ax = plt.gca()
@@ -202,12 +199,13 @@ def plot_sat_maxsat_cactus(output_dir: Path) -> None:
             markevery=3,
             label=f"{label} ({len(times)})",
         )
+    ax.axhline(60.0, color="#4d4d4d", linestyle="--", linewidth=1.0)
+    ax.text(1.0, 68.0, "Time limit (60 s)", fontsize=6.2, color="#333333")
     ax.set_yscale("log")
     ax.set_xlim(0.5, max_solved + 2)
-    ax.set_ylim(0.002, 85.0)
-    ax.set_xlabel("Solved standard instances (proved OPTIMAL)")
-    ax.set_ylabel("In-process solving time (s, log scale)")
-    ax.set_title("SAT and MaxSAT variants across 89 instances (60s limit)", fontweight="bold")
+    ax.set_ylim(0.002, 110.0)
+    ax.set_xlabel("Number of instances certified optimal")
+    ax.set_ylabel("Solving time (s)")
     ax.grid(which="both", linestyle=":", alpha=0.45)
     ax.legend(loc="lower right", frameon=True, fontsize=5.8, ncol=1)
     _save(output_dir, "sat_maxsat_cactus")
@@ -224,7 +222,7 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
         "sat_order_non_inc": "Order-SAT (Non-Inc)",
         "sat_order_inc": "Compact Order-SAT (Inc)",
         "maxsat_bin_compact": "Compact Binary MaxSAT",
-        "sat_iter_pb_seq": "Iterative PB SAT",
+        "sat_iter_pb_seq": "Direct Iterative PB SAT",
         "maxsat_bin_direct": "Direct Binary MaxSAT",
         "gurobi_mip": "Gurobi MIP",
         "maxsat_unary_seq": "Direct Unary MaxSAT",
@@ -261,12 +259,11 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=6.6)
     ax.set_xlim(0, 89)
-    ax.set_ylim(-0.6, len(labels) + 1.25)
+    ax.set_ylim(-0.6, len(labels) + 0.95)
     ax.set_xticks([0, 15, 30, 45, 60, 75, 89])
     ax.set_xlabel("Number of standard instances (89 total)")
-    ax.set_title("All-solver outcomes across 89 instances (60s limit)", fontweight="bold")
     ax.grid(axis="x", linestyle=":", alpha=0.5)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=True, fontsize=6.2, handlelength=1.2, columnspacing=1.0)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.01), ncol=3, frameon=True, fontsize=6.2, handlelength=1.2, columnspacing=1.0)
     _save(output_dir, "std_status_counts")
 
     cns.figure(285, 220)
@@ -305,12 +302,13 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
             markevery=3,
             label=f"{label_map[k]} ({len(times)})",
         )
+    ax.axhline(60.0, color="#4d4d4d", linestyle="--", linewidth=1.0)
+    ax.text(1.0, 68.0, "Time limit (60 s)", fontsize=6.0, color="#333333")
     ax.set_yscale("log")
     ax.set_xlim(0.5, max_solved + 2)
-    ax.set_ylim(0.0005, 90.0)
-    ax.set_xlabel("Solved standard instances (proved OPTIMAL)")
-    ax.set_ylabel("In-process solving time (s, log scale)")
-    ax.set_title("89-instance solved cactus plot (60s limit)", fontweight="bold")
+    ax.set_ylim(0.0005, 115.0)
+    ax.set_xlabel("Number of instances certified optimal")
+    ax.set_ylabel("Solving time (s)")
     ax.grid(which="both", linestyle=":", alpha=0.45)
     ax.legend(loc="lower right", frameon=True, fontsize=5.1, ncol=2, columnspacing=0.8)
     _save(output_dir, "std_cactus")
@@ -372,7 +370,6 @@ def plot_peak_shaving_case_study(output_dir: Path) -> None:
     ax.set_xticks(range(0, p.c + 1, 2))
     ax.set_xlabel(r"Intra-cycle time $\tau$")
     ax.set_ylabel(r"Power demand $W(\tau)$")
-    ax.set_title(f"Peak shaving on standard mitchell_c14_m8 (-{reduction_pct:.1f}%)", fontweight="bold")
     ax.grid(linestyle=":", alpha=0.5)
     ax.legend(loc="lower right", frameon=True, fontsize=6.4)
     _save(output_dir, "peak_shaving_profile")
@@ -401,7 +398,6 @@ def plot_peak_shaving_case_study(output_dir: Path) -> None:
     ax.set_xticks(range(1, len(history) + 1))
     ax.set_xlabel("Iterative PB SAT iteration")
     ax.set_ylabel("Power peak bound")
-    ax.set_title("Iterative PB SAT convergence (mitchell_c14_m8)", fontweight="bold")
     ax.grid(linestyle=":", alpha=0.5)
     ax.legend(loc="upper right", frameon=True, fontsize=6.4)
     _save(output_dir, "peak_shaving_convergence")
