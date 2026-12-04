@@ -848,9 +848,9 @@ Table~\ref{tab:task_allocation} summarizes the work carried out by each member o
 \toprule
 Member & Work \\
 \midrule
-Vu Minh Hoang (24021494) & Formulation, implementation, and equivalence proofs of \texttt{Compact Order-SAT} and \texttt{Compact Binary MaxSAT}; implementation of the four MILP and interval CP baselines; benchmark standardization and 60\,s evaluation across 89 instances; scientific visualization and manuscript preparation. \\
-Doan Minh Hai (24021454) & Formulation and implementation of the direct time-indexed SAT feasibility core, four PySAT At-Most-One encodings, Direct Iterative PB SAT, and Direct Unary MaxSAT; AMO scaling experiments and encoder verification tests. \\
-Nguyen Minh Khiem (24021534) & Independent schedule validator, exhaustive small-instance enumeration oracle, data contracts, benchmark execution harness, result aggregation, and presentation slides. \\
+Vu Minh Hoang (24021494) & Design and implementation of guarded disjunctive ordering and binary-search optimization in \texttt{Compact Order-SAT}, together with \texttt{Direct}/\texttt{Compact Binary MaxSAT}; implementation of the four MILP and interval CP baselines and the reference \texttt{CSE\_INC} comparison; benchmark standardization, 60\,s experimental and ablation evaluation across 89 instances, scientific visualization (\texttt{cnsplots}), and manuscript preparation. \\
+Doan Minh Hai (24021454) & Formulation and implementation of the direct time-indexed SAT feasibility core ($\Phi_{\mathrm{base}}$), four PySAT At-Most-One encodings, \texttt{Direct Iterative PB SAT}, and \texttt{Direct Unary MaxSAT}; AMO scaling experiments and encoder verification tests. \\
+Nguyen Minh Khiem (24021534) & Co-design of precedence station-window pruning ($[E_i, L_i]$) and staircase order representation ($\mathrm{ge}_{i,s}, \mathrm{sa}_{i,u}$); formal equivalence proofs in Appendix~\ref{app:proofs} (Lemmas~\ref{lem:windows}--\ref{lem:bin_maxsat} and Proposition~\ref{prop:incremental}); data contracts, independent $O(n^2 + |E| + c)$ schedule validator, exhaustive small-instance enumeration oracle, benchmark execution harness, result aggregation, and presentation slides. \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -859,7 +859,7 @@ Nguyen Minh Khiem (24021534) & Independent schedule validator, exhaustive small-
 \section*{CRediT Authorship Contribution Statement}
 \textbf{Vu Minh Hoang:} Conceptualization, Methodology, Software, Formal analysis, Investigation, Writing -- original draft, Writing -- review \& editing, Visualization.
 \textbf{Doan Minh Hai:} Conceptualization, Methodology, Software, Validation, Writing -- review \& editing.
-\textbf{Nguyen Minh Khiem:} Methodology, Software, Validation, Data curation, Visualization.
+\textbf{Nguyen Minh Khiem:} Methodology, Software, Formal analysis, Validation, Data curation, Visualization.
 
 \section*{Acknowledgments}
 This work was completed as part of course INT3011E (Modern Issues in Computer Science) at the Faculty of Information Technology, VNU University of Engineering and Technology. The authors thank Dr.\ To Van Khanh for guidance, technical review, and constructive feedback throughout the study.
