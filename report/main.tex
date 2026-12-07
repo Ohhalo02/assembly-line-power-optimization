@@ -844,13 +844,15 @@ Table~\ref{tab:task_allocation} summarizes the work carried out by each member o
 \label{tab:task_allocation}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lp{0.71\textwidth}@{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lp{0.73\textwidth}@{}}
 \toprule
-Member & Work \\
+\textbf{Member} & \textbf{Work} \\
 \midrule
-Vu Minh Hoang (24021494) & Design and implementation of guarded disjunctive ordering and binary-search optimization in \texttt{Compact Order-SAT}, together with \texttt{Direct}/\texttt{Compact Binary MaxSAT}; implementation of the four MILP and interval CP baselines and the reference \texttt{CSE\_INC} comparison; benchmark standardization, 60\,s experimental and ablation evaluation across 89 instances, scientific visualization (\texttt{cnsplots}), and manuscript preparation. \\
-Doan Minh Hai (24021454) & Formulation and implementation of the direct time-indexed SAT feasibility core ($\Phi_{\mathrm{base}}$), four PySAT At-Most-One encodings, \texttt{Direct Iterative PB SAT}, and \texttt{Direct Unary MaxSAT}; AMO scaling experiments and encoder verification tests. \\
-Nguyen Minh Khiem (24021534) & Co-design of precedence station-window pruning ($[E_i, L_i]$) and staircase order representation ($\mathrm{ge}_{i,s}, \mathrm{sa}_{i,u}$); formal equivalence proofs in Appendix~\ref{app:proofs} (Lemmas~\ref{lem:windows}--\ref{lem:bin_maxsat} and Proposition~\ref{prop:incremental}); data contracts, independent $O(n^2 + |E| + c)$ schedule validator, exhaustive small-instance enumeration oracle, benchmark execution harness, result aggregation, and presentation slides. \\
+Vu Minh Hoang (24021494) & Design and implementation of Compact Order-SAT (disjunctive ordering, binary search) and the MILP/CP baselines; experiments and ablations; figures with cnsplots; writing of the manuscript. \\
+\addlinespace[4pt]
+Doan Minh Hai (24021454) & Formulation and implementation of the direct SAT, AMO, MaxSAT (Unary and Binary), and CSE\_INC encodings; AMO experiments; encoder verification tests; manuscript review. \\
+\addlinespace[4pt]
+Nguyen Minh Khiem (24021534) & Co-design of station-window pruning and order variables; correctness proofs; data contracts; independent schedule validator and exhaustive oracle; benchmark runner and result aggregation; slides. \\
 \bottomrule
 \end{tabular*}
 \end{table}

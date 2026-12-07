@@ -3,9 +3,9 @@
 Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm làm việc và chọn thời điểm bắt đầu trong chu kỳ để tối thiểu hóa công suất đỉnh tức thời khi các trạm hoạt động đồng thời.
 
 **Trạng thái dự án (đã tích hợp đầy đủ 11 cấu hình solver chính + 3 biến thể ablation trên bộ chuẩn 89 bài):**
-- **TV1 (Doãn Minh Hải):** Lõi SAT/MaxSAT (`src/salbpm/sat.py`) gồm bốn phép mã hóa AMO của PySAT (Pairwise, Bitwise, Ladder, Sequential Counter), Unary MaxSAT (`RC2` + `Glucose3`) và SAT lặp Pseudo-Boolean (`CaDiCaL 1.9.5` + `Binary Merger` PB kèm checkpoint nghiệm).
-- **TV2 (Vũ Minh Hoàng):** Bốn bộ giải chuẩn đối sánh (`src/salbpm/baselines/`) gồm Gurobi MIP, IBM CPLEX MIP, Google OR-Tools CP-SAT và IBM CPLEX CP Optimizer; hai mở rộng SAT/MaxSAT thu gọn và nhị phân (`src/salbpm/sat_compact.py` — `Compact Order-SAT`, `src/salbpm/maxsat_binary.py` — `Direct/Compact Binary MaxSAT`); cài đặt tham chiếu `CSE_INC` (`src/salbpm/cse_kieu.py`) đối chiếu với Kiều Văn Tuyên et al. (2025); script chuẩn hóa 89 bài từ `salbp-3pm/cse` (`scripts/fetch_salbp3pm_std.py`); thực nghiệm 89 bài 60s, vẽ biểu đồ `cnsplots` và báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
-- **TV3 (Nguyễn Minh Khiêm):** Bộ kiểm chứng lịch độc lập $O(n^2 + \lvert E \rvert + c)$ với mảng hiệu $O(n+c)$ (`validation.py`), bộ giải vét cạn cho bài toán nhỏ ($n \le 5, c \le 6, m \le 3$, `exhaustive.py`), runner tách tiến trình con (`experiments.py`), và bộ tổng hợp kết quả/biểu đồ (`summary.py`).
+- **Vũ Minh Hoàng (24021494):** Thiết kế và cài đặt `Compact Order-SAT` (thứ tự cặp rời rạc, tìm kiếm nhị phân — `src/salbpm/sat_compact.py`) cùng 4 bộ baseline MILP/CP (`src/salbpm/baselines/`: Gurobi MIP, IBM CPLEX MIP, OR-Tools CP-SAT, IBM CPLEX CP Optimizer); chạy thực nghiệm 89 bài 60s và nghiên cứu phân rã (ablation); vẽ biểu đồ bằng `cnsplots`; viết báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
+- **Doãn Minh Hải (24021454):** Xây dựng và cài đặt các phép mã hóa direct SAT, 4 mã hóa AMO (`src/salbpm/sat.py`), MaxSAT (Unary và Binary — `src/salbpm/maxsat_binary.py`) và `CSE_INC` (`src/salbpm/cse_kieu.py`); thực nghiệm so sánh AMO; kiểm thử xác minh encoder; rà soát báo cáo.
+- **Nguyễn Minh Khiêm (24021534):** Đồng thiết kế tỉa cửa sổ trạm và biến thứ tự; chứng minh tính đúng đắn; chuẩn dữ liệu (`src/salbpm/contracts.py`); bộ kiểm chứng lịch độc lập $O(n^2 + \lvert E \rvert + c)$ (`src/salbpm/validation.py`) và bộ giải vét cạn (`src/salbpm/exhaustive.py`); runner tách tiến trình con (`src/salbpm/experiments.py`) và tổng hợp kết quả (`src/salbpm/summary.py`); slide thuyết trình (`slides/`).
 
 ## Tài liệu kỹ thuật
 
@@ -106,9 +106,9 @@ python scripts/generate_report_figures.py --output report/figures
 
 | Thành viên | Trách nhiệm chính |
 |---|---|
-| **TV1 — Doãn Minh Hải** | Lõi SAT/MaxSAT (`sat.py`), 4 mã hóa AMO PySAT, Unary MaxSAT, SAT lặp PB và kiểm thử SAT |
-| **TV2 — Vũ Minh Hoàng** | Bốn bộ baseline (`gurobi.py`, `cplex_mip.py`, `cp_sat.py`, `cplex_cp.py`, `common.py`), cải tiến `Compact Order-SAT` (`sat_compact.py`), Binary MaxSAT (`maxsat_binary.py`), chuẩn hóa 89 bài, chạy thực nghiệm 60s, viết báo cáo LaTeX và trực quan hóa |
-| **TV3 — Nguyễn Minh Khiêm** | Validator độc lập $O(n^2 + \lvert E \rvert + c)$ (`validation.py`), bộ vét cạn (`exhaustive.py`), data contracts (`contracts.py`), subprocess runner (`experiments.py`), bộ tổng hợp kết quả (`summary.py`) và thuyết trình slide |
+| **Vũ Minh Hoàng (24021494)** | Thiết kế và cài đặt `Compact Order-SAT` (thứ tự cặp rời rạc, tìm kiếm nhị phân) và 4 bộ baseline MILP/CP; thực nghiệm và nghiên cứu phân rã (ablation); vẽ biểu đồ `cnsplots`; viết báo cáo LaTeX |
+| **Doãn Minh Hải (24021454)** | Xây dựng và cài đặt mã hóa direct SAT, AMO, MaxSAT (Unary và Binary) và `CSE_INC`; thực nghiệm AMO; kiểm thử xác minh encoder; rà soát báo cáo |
+| **Nguyễn Minh Khiêm (24021534)** | Đồng thiết kế tỉa cửa sổ trạm và biến thứ tự; chứng minh tính đúng đắn; chuẩn dữ liệu; bộ kiểm chứng lịch độc lập và bộ giải vét cạn; runner thực nghiệm và tổng hợp kết quả; slide thuyết trình |
 
 ## Tài liệu tham khảo
 
