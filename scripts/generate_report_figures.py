@@ -168,12 +168,12 @@ def plot_sat_maxsat_cactus(output_dir: Path) -> None:
     df = df.drop_duplicates(subset=["config", "instance"])
 
     cfg_specs = [
+        ("sat_order_no_win", "Order-SAT (Inc, No-Win)", "#2b5c8f", "s", "-."),
         ("cse_inc", "CSE-SAT (Kieu et al.)", "#08519c", "P", "-"),
+        ("sat_order_inc", "Compact Order-SAT (Inc)", "#1b9e77", "o", "-"),
+        ("sat_order_lin", "Order-SAT (Linear)", "#e7298a", "d", ":"),
         ("sat_order_non_inc_no_win", "Order-SAT (Non-Inc, No-Win)", "#54278f", "X", "-."),
         ("sat_order_non_inc", "Order-SAT (Non-Inc)", "#c51b7d", "*", "-"),
-        ("sat_order_lin", "Order-SAT (Linear)", "#e7298a", "d", ":"),
-        ("sat_order_no_win", "Order-SAT (Inc, No-Win)", "#2b5c8f", "s", "-."),
-        ("sat_order_inc", "Compact Order-SAT (Inc)", "#1b9e77", "o", "-"),
         ("maxsat_bin_compact", "Compact Binary MaxSAT", "#d95f02", "^", "-"),
         ("sat_iter_pb_seq", "Direct Iterative PB SAT", "#7570b3", "D", "--"),
         ("maxsat_bin_direct", "Direct Binary MaxSAT", "#66a61e", "<", "--"),
@@ -239,10 +239,10 @@ def plot_std_outcomes_and_cactus(output_dir: Path) -> None:
         "maxsat_bin_direct",
         "sat_iter_pb_seq",
         "maxsat_bin_compact",
-        "sat_order_inc",
         "cp_sat",
         "sat_order_non_inc",
         "cplex_cp",
+        "sat_order_inc",
         "cse_inc",
     ]
     labels = [label_map[k] for k in order_keys]

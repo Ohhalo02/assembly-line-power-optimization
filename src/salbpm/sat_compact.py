@@ -1,4 +1,4 @@
-"""Compact disjunctive order-encoded incremental SAT solver for SALBP-3PM."""
+"""Compact disjunctive order-encoded SAT solver for SALBP-3PM."""
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ def compute_station_windows(
 
 
 def build_compact_cnf(instance: dict, use_windows: bool = True) -> tuple[CNF, IDPool, dict, tuple[int, int]]:
-    """Build the core feasibility CNF using station windows, order encoding, and disjunctive same-station ordering."""
+    """Build the core feasibility CNF with station windows, order encoding, one-way channeling, and disjunctive ordering."""
     n, m, c, durations, weights, edges = _normalize_instance(instance)
     total_energy = sum(durations[i] * weights[i] for i in range(1, n + 1))
     lb = max(max(weights.values()), math.ceil(total_energy / c))
@@ -164,12 +164,13 @@ def build_compact_cnf(instance: dict, use_windows: bool = True) -> tuple[CNF, ID
                 continue
             g_cur = lit_ge(i, s)
             g_nxt = lit_ge(i, s + 1)
+            # X_{i,s} appears only negatively in pairwise clauses, so one-way channeling is exact.
             if g_cur is True:
-                cnf.extend([[-var_x, -g_nxt], [var_x, g_nxt]])
+                cnf.append([var_x, g_nxt])
             elif g_nxt is False:
-                cnf.extend([[-var_x, g_cur], [var_x, -g_cur]])
+                cnf.append([var_x, -g_cur])
             else:
-                cnf.extend([[-var_x, g_cur], [-var_x, -g_nxt], [-g_cur, g_nxt, var_x]])
+                cnf.append([-g_cur, g_nxt, var_x])
 
     for u, v in edges:
         for s in range(earliest[u] + 1, latest[u] + 1):
@@ -177,18 +178,6 @@ def build_compact_cnf(instance: dict, use_windows: bool = True) -> tuple[CNF, ID
                 cnf.append([-ge[u, s]])
             elif s > earliest[v]:
                 cnf.append([-ge[u, s], ge[v, s]])
-
-    for s in range(1, m + 1):
-        station_tasks = [i for i in range(1, n + 1) if (i, s) in x]
-        if sum(durations[i] for i in station_tasks) > c:
-            pb_cap = PBEnc.leq(
-                lits=[x[i, s] for i in station_tasks],
-                weights=[durations[i] for i in station_tasks],
-                bound=c,
-                vpool=vpool,
-                encoding=PBEncType.binmerge,
-            )
-            cnf.extend(pb_cap.clauses)
 
     sa: dict[tuple[int, int], int] = {}
     for i in range(1, n + 1):
@@ -207,22 +196,25 @@ def build_compact_cnf(instance: dict, use_windows: bool = True) -> tuple[CNF, ID
 
     a: dict[tuple[int, int], int] = {}
     for i in range(1, n + 1):
+        if weights[i] <= 0:
+            continue
         t_i = durations[i]
         for tau in range(c):
             g_lo = lit_sa(i, tau - t_i + 1)
             g_hi = lit_sa(i, tau + 1)
             av = vpool.id(("a", i, tau))
             a[i, tau] = av
+            # A_{i,tau} appears only positively in peak-power PB constraints, so one-way channeling is exact.
             if g_lo is False or g_hi is True:
                 cnf.append([-av])
             elif g_lo is True and g_hi is False:
                 cnf.append([av])
             elif g_lo is True:
-                cnf.extend([[-av, -g_hi], [av, g_hi]])
+                cnf.append([av, g_hi])
             elif g_hi is False:
-                cnf.extend([[-av, g_lo], [av, -g_lo]])
+                cnf.append([av, -g_lo])
             else:
-                cnf.extend([[-av, g_lo], [-av, -g_hi], [-g_lo, g_hi, av]])
+                cnf.append([-g_lo, g_hi, av])
 
     def add_guarded_order(guard: int, first: int, second: int) -> None:
         t_first = durations[first]
@@ -270,6 +262,7 @@ def build_compact_cnf(instance: dict, use_windows: bool = True) -> tuple[CNF, ID
         "weights": weights,
         "earliest": earliest,
         "latest": latest,
+        "ge": ge,
         "x": x,
         "sa": sa,
         "a": a,
@@ -282,13 +275,17 @@ def _decode_model(model: list[int], meta: dict) -> dict:
     n, c = meta["n"], meta["c"]
     durations, weights = meta["durations"], meta["weights"]
     earliest, latest = meta["earliest"], meta["latest"]
-    x, sa = meta["x"], meta["sa"]
+    ge, sa = meta["ge"], meta["sa"]
 
     stations: list[int] = []
     starts: list[int] = []
     profile = [0] * c
     for i in range(1, n + 1):
-        st = next(s for s in range(earliest[i], latest[i] + 1) if x[i, s] in true_lits)
+        # Decode from monotone staircase ge/sa because one-way channeling leaves unused X unconstrained.
+        st = earliest[i]
+        for s in range(earliest[i] + 1, latest[i] + 1):
+            if ge[i, s] in true_lits:
+                st = s
         b_i = 0
         for u in range(1, c - durations[i] + 1):
             if sa[i, u] in true_lits:
@@ -476,7 +473,7 @@ def solve(
     search_mode: str = "binary",
     **kwargs,
 ) -> dict:
-    """Solve SALBP-3PM via incremental binary search over an order-encoded disjunctive SAT model."""
+    """Solve SALBP-3PM via single-build unary incremental SAT (or clean-restart binary/linear search) on the compact order-encoded core."""
     t0 = time.perf_counter()
     if search_mode not in ("binary", "linear"):
         raise ValueError(f"Unsupported search_mode={search_mode!r}; expected 'binary' or 'linear'")
@@ -582,71 +579,61 @@ def solve(
         if best_peak <= lo:
             return _pack_result("OPTIMAL", "lower_bound_reached", best_sol, best_peak, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
 
-        hi = best_peak - 1
-        search_active = True
-        while search_active and lo <= hi:
+        # Single-build unary threshold PB encoding tightened by unit clauses [-U_k].
+        init_bound = best_peak - 1
+        u_vals = list(range(lb + 1, best_peak))
+        u_vars = {val: vpool.id(("ord_U", val)) for val in u_vals}
+
+        t_pb0 = time.perf_counter()
+        for idx in range(1, len(u_vals)):
+            solver.add_clause([-u_vars[u_vals[idx]], u_vars[u_vals[idx - 1]]])
+            total_clauses += 1
+
+        neg_u_lits = [-u_vars[val] for val in u_vals]
+        neg_u_weights = [1] * len(u_vals)
+
+        if pos_tasks and max_pos_sum + len(u_vals) > init_bound:
+            for tau in range(c):
+                rem = remaining_budget()
+                if rem is not None and rem <= 0.02:
+                    build_time += time.perf_counter() - t_pb0
+                    return _pack_result("FEASIBLE", "timeout", best_sol, lb, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+                pb = PBEnc.leq(
+                    lits=[a[i, tau] for i in pos_tasks] + neg_u_lits,
+                    weights=pos_weights + neg_u_weights,
+                    bound=init_bound,
+                    vpool=vpool,
+                    encoding=PBEncType.binmerge,
+                )
+                if pb.clauses:
+                    solver.append_formula(pb.clauses)
+                    total_clauses += len(pb.clauses)
+
+        total_vars = max(total_vars, vpool.top)
+        build_time += time.perf_counter() - t_pb0
+
+        while True:
             rem = remaining_budget()
             if rem is not None and rem <= 0.02:
-                return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
-
-            mid = (lo + hi) // 2
-            act = vpool.id(("act", mid))
-
-            t_pb0 = time.perf_counter()
-            if pos_tasks and max_pos_sum > mid:
-                for tau in range(c):
-                    rem = remaining_budget()
-                    if rem is not None and rem <= 0.02:
-                        build_time += time.perf_counter() - t_pb0
-                        return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
-                    pb = PBEnc.leq(
-                        lits=[a[i, tau] for i in pos_tasks],
-                        weights=pos_weights,
-                        bound=mid,
-                        vpool=vpool,
-                        encoding=PBEncType.binmerge,
-                    )
-                    if pb.clauses:
-                        guarded = [[-act] + cl for cl in pb.clauses]
-                        solver.append_formula(guarded)
-                        total_clauses += len(guarded)
-            total_vars = max(total_vars, vpool.top)
-            build_time += time.perf_counter() - t_pb0
-
-            rem = remaining_budget()
-            if rem is not None and rem <= 0.02:
-                return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+                return _pack_result("FEASIBLE", "timeout", best_sol, lb, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
 
             iterations += 1
             ts0 = time.perf_counter()
-            sat = _solve_call(solver, [act], rem, can_interrupt)
+            sat = _solve_call(solver, [], rem, can_interrupt)
             solve_time += time.perf_counter() - ts0
             if sat is None:
-                return _pack_result("FEASIBLE", "timeout", best_sol, lo, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+                return _pack_result("FEASIBLE", "timeout", best_sol, lb, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+            if not sat:
+                return _pack_result("OPTIMAL", "incremental_unsat_proven", best_sol, best_peak, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
 
-            if sat:
-                best_sol = _decode_model(solver.get_model(), meta)
-                best_peak = best_sol["peak_power"]
-                hi = min(mid - 1, best_peak - 1)
-                solver.add_clause([act])
-                checkpoint(best_sol, lo, solve_time, iterations)
+            best_sol = _decode_model(solver.get_model(), meta)
+            best_peak = best_sol["peak_power"]
+            checkpoint(best_sol, lb, solve_time, iterations)
+            if best_peak <= lb:
+                return _pack_result("OPTIMAL", "lower_bound_reached", best_sol, best_peak, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)
+
+            if best_peak in u_vars:
+                solver.add_clause([-u_vars[best_peak]])
+                total_clauses += 1
             else:
-                solver.add_clause([-act])
-                lo = mid + 1
-                checkpoint(best_sol, lo, solve_time, iterations)
-
-        return _pack_result(
-            "OPTIMAL",
-            "binary_search_proven",
-            best_sol,
-            best_peak,
-            best_peak,
-            total_vars,
-            total_clauses,
-            build_time,
-            solve_time,
-            time.perf_counter() - t0,
-            iterations,
-            solver_name,
-            cfg_name,
-        )
+                return _pack_result("OPTIMAL", "lower_bound_reached", best_sol, best_peak, best_peak, total_vars, total_clauses, build_time, solve_time, time.perf_counter() - t0, iterations, solver_name, cfg_name)

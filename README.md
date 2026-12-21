@@ -3,7 +3,7 @@
 Dự án nghiên cứu bài toán **Simple Assembly Line Balancing Problem with Power Peak Minimization (SALBP-3PM)**: phân công tác vụ vào các trạm làm việc và chọn thời điểm bắt đầu trong chu kỳ để tối thiểu hóa công suất đỉnh tức thời khi các trạm hoạt động đồng thời.
 
 **Trạng thái dự án (đã tích hợp đầy đủ 11 cấu hình solver chính + 3 biến thể ablation trên bộ chuẩn 89 bài):**
-- **Vũ Minh Hoàng (24021494):** Thiết kế và cài đặt `Compact Order-SAT` (thứ tự cặp rời rạc, tìm kiếm nhị phân — `src/salbpm/sat_compact.py`) cùng 4 bộ baseline MILP/CP (`src/salbpm/baselines/`: Gurobi MIP, IBM CPLEX MIP, OR-Tools CP-SAT, IBM CPLEX CP Optimizer); chạy thực nghiệm 89 bài 60s và nghiên cứu phân rã (ablation); vẽ biểu đồ bằng `cnsplots`; viết báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
+- **Vũ Minh Hoàng (24021494):** Thiết kế và cài đặt `Compact Order-SAT` (tinh gọn nối kênh một chiều, bỏ PB dung lượng trạm dư thừa, thứ tự cặp rời rạc, Single-Build Unary-Inc — `src/salbpm/sat_compact.py`) cùng 4 bộ baseline MILP/CP (`src/salbpm/baselines/`: Gurobi MIP, IBM CPLEX MIP, OR-Tools CP-SAT, IBM CPLEX CP Optimizer); chạy thực nghiệm 89 bài 60s và nghiên cứu phân rã (ablation); vẽ biểu đồ bằng `cnsplots`; viết báo cáo khoa học LaTeX (`report/main.tex`, `report/main.pdf`).
 - **Doãn Minh Hải (24021454):** Xây dựng và cài đặt các phép mã hóa direct SAT, 4 mã hóa AMO (`src/salbpm/sat.py`), MaxSAT (Unary và Binary — `src/salbpm/maxsat_binary.py`) và `CSE_INC` (`src/salbpm/cse_kieu.py`); thực nghiệm so sánh AMO; kiểm thử xác minh encoder; rà soát báo cáo.
 - **Nguyễn Minh Khiêm (24021534):** Đồng thiết kế tỉa cửa sổ trạm và biến thứ tự; chứng minh tính đúng đắn; chuẩn dữ liệu (`src/salbpm/contracts.py`); bộ kiểm chứng lịch độc lập $O(n^2 + \lvert E \rvert + c)$ (`src/salbpm/validation.py`) và bộ giải vét cạn (`src/salbpm/exhaustive.py`); runner tách tiến trình con (`src/salbpm/experiments.py`) và tổng hợp kết quả (`src/salbpm/summary.py`); slide thuyết trình (`slides/`).
 
@@ -37,8 +37,8 @@ Lưu ý rằng quan hệ tiền thứ tự không áp đặt thứ tự thời g
 | `maxsat_bin_compact` | MaxSAT Binary (Compact) | Mục 5.4 | Mã hóa nhị phân kết hợp lõi Order-SAT thu gọn có cửa sổ trạm (RC2 / Glucose 3) |
 | `sat_iter_pb_seq` | SAT lặp PB | Mục 4.2 | Siết cận công suất $K \leftarrow P - 1$ qua `PBEnc.leq` (`CaDiCaL 1.9.5`) |
 | `cse_inc` | Compact SAT (`CSE_INC`) | Mục 5.4 / 7.4 | Mã hóa tuần tự Kiều Văn Tuyên et al. (2025) chạy đối chứng cùng chuẩn (`CaDiCaL 1.9.5`) |
-| `sat_order_inc` | Compact Order-SAT (Inc) | Mục 5.4 | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Incremental binary search (`CaDiCaL 1.9.5`) |
-| `sat_order_non_inc` | Order-SAT (Non-Inc) | Mục 5.4 | Cửa sổ trạm + Order Encoding + thứ tự cặp rời rạc + Binary search khởi động sạch (`CaDiCaL 1.9.5`) |
+| `sat_order_inc` | Compact Order-SAT (Inc) | Mục 5.4 | Cửa sổ trạm + Order Encoding (nối kênh 1 chiều, bỏ PB dung lượng dư thừa) + thứ tự cặp rời rạc + Single-Build Unary-Inc (`CaDiCaL 1.9.5`) |
+| `sat_order_non_inc` | Order-SAT (Non-Inc) | Mục 5.4 | Cửa sổ trạm + Order Encoding (nối kênh 1 chiều, bỏ PB dung lượng dư thừa) + thứ tự cặp rời rạc + Binary search khởi động sạch (`CaDiCaL 1.9.5`) |
 | `gurobi_mip` | Time-indexed MIP | Mục 6.1 | Mô hình tuyến tính hóa McCormick + Big-$M$ chạy trên Gurobi Optimizer |
 | `cplex_mip` | Time-indexed MIP | Mục 6.1 | Cùng mô hình MIP với Gurobi; dùng IBM CPLEX Community/Studio (`cplex.exe` khi vượt ngưỡng CE) |
 | `cp_sat` | Interval CP | Mục 6.2 | Biến khoảng + `AddNoOverlap` + `AddCumulative` (Google OR-Tools CP-SAT) |

@@ -75,6 +75,18 @@ class TestCompactOrderSAT(unittest.TestCase):
         }
         self.assertEqual(solve(window_conflict, timeout_sec=5.0)["status"], "INFEASIBLE")
 
+        tight_packing_infeas = {
+            "name": "unlinked_capacity_violation",
+            "n": 3,
+            "m": 2,
+            "c": 3,
+            "durations": [2, 2, 2],
+            "weights": [1, 2, 3],
+            "precedences": [],
+        }
+        self.assertEqual(solve(tight_packing_infeas, timeout_sec=5.0)["status"], "INFEASIBLE")
+        self.assertEqual(solve(tight_packing_infeas, timeout_sec=5.0, incremental=False)["status"], "INFEASIBLE")
+
     def test_timeout_and_incumbent_checkpoints(self):
         inst = load_problem(ROOT / "instances" / "main" / "mertens_c8_m5.json")
         res_zero = solve(inst.to_dict(), timeout_sec=0.0)
@@ -118,7 +130,9 @@ class TestCompactOrderSAT(unittest.TestCase):
             prob = load_problem(VERIFICATION_DIR / fname)
             for kwargs, exp_cfg in (
                 ({"use_windows": False}, "sat_order_no_win"),
+                ({"use_windows": False, "incremental": False}, "sat_order_non_inc_no_win"),
                 ({"incremental": False}, "sat_order_non_inc"),
+                ({"incremental": False, "search_mode": "linear"}, "sat_order_lin"),
             ):
                 with self.subTest(fixture=fname, variant=exp_cfg):
                     res = solve(prob.to_dict(), timeout_sec=10.0, **kwargs)
